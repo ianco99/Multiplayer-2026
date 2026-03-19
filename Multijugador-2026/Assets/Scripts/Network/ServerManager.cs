@@ -17,7 +17,7 @@ public struct Client
     }
 }
 
-public class NetworkManager : MonoBehaviourSingleton<NetworkManager>, IReceiveData
+public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
     public IPAddress ipAddress
     {
@@ -29,11 +29,8 @@ public class NetworkManager : MonoBehaviourSingleton<NetworkManager>, IReceiveDa
         get; private set;
     }
 
-    public bool isServer
-    {
-        get; private set;
-    }
-
+    public bool IsInitialized = false;
+    
     public int TimeOut = 30;
 
     public Action<byte[], IPEndPoint> OnReceiveEvent;
@@ -47,22 +44,12 @@ public class NetworkManager : MonoBehaviourSingleton<NetworkManager>, IReceiveDa
 
     public void StartServer(int port)
     {
-        isServer = true;
         this.port = port;
         connection = new UdpConnection(port, this);
+        IsInitialized = true;
     }
 
-    public void StartClient(IPAddress ip, int port)
-    {
-        isServer = false;
-
-        this.port = port;
-        this.ipAddress = ip;
-
-        connection = new UdpConnection(ip, port, this);
-
-        AddClient(new IPEndPoint(ip, port));
-    }
+    
 
     void AddClient(IPEndPoint ip)
     {
@@ -86,6 +73,8 @@ public class NetworkManager : MonoBehaviourSingleton<NetworkManager>, IReceiveDa
             Debug.Log("Removing client: " + ip.Address);
             clients.Remove(ipToId[ip]);
         }
+
+        IsInitialized = false;
     }
 
     public void OnReceiveData(byte[] data, IPEndPoint ip)
@@ -96,10 +85,7 @@ public class NetworkManager : MonoBehaviourSingleton<NetworkManager>, IReceiveDa
             OnReceiveEvent.Invoke(data, ip);
     }
 
-    public void SendToServer(byte[] data)
-    {
-        connection.Send(data);
-    }
+    
 
     public void Broadcast(byte[] data)
     {
