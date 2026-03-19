@@ -5,6 +5,7 @@ namespace Network
 {
     public class ClientManager : MonoBehaviourSingleton<ClientManager>, IReceiveData
     {
+        public bool Initialized = false;
         public Action<byte[], IPEndPoint> OnReceiveEvent;
 
         public IPAddress ipAddress
@@ -31,6 +32,7 @@ namespace Network
             this.ipAddress = ip;
 
             connection = new UdpConnection(ip, port, this);
+            Initialized = true;
         }
         
         public void SendToServer(byte[] data)

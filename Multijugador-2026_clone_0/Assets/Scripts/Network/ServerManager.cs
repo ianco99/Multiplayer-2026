@@ -29,7 +29,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         get; private set;
     }
 
-    public bool IsInitialized = false;
+    public bool Initialized = false;
     
     public int TimeOut = 30;
 
@@ -46,7 +46,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         this.port = port;
         connection = new UdpConnection(port, this);
-        IsInitialized = true;
+        Initialized = true;
     }
 
     
@@ -74,7 +74,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             clients.Remove(ipToId[ip]);
         }
 
-        IsInitialized = false;
+        Initialized = false;
     }
 
     public void OnReceiveData(byte[] data, IPEndPoint ip)
