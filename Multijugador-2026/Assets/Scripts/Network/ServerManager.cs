@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Text;
 using UnityEngine;
 
 public struct Client
@@ -20,70 +21,80 @@ public struct Client
 public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
     [SerializeField] private GameObject playerObject;
-    private const string connectionMessageData = "Client connection";
-    private byte[] connectionMessage = System.Text.ASCIIEncoding.UTF8.GetBytes(connectionMessageData);
+    private const string ConnectionMessageData = "Client connection";
+    private const string OwnConnectionMessageData = "Your connection";
+    private readonly byte[] _connectionMessage = System.Text.Encoding.UTF8.GetBytes(ConnectionMessageData);
+    private readonly byte[] _ownConnectionMessage = System.Text.Encoding.UTF8.GetBytes(OwnConnectionMessageData);
 
-    public IPAddress ipAddress { get; private set; }
+    public IPAddress IPAddress { get; private set; }
 
-    public int port { get; private set; }
+    public int Port { get; private set; }
 
-    public bool Initialized = false;
+    public bool initialized = false;
 
-    public int TimeOut = 30;
+    public int timeOut = 30;
 
     public Action<byte[], IPEndPoint> OnReceiveEvent;
 
-    private UdpConnection connection;
+    private UdpConnection _connection;
 
-    private readonly Dictionary<int, Client> clients = new Dictionary<int, Client>();
-    private readonly Dictionary<IPEndPoint, int> ipToId = new Dictionary<IPEndPoint, int>();
-    private readonly Dictionary<int, GameObject> idToObj = new Dictionary<int, GameObject>();
+    private readonly Dictionary<int, Client> _clients = new Dictionary<int, Client>();
+    private readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
+    private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
-    int clientId = 0; // This id should be generated during first handshake
+    private int _clientId = 0; // This id should be generated during first handshake
 
     public void StartServer(int port)
     {
-        this.port = port;
-        connection = new UdpConnection(port, this);
-        Initialized = true;
+        this.Port = port;
+        _connection = new UdpConnection(port, this);
+        initialized = true;
     }
 
     void AddClient(IPEndPoint ip)
     {
-        if (!ipToId.ContainsKey(ip))
+        if (!_ipToId.ContainsKey(ip))
         {
             Debug.Log("Adding client: " + ip.Address);
 
-            int id = clientId;
-            ipToId[ip] = clientId;
+            int id = _clientId;
+            _ipToId[ip] = _clientId;
 
-            clients.Add(clientId, new Client(ip, id, Time.realtimeSinceStartup));
+            _clients.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup));
 
-            clientId++;
+            _clientId++;
             
-            Broadcast(connectionMessage);
+            List<byte> copyData = new List<byte>(_connectionMessage);
+            copyData.AddRange(BitConverter.GetBytes(id));
+            
+            List<byte> copyOwnData = new List<byte>(_ownConnectionMessage);
+            copyOwnData.AddRange(BitConverter.GetBytes(id));
+            
+            
+            _connection.Send(copyOwnData.ToArray(), ip);
+            Broadcast(copyData.ToArray());
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
-            idToObj.Add(id, go); 
+            _idToObj.Add(id, go); 
         }
     }
 
     void RemoveClient(IPEndPoint ip)
     {
-        if (ipToId.ContainsKey(ip))
+        if (_ipToId.ContainsKey(ip))
         {
             Debug.Log("Removing client: " + ip.Address);
-            clients.Remove(ipToId[ip]);
+            _clients.Remove(_ipToId[ip]);
         }
 
-        Initialized = false;
+        initialized = false;
     }
 
     public void OnReceiveData(byte[] data, IPEndPoint ip)
     {
         string message = System.Text.ASCIIEncoding.UTF8.GetString(data);
-
-        if (message == connectionMessageData)
+        Debug.Log(message);
+        if (message == ConnectionMessageData)
         {
             AddClient(ip);
         }
@@ -119,21 +130,24 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             Debug.Log(inputs[0]);
             Debug.Log(inputs[1]);
 
-            int id = ipToId[ip];
+            int id = _ipToId[ip];
 
-            idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
+            _idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
             
-            Broadcast(data);
+            List<byte> casdata = new List<byte>(data);
+            byte[] idToAdd = BitConverter.GetBytes(id);
+            casdata.AddRange(idToAdd);
+            Broadcast(casdata.ToArray());
         }
     }
 
     public void Broadcast(byte[] data)
     {
-        using (var iterator = clients.GetEnumerator())
+        using (var iterator = _clients.GetEnumerator())
         {
             while (iterator.MoveNext())
             {
-                connection.Send(data, iterator.Current.Value.ipEndPoint);
+                _connection.Send(data, iterator.Current.Value.ipEndPoint);
             }
         }
     }
@@ -141,7 +155,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     void Update()
     {
         // Flush the data in main thread
-        if (connection != null)
-            connection.FlushReceiveData();
+        if (_connection != null)
+            _connection.FlushReceiveData();
     }
 }

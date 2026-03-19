@@ -19,9 +19,9 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
 
     void OnReceiveDataEvent(byte[] data, IPEndPoint ep)
     {
-        if (ServerManager.Instance.Initialized)
+        if (ServerManager.Instance.initialized)
         {
-            ServerManager.Instance.Broadcast(data);
+            //ServerManager.Instance.Broadcast(data);
         }
 
         messages.text += System.Text.Encoding.UTF8.GetString(data) + System.Environment.NewLine;
@@ -31,7 +31,7 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
     {
         if (inputMessage.text != "")
         {
-            if (ServerManager.Instance.Initialized)
+            if (ServerManager.Instance.initialized)
             {
                 ServerManager.Instance.Broadcast(System.Text.ASCIIEncoding.UTF8.GetBytes(inputMessage.text));
                 messages.text += inputMessage.text + System.Environment.NewLine;

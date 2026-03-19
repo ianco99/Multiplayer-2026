@@ -8,11 +8,15 @@ namespace Network
     public class ClientManager : MonoBehaviourSingleton<ClientManager>, IReceiveData
     {
         [SerializeField] private GameObject playerObject;
-        public bool Initialized = false;
+        public bool initialized = false;
         public Action<byte[], IPEndPoint> OnReceiveEvent;
-        private const string connectionMessageData = "Client connection";
-        private byte[] connectionMessage = System.Text.ASCIIEncoding.UTF8.GetBytes("Client connection");
-        public IPAddress ipAddress
+        private const string ElseConnectionMessageData = "Client connection";
+        private const string OwnConnectionMessageData = "Your connection";
+        private readonly byte[] _connectionMessage = System.Text.Encoding.UTF8.GetBytes("Client connection");
+        private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
+
+        private int MyID = -1;
+        public IPAddress IPAddress
         {
             get; private set;
         }
@@ -22,28 +26,52 @@ namespace Network
             get; private set;
         }
         
-        private UdpConnection connection;
+        private UdpConnection _connection;
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
-            string message = System.Text.ASCIIEncoding.UTF8.GetString(data);
-        
-            if (message == connectionMessageData)
+            List<byte> copyData = new List<byte>(data);
+            List<byte> idData = new List<byte>();
+            
+            for (int i = 0; i < 4; i++)
             {
+                idData.Add(copyData[^1]);
+                copyData.RemoveAt(copyData.Count - 1);
+            }
+            
+            int id = BitConverter.ToInt32(idData.ToArray(), 0);
+            
+            string message = System.Text.ASCIIEncoding.UTF8.GetString(copyData.ToArray());
+            Debug.Log(message);
+            if (message == ElseConnectionMessageData)
+            {
+                if (id == MyID)
+                    return;
+                
+                GameObject instantiated = Instantiate(playerObject, null);
+                instantiated.transform.position = Vector3.zero;
+                
+                _idToObj.Add(id, instantiated);
+            }
+            else if (message == OwnConnectionMessageData)
+            {
+                MyID = id;
                 GameObject instantiated = Instantiate(playerObject, null);
                 instantiated.transform.position = Vector3.zero;
                 InputListener.Instance.player = instantiated;
+                
+                _idToObj.Add(id, instantiated);
             }
             else
             {
-                HandleReceivedData(data);
+                HandleReceivedData(copyData.ToArray(), id);
             }
             
             if (OnReceiveEvent != null)
                 OnReceiveEvent.Invoke(data, ipEndpoint);
         }
         
-        public void HandleReceivedData(byte[] data)
+        public void HandleReceivedData(byte[] data, int id)
         {
             List<byte> readData = new List<byte>();
             List<float> inputs = new List<float>();
@@ -60,34 +88,34 @@ namespace Network
 
             if (inputs.Count > 0)
             {
-                playerObject.transform.position += new Vector3(inputs[0], 0, inputs[1]);
+                _idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
             }
         }
         
         public void StartClient(IPAddress ip, int port)
         {
             this.port = port;
-            this.ipAddress = ip;
+            this.IPAddress = ip;
 
-            connection = new UdpConnection(ip, port, this);
-            Initialized = true;
+            _connection = new UdpConnection(ip, port, this);
+            initialized = true;
         }
         
         public void SendToServer(byte[] data)
         {
-            connection.Send(data);
+            _connection.Send(data);
         }
 
         public void SendFirstToServer()
         {
-            connection.Send(connectionMessage);
+            _connection.Send(_connectionMessage);
         }
         
         void Update()
         {
             // Flush the data in main thread
-            if (connection != null)
-                connection.FlushReceiveData();
+            if (_connection != null)
+                _connection.FlushReceiveData();
         }
     }
 }
