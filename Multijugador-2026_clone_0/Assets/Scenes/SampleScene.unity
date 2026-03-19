@@ -233,7 +233,7 @@ GameObject:
   - component: {fileID: 180350410}
   - component: {fileID: 180350409}
   m_Layer: 0
-  m_Name: NetworkManager
+  m_Name: ServerManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -251,7 +251,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0f30c9f44b7174d45b74c4ae777e3447, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  IsInitialized: 0
+  playerObject: {fileID: 2168608539358847034, guid: 2d234020dc9c1fb479ac1e3b505490d1, type: 3}
+  Initialized: 0
   TimeOut: 30
 --- !u!4 &180350410
 Transform:
@@ -1106,6 +1107,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a5e4a4ccd746470093bae1cf14561474, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Network.ClientManager
+  playerObject: {fileID: 2168608539358847034, guid: 2d234020dc9c1fb479ac1e3b505490d1, type: 3}
+  Initialized: 0
 --- !u!1 &1130635388
 GameObject:
   m_ObjectHideFlags: 0
@@ -1912,6 +1915,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09ba5ecbb1f4e02418c7ffb2279b3c96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InputListener
+  player: {fileID: 0}
 --- !u!4 &1562089708
 Transform:
   m_ObjectHideFlags: 0
@@ -1955,12 +1959,12 @@ MonoBehaviour:
   - m_PersistentCalls:
       m_Calls:
       - m_Target: {fileID: 1562089707}
-        m_TargetAssemblyTypeName: 
-        m_MethodName: 
-        m_Mode: 1
+        m_TargetAssemblyTypeName: InputListener, Assembly-CSharp
+        m_MethodName: Move
+        m_Mode: 0
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
-          m_ObjectArgumentAssemblyTypeName: 
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
           m_StringArgument: 
@@ -2042,7 +2046,7 @@ MonoBehaviour:
     m_ActionName: UI/TrackedDeviceOrientation
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: Keyboard&Mouse
-  m_DefaultActionMap: df70fa95-8a34-4494-b137-73ab6b9c7d37
+  m_DefaultActionMap: Player
   m_SplitScreenIndex: -1
   m_Camera: {fileID: 0}
 --- !u!1 &1778322048

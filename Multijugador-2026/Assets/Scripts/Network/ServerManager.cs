@@ -19,6 +19,10 @@ public struct Client
 
 public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
+    [SerializeField] private GameObject playerObject;
+    private const string connectionMessageData = "Client connection";
+    private byte[] connectionMessage = System.Text.ASCIIEncoding.UTF8.GetBytes(connectionMessageData);
+
     public IPAddress ipAddress
     {
         get; private set;
@@ -48,8 +52,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         connection = new UdpConnection(port, this);
         Initialized = true;
     }
-
-    
 
     void AddClient(IPEndPoint ip)
     {
@@ -81,6 +83,15 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         AddClient(ip);
 
+        string message = System.Text.ASCIIEncoding.UTF8.GetString(data);
+        
+        if (message == connectionMessageData)
+        {
+            Broadcast(connectionMessage);
+            Instantiate(playerObject, null);
+        }
+        
+        
         if (OnReceiveEvent != null)
             OnReceiveEvent.Invoke(data, ip);
     }

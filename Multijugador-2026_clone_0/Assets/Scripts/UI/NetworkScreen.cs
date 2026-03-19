@@ -20,18 +20,24 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
     void OnConnectBtnClick()
     {
-        IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
-        int port = System.Convert.ToInt32(portInputField.text);
+        //IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
+        //int port = System.Convert.ToInt32(portInputField.text);
 
+        IPAddress ipAddress = IPAddress.Parse("127.0.0.1");
+        int port = System.Convert.ToInt32("5000");
+        
         ClientManager.Instance.StartClient(ipAddress, port);
-        ClientManager.Instance.SendToServer(System.Text.ASCIIEncoding.UTF8.GetBytes("Client connection"));
+        ClientManager.Instance.SendFirstToServer();
         
         SwitchToChatScreen();
     }
 
     void OnStartServerBtnClick()
     {
-        int port = System.Convert.ToInt32(portInputField.text);
+        //int port = System.Convert.ToInt32(portInputField.text);
+        
+        int port = System.Convert.ToInt32("5000");
+        
         ServerManager.Instance.StartServer(port);
         SwitchToChatScreen();
     }
