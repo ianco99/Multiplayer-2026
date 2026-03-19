@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Net;
 using UnityEngine;
 
@@ -30,11 +31,37 @@ namespace Network
             if (message == connectionMessageData)
             {
                 GameObject instantiated = Instantiate(playerObject, null);
+                instantiated.transform.position = Vector3.zero;
                 InputListener.Instance.player = instantiated;
+            }
+            else
+            {
+                HandleReceivedData(data);
             }
             
             if (OnReceiveEvent != null)
                 OnReceiveEvent.Invoke(data, ipEndpoint);
+        }
+        
+        public void HandleReceivedData(byte[] data)
+        {
+            List<byte> readData = new List<byte>();
+            List<float> inputs = new List<float>();
+            for (int i = 0; i < data.Length; i++)
+            {
+                readData.Add(data[i]);
+
+                if (readData.Count == 4)
+                {
+                    inputs.Add(BitConverter.ToSingle(readData.ToArray()));
+                    readData.Clear();
+                }
+            }
+
+            if (inputs.Count > 0)
+            {
+                playerObject.transform.position += new Vector3(inputs[0], 0, inputs[1]);
+            }
         }
         
         public void StartClient(IPAddress ip, int port)

@@ -23,18 +23,12 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     private const string connectionMessageData = "Client connection";
     private byte[] connectionMessage = System.Text.ASCIIEncoding.UTF8.GetBytes(connectionMessageData);
 
-    public IPAddress ipAddress
-    {
-        get; private set;
-    }
+    public IPAddress ipAddress { get; private set; }
 
-    public int port
-    {
-        get; private set;
-    }
+    public int port { get; private set; }
 
     public bool Initialized = false;
-    
+
     public int TimeOut = 30;
 
     public Action<byte[], IPEndPoint> OnReceiveEvent;
@@ -43,6 +37,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private readonly Dictionary<int, Client> clients = new Dictionary<int, Client>();
     private readonly Dictionary<IPEndPoint, int> ipToId = new Dictionary<IPEndPoint, int>();
+    private readonly Dictionary<int, GameObject> idToObj = new Dictionary<int, GameObject>();
 
     int clientId = 0; // This id should be generated during first handshake
 
@@ -65,6 +60,11 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             clients.Add(clientId, new Client(ip, id, Time.realtimeSinceStartup));
 
             clientId++;
+            
+            Broadcast(connectionMessage);
+            GameObject go = Instantiate(playerObject, null);
+            go.transform.position = Vector3.zero;
+            idToObj.Add(id, go); 
         }
     }
 
@@ -81,22 +81,51 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     public void OnReceiveData(byte[] data, IPEndPoint ip)
     {
-        AddClient(ip);
-
         string message = System.Text.ASCIIEncoding.UTF8.GetString(data);
-        
+
         if (message == connectionMessageData)
         {
-            Broadcast(connectionMessage);
-            Instantiate(playerObject, null);
+            AddClient(ip);
         }
-        
-        
+
+        else
+        {
+            HandleReceivedData(data, ip);
+        }
+
         if (OnReceiveEvent != null)
             OnReceiveEvent.Invoke(data, ip);
     }
 
-    
+
+    public void HandleReceivedData(byte[] data, IPEndPoint ip)
+    {
+        List<byte> readData = new List<byte>();
+        List<float> inputs = new List<float>();
+        for (int i = 0; i < data.Length; i++)
+        {
+            readData.Add(data[i]);
+
+            if (readData.Count == 4)
+            {
+                inputs.Add(BitConverter.ToSingle(readData.ToArray()));
+                readData.Clear();
+            }
+        }
+
+        if (inputs.Count > 0)
+        {
+            //Handle movement input
+            Debug.Log(inputs[0]);
+            Debug.Log(inputs[1]);
+
+            int id = ipToId[ip];
+
+            idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
+            
+            Broadcast(data);
+        }
+    }
 
     public void Broadcast(byte[] data)
     {

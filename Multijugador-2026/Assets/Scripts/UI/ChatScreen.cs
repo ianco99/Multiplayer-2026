@@ -24,7 +24,7 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
             ServerManager.Instance.Broadcast(data);
         }
 
-        messages.text += System.Text.ASCIIEncoding.UTF8.GetString(data) + System.Environment.NewLine;
+        messages.text += System.Text.Encoding.UTF8.GetString(data) + System.Environment.NewLine;
     }
 
     void OnEndEdit(string str)
