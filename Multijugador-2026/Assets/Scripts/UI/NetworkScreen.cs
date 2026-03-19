@@ -24,6 +24,7 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
         int port = System.Convert.ToInt32(portInputField.text);
 
         ClientManager.Instance.StartClient(ipAddress, port);
+        ClientManager.Instance.SendToServer(System.Text.ASCIIEncoding.UTF8.GetBytes("Client connection"));
         
         SwitchToChatScreen();
     }
