@@ -42,6 +42,10 @@ namespace Network
             int id = BitConverter.ToInt32(idData.ToArray(), 0);
             
             string message = System.Text.ASCIIEncoding.UTF8.GetString(copyData.ToArray());
+            Debug.Log("original data: " + data.Length);
+            Debug.Log("Id data: " + idData.Count);
+            Debug.Log("Trimmed data: " + copyData.Count);
+            
             Debug.Log(message);
             if (message == ElseConnectionMessageData)
             {
@@ -70,7 +74,12 @@ namespace Network
             if (OnReceiveEvent != null)
                 OnReceiveEvent.Invoke(data, ipEndpoint);
         }
-        
+
+        private void OnDestroy()
+        {
+            _connection.Close();
+        }
+
         public void HandleReceivedData(byte[] data, int id)
         {
             List<byte> readData = new List<byte>();

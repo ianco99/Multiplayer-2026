@@ -63,20 +63,44 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             _clients.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup));
 
             _clientId++;
-            
+
             List<byte> copyData = new List<byte>(_connectionMessage);
+            List<byte> baseData = new List<byte>(_connectionMessage);
             copyData.AddRange(BitConverter.GetBytes(id));
-            
+
             List<byte> copyOwnData = new List<byte>(_ownConnectionMessage);
             copyOwnData.AddRange(BitConverter.GetBytes(id));
-            
-            
+
+            for (int i = 0; i < _clients.Count; i++)
+            {
+                if (i != id)
+                {
+                    Debug.LogError("SPAWN THIS CLIENT: " + i);
+                    Debug.LogError("CLIENT ID BYTE SIZE: " + BitConverter.GetBytes(i).Length);
+                    Debug.LogError("BASE DATA SIZE BEFORE: " + baseData.Count);
+                    
+                    baseData.AddRange(BitConverter.GetBytes(i));
+                    
+                    _connection.Send(baseData.ToArray(), ip);
+                    baseData.RemoveRange(baseData.Count - 5, 4);
+                    
+                    Debug.LogError("BASE DATA SIZE AFTER: " + baseData.Count);
+                }
+            }
+
             _connection.Send(copyOwnData.ToArray(), ip);
             Broadcast(copyData.ToArray());
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
-            _idToObj.Add(id, go); 
+            _idToObj.Add(id, go);
         }
+    }
+
+    private void OnDestroy()
+    {
+        _clients.Clear();
+        
+        _connection.Close();
     }
 
     void RemoveClient(IPEndPoint ip)
@@ -133,7 +157,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             int id = _ipToId[ip];
 
             _idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
-            
+
             List<byte> casdata = new List<byte>(data);
             byte[] idToAdd = BitConverter.GetBytes(id);
             casdata.AddRange(idToAdd);
