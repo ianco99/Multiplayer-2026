@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class NetVector3 : IMessage<UnityEngine.Vector3>
+public class NetVector3 : IMessage
 {
     private static ulong lastMsgID = 0;
     private Vector3 data;
@@ -12,20 +12,21 @@ public class NetVector3 : IMessage<UnityEngine.Vector3>
         this.data = data;
     }
 
-    public Vector3 Deserialize(byte[] message)
+    public void LoadData(byte[] message)
     {
-        Vector3 outData;
+        data.x = BitConverter.ToSingle(message, 8);
+        data.y = BitConverter.ToSingle(message, 12);
+        data.z = BitConverter.ToSingle(message, 16);
+    }
 
-        outData.x = BitConverter.ToSingle(message, 8);
-        outData.y = BitConverter.ToSingle(message, 12);
-        outData.z = BitConverter.ToSingle(message, 16);
-
-        return outData;
+    public void LogData()
+    {
+        throw new NotImplementedException();
     }
 
     public MessageType GetMessageType()
     {
-        return MessageType.Position;
+        return MessageType.ConsoleLog;
     }
 
     public byte[] Serialize()
@@ -40,6 +41,4 @@ public class NetVector3 : IMessage<UnityEngine.Vector3>
 
         return outData.ToArray();
     }
-
-    //Dictionary<Client,Dictionary<msgType,int>>
 }

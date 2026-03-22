@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Net;
 using System.Text;
+using Network;
 using UnityEngine;
 
 public struct Client
@@ -117,7 +118,10 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     public void OnReceiveData(byte[] data, IPEndPoint ip)
     {
         string message = System.Text.ASCIIEncoding.UTF8.GetString(data);
-        Debug.Log(message);
+        
+        MessageType messageType = PackageHandler.HandlePackage(data);
+        Debug.Log(messageType);
+        
         if (message == ConnectionMessageData)
         {
             AddClient(ip);
@@ -125,13 +129,43 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
         else
         {
-            HandleReceivedData(data, ip);
+            HandleReceivedData(messageType, data, ip);
         }
 
         if (OnReceiveEvent != null)
             OnReceiveEvent.Invoke(data, ip);
     }
 
+    private void HandleReceivedData(MessageType messageType, byte[] data, IPEndPoint ip)
+    { 
+        IMessage message = PackageHandler.ParsePackage(data);
+        
+        message.LogData();
+
+        switch (message.GetMessageType())
+        {
+            case MessageType.CorruptedMessage:
+                break;
+            case MessageType.Handshake_Client:
+                AddClient(ip);
+                
+                break;
+            case MessageType.Handshake_Server:
+                break;
+            case MessageType.ConsoleLog:
+                break;
+            case MessageType.Ping:
+                break;
+            case MessageType.Pong:
+                break;
+            case MessageType.Disconnect:
+                break;
+            case MessageType.DisconnectTimeout:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException();
+        }
+    }
 
     public void HandleReceivedData(byte[] data, IPEndPoint ip)
     {

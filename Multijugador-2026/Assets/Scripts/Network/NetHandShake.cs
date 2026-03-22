@@ -1,7 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
+using UnityEngine;
 
-public class NetHandShake : IMessage<int>
+public class NetHandShake : IMessage
 {
     private int data;
 
@@ -9,18 +10,15 @@ public class NetHandShake : IMessage<int>
     {
         data = b;
     }
-    
-    public int Deserialize(byte[] message)
+
+    public NetHandShake()
     {
-        int outData;
-
-        outData = BitConverter.ToInt32(message, 4);
-        return outData;
+        data = 0;
     }
-
+    
     public MessageType GetMessageType()
     {
-        return MessageType.HandShake;
+        return MessageType.Handshake_Client;
     }
 
     public byte[] Serialize()
@@ -31,5 +29,15 @@ public class NetHandShake : IMessage<int>
         outData.AddRange(BitConverter.GetBytes(data));
 
         return outData.ToArray();
+    }
+
+    public void LoadData(byte[] message)
+    {
+        data = BitConverter.ToInt32(message, 4);
+    }
+
+    public void LogData()
+    {
+        Debug.Log($"NETHANDSHAKE: {data}");
     }
 }
