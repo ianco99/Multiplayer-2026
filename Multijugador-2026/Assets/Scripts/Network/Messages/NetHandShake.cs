@@ -4,7 +4,7 @@ using UnityEngine;
 
 public class NetHandShake : IMessage
 {
-    private int data;
+    public int data;
 
     public NetHandShake(int b)
     {
@@ -15,7 +15,7 @@ public class NetHandShake : IMessage
     {
         data = 0;
     }
-    
+
     public MessageType GetMessageType()
     {
         return MessageType.Handshake_Client;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text;
 using Network;
+using Network.Messages.Handlers;
 using UnityEngine;
 
 public struct Client
@@ -43,6 +44,9 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     private readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
     private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
+    private readonly Dictionary<MessageType, IMessageHandler> _messageHandlers =
+        new Dictionary<MessageType, IMessageHandler>();
+
     private int _clientId = 0; // This id should be generated during first handshake
 
     public void StartServer(int port)
@@ -50,13 +54,15 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         this.Port = port;
         _connection = new UdpConnection(port, this);
         initialized = true;
+
+        _messageHandlers.Add(MessageType.Handshake_Client, new HandShakeHandler(AddClient));
     }
 
-    void AddClient(IPEndPoint ip)
+    void AddClient(string clientName, IPEndPoint ip)
     {
         if (!_ipToId.ContainsKey(ip))
         {
-            Debug.Log("Adding client: " + ip.Address);
+            Debug.Log("Adding client: " + clientName);
 
             int id = _clientId;
             _ipToId[ip] = _clientId;
@@ -79,12 +85,12 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
                     Debug.LogError("SPAWN THIS CLIENT: " + i);
                     Debug.LogError("CLIENT ID BYTE SIZE: " + BitConverter.GetBytes(i).Length);
                     Debug.LogError("BASE DATA SIZE BEFORE: " + baseData.Count);
-                    
+
                     baseData.AddRange(BitConverter.GetBytes(i));
-                    
+
                     _connection.Send(baseData.ToArray(), ip);
                     baseData.RemoveRange(baseData.Count - 5, 4);
-                    
+
                     Debug.LogError("BASE DATA SIZE AFTER: " + baseData.Count);
                 }
             }
@@ -100,7 +106,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     private void OnDestroy()
     {
         _clients.Clear();
-        
+
         _connection.Close();
     }
 
@@ -117,54 +123,20 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     public void OnReceiveData(byte[] data, IPEndPoint ip)
     {
-        string message = System.Text.ASCIIEncoding.UTF8.GetString(data);
-        
         MessageType messageType = PackageHandler.HandlePackage(data);
-        Debug.Log(messageType);
-        
-        if (message == ConnectionMessageData)
-        {
-            AddClient(ip);
-        }
-
-        else
-        {
-            HandleReceivedData(messageType, data, ip);
-        }
+        HandleReceivedData(messageType, data, ip);
 
         if (OnReceiveEvent != null)
             OnReceiveEvent.Invoke(data, ip);
     }
 
     private void HandleReceivedData(MessageType messageType, byte[] data, IPEndPoint ip)
-    { 
+    {
         IMessage message = PackageHandler.ParsePackage(data);
-        
+
         message.LogData();
 
-        switch (message.GetMessageType())
-        {
-            case MessageType.CorruptedMessage:
-                break;
-            case MessageType.Handshake_Client:
-                AddClient(ip);
-                
-                break;
-            case MessageType.Handshake_Server:
-                break;
-            case MessageType.ConsoleLog:
-                break;
-            case MessageType.Ping:
-                break;
-            case MessageType.Pong:
-                break;
-            case MessageType.Disconnect:
-                break;
-            case MessageType.DisconnectTimeout:
-                break;
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
+        _messageHandlers[messageType].Handle(message, ip);
     }
 
     public void HandleReceivedData(byte[] data, IPEndPoint ip)
