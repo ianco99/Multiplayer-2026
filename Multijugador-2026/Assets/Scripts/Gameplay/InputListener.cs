@@ -6,10 +6,6 @@ using UnityEngine.InputSystem;
 public class InputListener : MonoBehaviourSingleton<InputListener>
 {
     public GameObject player;
-    void Update()
-    {
-        
-    }
 
     public void Move(InputAction.CallbackContext context)
     {

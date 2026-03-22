@@ -117,7 +117,8 @@ namespace Network
 
         public void SendFirstToServer()
         {
-            _connection.Send(_connectionMessage);
+            NetHandShake handshake = new NetHandShake(0);
+            _connection.Send(handshake.Serialize());
         }
         
         void Update()
