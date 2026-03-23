@@ -17,7 +17,7 @@ namespace Network.Messages.Handlers
             try
             {
                 if (message is NetHandShake handShake)
-                    _addClientCallback.Invoke(handShake.data.ToString(), ip);
+                    _addClientCallback.Invoke(handShake.clientName, ip);
             }
             catch (Exception e)
             {

@@ -1,19 +1,20 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEngine;
 
 public class NetHandShake : IMessage
 {
-    public int data;
+    public string clientName;
 
-    public NetHandShake(int b)
+    public NetHandShake(string b)
     {
-        data = b;
+        clientName = b;
     }
 
     public NetHandShake()
     {
-        data = 0;
+        clientName = null;
     }
 
     public MessageType GetMessageType()
@@ -26,18 +27,28 @@ public class NetHandShake : IMessage
         List<byte> outData = new List<byte>();
 
         outData.AddRange(BitConverter.GetBytes((int)GetMessageType()));
-        outData.AddRange(BitConverter.GetBytes(data));
+
+        
+        outData.AddRange(Encoding.UTF8.GetBytes(clientName));
 
         return outData.ToArray();
     }
 
     public void LoadData(byte[] message)
     {
-        data = BitConverter.ToInt32(message, 4);
+        List<byte> outData = new List<byte>();
+        
+        for (int i = 4; i < message.Length; i++)
+        {
+            outData.Add(message[i]);
+        }
+        
+        string nameData = Encoding.UTF8.GetString(outData.ToArray());
+        clientName = nameData;
     }
 
     public void LogData()
     {
-        Debug.Log($"NETHANDSHAKE: {data}");
+        Debug.Log($"NETHANDSHAKE: {clientName}");
     }
 }

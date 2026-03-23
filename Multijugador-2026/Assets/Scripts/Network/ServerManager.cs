@@ -107,7 +107,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         _clients.Clear();
 
-        _connection.Close();
+        _connection?.Close();
     }
 
     void RemoveClient(IPEndPoint ip)

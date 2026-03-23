@@ -77,7 +77,7 @@ namespace Network
 
         private void OnDestroy()
         {
-            _connection.Close();
+            _connection?.Close();
         }
 
         public void HandleReceivedData(byte[] data, int id)
@@ -115,9 +115,9 @@ namespace Network
             _connection.Send(data);
         }
 
-        public void SendFirstToServer()
+        public void SendFirstToServer(string clientName)
         {
-            NetHandShake handshake = new NetHandShake(0);
+            NetHandShake handshake = new NetHandShake(clientName);
             _connection.Send(handshake.Serialize());
         }
         
