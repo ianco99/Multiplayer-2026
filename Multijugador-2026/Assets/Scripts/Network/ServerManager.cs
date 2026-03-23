@@ -10,13 +10,15 @@ public struct Client
 {
     public float timeStamp;
     public int id;
+    public string name;
     public IPEndPoint ipEndPoint;
 
-    public Client(IPEndPoint ipEndPoint, int id, float timeStamp)
+    public Client(IPEndPoint ipEndPoint, int id, float timeStamp, string name)
     {
         this.timeStamp = timeStamp;
         this.id = id;
         this.ipEndPoint = ipEndPoint;
+        this.name = name;
     }
 }
 
@@ -67,40 +69,47 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             int id = _clientId;
             _ipToId[ip] = _clientId;
 
-            _clients.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup));
+            _clients.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
 
             _clientId++;
 
+            
+            //HANDSHAKE ACKNOWLEDGE
             List<byte> copyData = new List<byte>(_connectionMessage);
             List<byte> baseData = new List<byte>(_connectionMessage);
             copyData.AddRange(BitConverter.GetBytes(id));
 
             List<byte> copyOwnData = new List<byte>(_ownConnectionMessage);
             copyOwnData.AddRange(BitConverter.GetBytes(id));
-
+            
             for (int i = 0; i < _clients.Count; i++)
             {
                 if (i != id)
                 {
-                    Debug.LogError("SPAWN THIS CLIENT: " + i);
-                    Debug.LogError("CLIENT ID BYTE SIZE: " + BitConverter.GetBytes(i).Length);
-                    Debug.LogError("BASE DATA SIZE BEFORE: " + baseData.Count);
-
                     baseData.AddRange(BitConverter.GetBytes(i));
 
                     _connection.Send(baseData.ToArray(), ip);
                     baseData.RemoveRange(baseData.Count - 5, 4);
-
-                    Debug.LogError("BASE DATA SIZE AFTER: " + baseData.Count);
                 }
             }
 
+            //NOTIFY CLIENTS
             _connection.Send(copyOwnData.ToArray(), ip);
             Broadcast(copyData.ToArray());
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
             _idToObj.Add(id, go);
         }
+    }
+
+    private void AcknowledgeHandshake()
+    {
+        
+    }
+
+    private void NotifyClients()
+    {
+        
     }
 
     private void OnDestroy()
@@ -123,53 +132,52 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     public void OnReceiveData(byte[] data, IPEndPoint ip)
     {
-        MessageType messageType = PackageHandler.HandlePackage(data);
-        HandleReceivedData(messageType, data, ip);
+        HandleReceivedData(data, ip);
 
         if (OnReceiveEvent != null)
             OnReceiveEvent.Invoke(data, ip);
     }
 
-    private void HandleReceivedData(MessageType messageType, byte[] data, IPEndPoint ip)
+    private void HandleReceivedData(byte[] data, IPEndPoint ip)
     {
         IMessage message = PackageHandler.ParsePackage(data);
 
         message.LogData();
 
-        _messageHandlers[messageType].Handle(message, ip);
+        _messageHandlers[message.GetMessageType()].Handle(message, ip);
     }
 
-    public void HandleReceivedData(byte[] data, IPEndPoint ip)
-    {
-        List<byte> readData = new List<byte>();
-        List<float> inputs = new List<float>();
-        for (int i = 0; i < data.Length; i++)
-        {
-            readData.Add(data[i]);
-
-            if (readData.Count == 4)
-            {
-                inputs.Add(BitConverter.ToSingle(readData.ToArray()));
-                readData.Clear();
-            }
-        }
-
-        if (inputs.Count > 0)
-        {
-            //Handle movement input
-            Debug.Log(inputs[0]);
-            Debug.Log(inputs[1]);
-
-            int id = _ipToId[ip];
-
-            _idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
-
-            List<byte> casdata = new List<byte>(data);
-            byte[] idToAdd = BitConverter.GetBytes(id);
-            casdata.AddRange(idToAdd);
-            Broadcast(casdata.ToArray());
-        }
-    }
+    // public void HandleReceivedData(byte[] data, IPEndPoint ip)
+    // {
+    //     List<byte> readData = new List<byte>();
+    //     List<float> inputs = new List<float>();
+    //     for (int i = 0; i < data.Length; i++)
+    //     {
+    //         readData.Add(data[i]);
+    //
+    //         if (readData.Count == 4)
+    //         {
+    //             inputs.Add(BitConverter.ToSingle(readData.ToArray()));
+    //             readData.Clear();
+    //         }
+    //     }
+    //
+    //     if (inputs.Count > 0)
+    //     {
+    //         //Handle movement input
+    //         Debug.Log(inputs[0]);
+    //         Debug.Log(inputs[1]);
+    //
+    //         int id = _ipToId[ip];
+    //
+    //         _idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
+    //
+    //         List<byte> casdata = new List<byte>(data);
+    //         byte[] idToAdd = BitConverter.GetBytes(id);
+    //         casdata.AddRange(idToAdd);
+    //         Broadcast(casdata.ToArray());
+    //     }
+    // }
 
     public void Broadcast(byte[] data)
     {
