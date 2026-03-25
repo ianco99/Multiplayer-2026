@@ -16,6 +16,12 @@ namespace Network.Messages
             NameToAdd = nameToAdd;
         }
         
+        public NetAddClient()
+        {
+            IDToAdd = 0;
+            NameToAdd = null;
+        }
+        
         public MessageType GetMessageType()
         {
             return MessageType.AddClient;
@@ -25,6 +31,7 @@ namespace Network.Messages
         {
             List<byte> outData = new List<byte>();
             
+            outData.AddRange(BitConverter.GetBytes((int)MessageType.AddClient));
             outData.AddRange(BitConverter.GetBytes(IDToAdd));
             outData.AddRange(BitConverter.GetBytes(NameToAdd.Length));
 

@@ -7,9 +7,9 @@ namespace Network.Messages
 {
     public class NetHandshakeAcknowledge : IMessage
     {
-        private Dictionary<int, Client> _clients;
-        private int _acknowledgeId;
-        private Client _acknowledgeClient;
+        public Dictionary<int, Client> _clients;
+        public int _acknowledgeId;
+        public Client _acknowledgeClient;
 
         public NetHandshakeAcknowledge(Dictionary<int, Client> clients, int acknowledgeId)
         {

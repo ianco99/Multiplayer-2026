@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
+using Network.Messages;
 using Network.Messages.Handlers;
 using UnityEngine;
 
@@ -22,6 +23,7 @@ namespace Network
             new Dictionary<MessageType, IMessageHandler>();
 
         private int MyID = -1;
+        private string MyName = null;
         public IPAddress IPAddress { get; private set; }
 
         public int port { get; private set; }
@@ -36,7 +38,8 @@ namespace Network
             _connection = new UdpConnection(ip, port, this);
             initialized = true;
 
-            _messageHandlers.Add(MessageType.HandshakeAcknowledge, new HandShakeAcknowledgeHandler());
+            _messageHandlers.Add(MessageType.HandshakeAcknowledge, new HandShakeAcknowledgeHandler(ref _clients, ref MyID, ref MyName));
+            _messageHandlers.Add(MessageType.AddClient, new AddClientHandler());
         }
 
         private void OnAcknowledge(Dictionary<int, string> clients)
