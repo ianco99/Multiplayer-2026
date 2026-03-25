@@ -1,8 +1,8 @@
 public enum MessageType
 {
     CorruptedMessage = -1,
-    Handshake_Client = 0,
-    Handshake_Server = 1,
+    HandshakeClient = 0,
+    HandshakeAcknowledge = 1,
     AddClient = 10,
     ConsoleLog = 30,
     Ping = 40,

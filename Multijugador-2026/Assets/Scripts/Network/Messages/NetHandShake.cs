@@ -19,7 +19,7 @@ public class NetHandShake : IMessage
 
     public MessageType GetMessageType()
     {
-        return MessageType.Handshake_Client;
+        return MessageType.HandshakeClient;
     }
 
     public byte[] Serialize()

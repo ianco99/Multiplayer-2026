@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Network.Messages;
 
 namespace Network
 {
@@ -7,8 +8,8 @@ namespace Network
     {
         private static readonly Dictionary<MessageType, Func<IMessage>> _handlers = new()
         {
-            { MessageType.Handshake_Client, () => new NetHandShake() },
-            { MessageType.Handshake_Server, () => new NetHandShake() }
+            { MessageType.HandshakeClient, () => new NetHandShake() },
+            { MessageType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() }
         };
         
         public static MessageType HandlePackage(byte[] package)

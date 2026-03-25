@@ -22,7 +22,7 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
         string name = portInputField.text;
 
         IPAddress ipAddress = IPAddress.Parse("127.0.0.1");
-        int port = 5000;
+        int port = 5005;
         
         ClientManager.Instance.StartClient(ipAddress, port);
         ClientManager.Instance.SendFirstToServer(name);
@@ -34,7 +34,7 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
     {
         //int port = System.Convert.ToInt32(portInputField.text);
         
-        int port = 5000;
+        int port = 5005;
         
         ServerManager.Instance.StartServer(port);
         SwitchToChatScreen();

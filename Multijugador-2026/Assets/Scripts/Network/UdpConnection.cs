@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
@@ -13,7 +14,7 @@ public class UdpConnection
 
     private readonly UdpClient connection;
     private IReceiveData receiver = null;
-    private Queue<DataReceived> dataReceivedQueue = new Queue<DataReceived>();
+    private ConcurrentQueue<DataReceived> dataReceivedQueue = new ConcurrentQueue<DataReceived>();
 
     object handler = new object();
     
@@ -47,7 +48,8 @@ public class UdpConnection
         {
             while (dataReceivedQueue.Count > 0)
             {
-                DataReceived dataReceived = dataReceivedQueue.Dequeue();
+                dataReceivedQueue.TryDequeue(out DataReceived dataReceived);
+                
                 if (receiver != null)
                     receiver.OnReceiveData(dataReceived.data, dataReceived.ipEndPoint);
             }

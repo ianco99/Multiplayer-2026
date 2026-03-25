@@ -15,12 +15,22 @@ public struct Client
     public string name;
     public IPEndPoint ipEndPoint;
 
+    //Server constructor
     public Client(IPEndPoint ipEndPoint, int id, float timeStamp, string name)
     {
         this.timeStamp = timeStamp;
         this.id = id;
         this.ipEndPoint = ipEndPoint;
         this.name = name;
+    }
+    
+    //Client constructor
+    public Client(int id, string name)
+    {
+        this.id = id;
+        this.name = name;
+        timeStamp = 0;
+        ipEndPoint = null;
     }
 }
 
@@ -41,7 +51,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     public int timeOut = 30;
 
     public Action<byte[], IPEndPoint> OnReceiveEvent;
-
+    
     private UdpConnection _connection;
 
     private readonly Dictionary<int, Client> _clients = new Dictionary<int, Client>();
@@ -59,7 +69,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         _connection = new UdpConnection(port, this);
         initialized = true;
 
-        _messageHandlers.Add(MessageType.Handshake_Client, new HandShakeHandler(AddClient));
+        _messageHandlers.Add(MessageType.HandshakeClient, new HandShakeHandler(AddClient));
     }
 
     void AddClient(string clientName, IPEndPoint ip)
@@ -75,20 +85,28 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
             _clientId++;
             
-            AcknowledgeHandshake();
-            
-            NotifyClients(id, clientName);
+            AcknowledgeHandshake(ip, id);
+            //
+            //NotifyClients(id, clientName);
             
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
             _idToObj.Add(id, go);
+            
+            Debug.Log($"CLIENT LIST:");
+            
+            foreach (Client client in _clients.Values)
+            {
+                Debug.Log($"{client.id} , {client.name}");
+            }
         }
     }
 
-    private void AcknowledgeHandshake()
+    private void AcknowledgeHandshake(IPEndPoint ip, int id)
     {
-        NetHandshakeAcknowledge acknowledge = new NetHandshakeAcknowledge(_clients);
-        _connection.Send(acknowledge.Serialize());
+        NetHandshakeAcknowledge acknowledge = new NetHandshakeAcknowledge(_clients, id);
+        
+        SendToClient(acknowledge.Serialize(), ip);
     }
 
     private void NotifyClients(int id, string clientName)
@@ -164,13 +182,18 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     //     }
     // }
 
+    public void SendToClient(byte[] data, IPEndPoint ip)
+    {
+        _connection.Send(data, ip);
+    }
+
     public void Broadcast(byte[] data)
     {
         using (var iterator = _clients.GetEnumerator())
         {
             while (iterator.MoveNext())
             {
-                _connection.Send(data, iterator.Current.Value.ipEndPoint);
+                SendToClient(data, iterator.Current.Value.ipEndPoint);
             }
         }
     }
