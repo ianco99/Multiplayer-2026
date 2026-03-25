@@ -42,56 +42,9 @@ namespace Network
             _messageHandlers.Add(MessageType.AddClient, new AddClientHandler());
         }
 
-        private void OnAcknowledge(Dictionary<int, string> clients)
-        {
-            _clients = clients;
-        }
-        
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
             HandleReceivedData(data, ipEndpoint);
-
-            return;
-            List<byte> copyData = new List<byte>(data);
-            List<byte> idData = new List<byte>();
-
-            for (int i = 0; i < 4; i++)
-            {
-                idData.Add(copyData[^1]);
-                copyData.RemoveAt(copyData.Count - 1);
-            }
-
-            int id = BitConverter.ToInt32(idData.ToArray(), 0);
-
-            string message = System.Text.ASCIIEncoding.UTF8.GetString(copyData.ToArray());
-            Debug.Log("original data: " + data.Length);
-            Debug.Log("Id data: " + idData.Count);
-            Debug.Log("Trimmed data: " + copyData.Count);
-
-            Debug.Log(message);
-            if (message == ElseConnectionMessageData)
-            {
-                if (id == MyID)
-                    return;
-
-                GameObject instantiated = Instantiate(playerObject, null);
-                instantiated.transform.position = Vector3.zero;
-
-                _idToObj.Add(id, instantiated);
-            }
-            else if (message == OwnConnectionMessageData)
-            {
-                MyID = id;
-                GameObject instantiated = Instantiate(playerObject, null);
-                instantiated.transform.position = Vector3.zero;
-                InputListener.Instance.player = instantiated;
-
-                _idToObj.Add(id, instantiated);
-            }
-            else
-            {
-                //HandleReceivedData(copyData.ToArray(), id);
-            }
 
             if (OnReceiveEvent != null)
                 OnReceiveEvent.Invoke(data, ipEndpoint);
