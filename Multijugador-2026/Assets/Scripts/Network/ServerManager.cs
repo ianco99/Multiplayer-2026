@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Net;
 using System.Text;
 using Network;
+using Network.Messages;
 using Network.Messages.Handlers;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public struct Client
@@ -72,30 +74,11 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             _clients.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
 
             _clientId++;
-
             
-            //HANDSHAKE ACKNOWLEDGE
-            List<byte> copyData = new List<byte>(_connectionMessage);
-            List<byte> baseData = new List<byte>(_connectionMessage);
-            copyData.AddRange(BitConverter.GetBytes(id));
-
-            List<byte> copyOwnData = new List<byte>(_ownConnectionMessage);
-            copyOwnData.AddRange(BitConverter.GetBytes(id));
+            AcknowledgeHandshake();
             
-            for (int i = 0; i < _clients.Count; i++)
-            {
-                if (i != id)
-                {
-                    baseData.AddRange(BitConverter.GetBytes(i));
-
-                    _connection.Send(baseData.ToArray(), ip);
-                    baseData.RemoveRange(baseData.Count - 5, 4);
-                }
-            }
-
-            //NOTIFY CLIENTS
-            _connection.Send(copyOwnData.ToArray(), ip);
-            Broadcast(copyData.ToArray());
+            NotifyClients(id, clientName);
+            
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
             _idToObj.Add(id, go);
@@ -104,12 +87,14 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private void AcknowledgeHandshake()
     {
-        
+        NetHandshakeAcknowledge acknowledge = new NetHandshakeAcknowledge(_clients);
+        _connection.Send(acknowledge.Serialize());
     }
 
-    private void NotifyClients()
+    private void NotifyClients(int id, string clientName)
     {
-        
+        NetAddClient addClient = new NetAddClient(id, clientName);
+        Broadcast(addClient.Serialize());
     }
 
     private void OnDestroy()
@@ -189,6 +174,8 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             }
         }
     }
+    
+    
 
     void Update()
     {

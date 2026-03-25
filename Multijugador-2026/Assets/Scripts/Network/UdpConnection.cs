@@ -58,21 +58,35 @@ public class UdpConnection
     {
         try
         {
-            DataReceived dataReceived = new DataReceived();
-            dataReceived.data = connection.EndReceive(ar, ref dataReceived.ipEndPoint);
+            // 1. End the receive operation first
+            IPEndPoint remoteEP = new IPEndPoint(IPAddress.Any, 0);
+            byte[] buffer = connection.EndReceive(ar, ref remoteEP);
 
-            lock (handler)
+            if (buffer != null && buffer.Length > 0)
             {
-                dataReceivedQueue.Enqueue(dataReceived);
+                DataReceived item = new DataReceived { data = buffer, ipEndPoint = remoteEP };
+            
+                lock (handler)
+                {
+                    dataReceivedQueue.Enqueue(item);
+                }
+            }
+        
+            // 2. Only restart if the connection is still valid
+            if (connection != null) 
+            {
+                connection.BeginReceive(OnReceive, null);
             }
         }
-        catch(SocketException e)
+        catch (ObjectDisposedException)
         {
-            // This happens when a client disconnects, as we fail to send to that port.
-            UnityEngine.Debug.LogError("[UdpConnection] " + e.Message);
+            // Normal behavior when the socket is closed intentionally
         }
-
-        connection.BeginReceive(OnReceive, null);
+        catch (SocketException e)
+        {
+            UnityEngine.Debug.LogError($"[UdpConnection] Socket Error: {e.Message}");
+            // Decide here if you want to stop listening or retry
+        }
     }
 
     public void Send(byte[] data)
