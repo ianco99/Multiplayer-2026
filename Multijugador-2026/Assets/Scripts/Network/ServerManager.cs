@@ -86,8 +86,8 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             _clientId++;
             
             AcknowledgeHandshake(ip, id);
-            //
-            //NotifyClients(id, clientName);
+            
+            NotifyClients(id, clientName);
             
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;

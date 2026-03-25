@@ -9,7 +9,8 @@ namespace Network
         private static readonly Dictionary<MessageType, Func<IMessage>> _handlers = new()
         {
             { MessageType.HandshakeClient, () => new NetHandShake() },
-            { MessageType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() }
+            { MessageType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() },
+            { MessageType.AddClient, () => new NetAddClient() }
         };
         
         public static MessageType HandlePackage(byte[] package)

@@ -7,7 +7,6 @@ namespace Network.Messages.Handlers
         public void Handle(IMessage message, IPEndPoint ip)
         {
             
-            
         }
     }
 }

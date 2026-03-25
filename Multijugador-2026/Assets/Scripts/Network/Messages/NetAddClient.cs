@@ -34,11 +34,7 @@ namespace Network.Messages
             outData.AddRange(BitConverter.GetBytes((int)MessageType.AddClient));
             outData.AddRange(BitConverter.GetBytes(IDToAdd));
             outData.AddRange(BitConverter.GetBytes(NameToAdd.Length));
-
-            for (int i = 0; i < NameToAdd.Length; i++)
-            {
-                outData.AddRange(BitConverter.GetBytes(NameToAdd[i]));
-            }
+                outData.AddRange(Encoding.UTF8.GetBytes(NameToAdd));
             
             return outData.ToArray();
         }
@@ -47,11 +43,11 @@ namespace Network.Messages
         {
             List<byte> outData = new List<byte>();
         
-            IDToAdd = BitConverter.ToInt32(message, 0);
+            IDToAdd = BitConverter.ToInt32(message, 4);
             
-            int stringCount = BitConverter.ToInt32(message, 4);
+            int stringCount = BitConverter.ToInt32(message, 8);
             
-            for (int i = 8; i < stringCount; i++)
+            for (int i = 12; i < 12 + stringCount; i++)
             {
                 outData.Add(message[i]);
             }
