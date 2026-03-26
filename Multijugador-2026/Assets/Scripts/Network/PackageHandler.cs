@@ -10,7 +10,9 @@ namespace Network
         {
             { MessageType.HandshakeClient, () => new NetHandShake() },
             { MessageType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() },
-            { MessageType.AddClient, () => new NetAddClient() }
+            { MessageType.AddClient, () => new NetAddClient() },
+            { MessageType.Ping, () => new NetPing() },
+            { MessageType.Pong, () => new NetPong() }
         };
         
         public static MessageType HandlePackage(byte[] package)

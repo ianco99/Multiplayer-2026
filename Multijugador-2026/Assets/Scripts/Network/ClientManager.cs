@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Scheduling;
+using ianco99.ToolBox.Services;
 using Network.Messages;
 using Network.Messages.Handlers;
 using UnityEngine;
@@ -29,6 +32,10 @@ namespace Network
         public int port { get; private set; }
 
         private UdpConnection _connection;
+        
+        TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
+        
+        //TODO: Message pool
 
         public void StartClient(IPAddress ip, int port)
         {
@@ -40,8 +47,14 @@ namespace Network
 
             _messageHandlers.Add(MessageType.HandshakeAcknowledge, new HandShakeAcknowledgeHandler(ref _clients, ref MyID, ref MyName));
             _messageHandlers.Add(MessageType.AddClient, new AddClientHandler());
-        }
+            _messageHandlers.Add(MessageType.Pong, new PongHandler());
 
+            
+            ServiceProvider.Instance.AddService<EventBus>(new EventBus());
+            ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
+            TaskScheduler.Schedule(PingCallback, 0.1f);
+        }
+        
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
             HandleReceivedData(data, ipEndpoint);
@@ -80,7 +93,19 @@ namespace Network
         {
             // Flush the data in main thread
             if (_connection != null)
+            {
                 _connection.FlushReceiveData();
+                
+                ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
+            }
+        }
+
+        private void PingCallback()
+        {
+            NetPing netPing = new NetPing(DateTime.UtcNow.ToBinary());
+            _connection.Send(netPing.Serialize());
+            
+            TaskScheduler.Schedule(PingCallback, 0.1f);
         }
     }
 }

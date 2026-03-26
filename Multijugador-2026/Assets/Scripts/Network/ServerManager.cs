@@ -2,10 +2,12 @@
 using System.Collections.Generic;
 using System.Net;
 using System.Text;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Scheduling;
+using ianco99.ToolBox.Services;
 using Network;
 using Network.Messages;
 using Network.Messages.Handlers;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public struct Client
@@ -23,7 +25,7 @@ public struct Client
         this.ipEndPoint = ipEndPoint;
         this.name = name;
     }
-    
+
     //Client constructor
     public Client(int id, string name)
     {
@@ -39,8 +41,8 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     [SerializeField] private GameObject playerObject;
     private const string ConnectionMessageData = "Client connection";
     private const string OwnConnectionMessageData = "Your connection";
-    private readonly byte[] _connectionMessage = System.Text.Encoding.UTF8.GetBytes(ConnectionMessageData);
-    private readonly byte[] _ownConnectionMessage = System.Text.Encoding.UTF8.GetBytes(OwnConnectionMessageData);
+    private readonly byte[] _connectionMessage = Encoding.UTF8.GetBytes(ConnectionMessageData);
+    private readonly byte[] _ownConnectionMessage = Encoding.UTF8.GetBytes(OwnConnectionMessageData);
 
     public IPAddress IPAddress { get; private set; }
 
@@ -51,7 +53,9 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     public int timeOut = 30;
 
     public Action<byte[], IPEndPoint> OnReceiveEvent;
-    
+
+    public DateTime lastPing;
+
     private UdpConnection _connection;
 
     private readonly Dictionary<int, Client> _clients = new Dictionary<int, Client>();
@@ -70,6 +74,12 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         initialized = true;
 
         _messageHandlers.Add(MessageType.HandshakeClient, new HandShakeHandler(AddClient));
+        _messageHandlers.Add(MessageType.Ping, new PingHandler(PongClient));
+
+        lastPing = DateTime.UtcNow;
+
+        ServiceProvider.Instance.AddService<EventBus>(new EventBus());
+        ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
     }
 
     void AddClient(string clientName, IPEndPoint ip)
@@ -84,17 +94,17 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             _clients.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
 
             _clientId++;
-            
+
             AcknowledgeHandshake(ip, id);
-            
+
             NotifyClients(id, clientName);
-            
+
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
             _idToObj.Add(id, go);
-            
+
             Debug.Log($"CLIENT LIST:");
-            
+
             foreach (Client client in _clients.Values)
             {
                 Debug.Log($"{client.id} , {client.name}");
@@ -102,10 +112,23 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         }
     }
 
+    void PongClient(long ticks, IPEndPoint ip)
+    {
+        var diff = DateTime.UtcNow - lastPing;
+        lastPing = DateTime.UtcNow;
+
+        Debug.Log("TOTAL MS: " + diff.TotalMilliseconds);
+        Debug.Log("MS: " + diff.Milliseconds);
+        Debug.Log("FORMATTED MS: " + diff.ToString("fff"));
+
+        // NetPong netPong = new NetPong(diff.TotalMilliseconds);
+        //SendToClient(netPong.Serialize(), ip);
+    }
+
     private void AcknowledgeHandshake(IPEndPoint ip, int id)
     {
         NetHandshakeAcknowledge acknowledge = new NetHandshakeAcknowledge(_clients, id);
-        
+
         SendToClient(acknowledge.Serialize(), ip);
     }
 
@@ -150,38 +173,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         _messageHandlers[message.GetMessageType()].Handle(message, ip);
     }
 
-    // public void HandleReceivedData(byte[] data, IPEndPoint ip)
-    // {
-    //     List<byte> readData = new List<byte>();
-    //     List<float> inputs = new List<float>();
-    //     for (int i = 0; i < data.Length; i++)
-    //     {
-    //         readData.Add(data[i]);
-    //
-    //         if (readData.Count == 4)
-    //         {
-    //             inputs.Add(BitConverter.ToSingle(readData.ToArray()));
-    //             readData.Clear();
-    //         }
-    //     }
-    //
-    //     if (inputs.Count > 0)
-    //     {
-    //         //Handle movement input
-    //         Debug.Log(inputs[0]);
-    //         Debug.Log(inputs[1]);
-    //
-    //         int id = _ipToId[ip];
-    //
-    //         _idToObj[id].transform.position += new Vector3(inputs[0], 0, inputs[1]);
-    //
-    //         List<byte> casdata = new List<byte>(data);
-    //         byte[] idToAdd = BitConverter.GetBytes(id);
-    //         casdata.AddRange(idToAdd);
-    //         Broadcast(casdata.ToArray());
-    //     }
-    // }
-
     public void SendToClient(byte[] data, IPEndPoint ip)
     {
         _connection.Send(data, ip);
@@ -197,13 +188,14 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             }
         }
     }
-    
-    
 
     void Update()
     {
         // Flush the data in main thread
         if (_connection != null)
+        {
             _connection.FlushReceiveData();
+            ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
+        }
     }
 }

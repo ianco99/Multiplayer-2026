@@ -1,6 +1,9 @@
-﻿using System;
-using System.Net;
+﻿using System.Net;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Scheduling;
+using ianco99.ToolBox.Services;
 using Network;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
@@ -12,8 +15,15 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
     protected override void Initialize()
     {
+        
+        
+        
         connectBtn.onClick.AddListener(OnConnectBtnClick);
         startServerBtn.onClick.AddListener(OnStartServerBtnClick);
+    }
+
+    private void Update()
+    {
     }
 
     void OnConnectBtnClick()
