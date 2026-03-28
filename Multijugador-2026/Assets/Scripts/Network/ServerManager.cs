@@ -74,7 +74,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         initialized = true;
 
         _messageHandlers.Add(MessageType.HandshakeClient, new HandShakeHandler(AddClient));
-        _messageHandlers.Add(MessageType.Ping, new PingHandler(PongClient));
+        _messageHandlers.Add(MessageType.Ping, new PingHandler());
 
         lastPing = DateTime.UtcNow;
 
@@ -110,19 +110,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
                 Debug.Log($"{client.id} , {client.name}");
             }
         }
-    }
-
-    void PongClient(long ticks, IPEndPoint ip)
-    {
-        var diff = DateTime.UtcNow - lastPing;
-        lastPing = DateTime.UtcNow;
-
-        Debug.Log("TOTAL MS: " + diff.TotalMilliseconds);
-        Debug.Log("MS: " + diff.Milliseconds);
-        Debug.Log("FORMATTED MS: " + diff.ToString("fff"));
-
-        // NetPong netPong = new NetPong(diff.TotalMilliseconds);
-        //SendToClient(netPong.Serialize(), ip);
     }
 
     private void AcknowledgeHandshake(IPEndPoint ip, int id)

@@ -28,6 +28,7 @@ namespace Network
         private int MyID = -1;
         private string MyName = null;
         public IPAddress IPAddress { get; private set; }
+        public DateTime lastPong;
 
         public int port { get; private set; }
 
@@ -49,6 +50,7 @@ namespace Network
             _messageHandlers.Add(MessageType.AddClient, new AddClientHandler());
             _messageHandlers.Add(MessageType.Pong, new PongHandler());
 
+            lastPong = DateTime.UtcNow;
             
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
@@ -61,11 +63,6 @@ namespace Network
 
             if (OnReceiveEvent != null)
                 OnReceiveEvent.Invoke(data, ipEndpoint);
-        }
-
-        private void OnDestroy()
-        {
-            _connection?.Close();
         }
 
         public void HandleReceivedData(byte[] data, IPEndPoint ip)
@@ -106,6 +103,11 @@ namespace Network
             _connection.Send(netPing.Serialize());
             
             TaskScheduler.Schedule(PingCallback, 0.1f);
+        }
+        
+        private void OnDestroy()
+        {
+            _connection?.Close();
         }
     }
 }

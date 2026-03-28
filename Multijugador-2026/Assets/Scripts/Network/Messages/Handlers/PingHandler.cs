@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Net;
+using UnityEngine;
 
 namespace Network.Messages.Handlers
 {
@@ -7,9 +8,9 @@ namespace Network.Messages.Handlers
     {
         private Action<long, IPEndPoint> _pongCallback;
 
-        public PingHandler(Action<long, IPEndPoint> pongCallback)
+        public PingHandler()
         {
-            _pongCallback = pongCallback;
+            
         }
         
         public void Handle(IMessage message, IPEndPoint ip)
@@ -17,8 +18,13 @@ namespace Network.Messages.Handlers
             
             try
             {
-                if (message is NetPing ping)
-                    _pongCallback.Invoke(ping.Ticks, ip);
+                var diff = DateTime.UtcNow - ServerManager.Instance.lastPing;
+                ServerManager.Instance.lastPing = DateTime.UtcNow;
+
+                Debug.Log("MS: " + diff.Milliseconds);
+
+                NetPong netPong = new NetPong();
+                ServerManager.Instance.SendToClient(netPong.Serialize(), ip);
             }
             catch (Exception e)
             {
