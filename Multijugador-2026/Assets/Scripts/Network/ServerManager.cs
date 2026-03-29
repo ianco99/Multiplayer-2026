@@ -187,7 +187,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         foreach (Client client in _clients.Values)
         {
             _clients[client.id].UpdatePingElapsed(Time.deltaTime);
-            Debug.Log(_clients[client.id].lastPingElapsed);
             
             if (_clients[client.id].lastPingElapsed > MAX_TIMEOUT_MILISECONDS)
             {
