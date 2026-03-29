@@ -10,12 +10,14 @@ using Network.Messages;
 using Network.Messages.Handlers;
 using UnityEngine;
 
-public struct Client
+public class Client
 {
     public float timeStamp;
     public int id;
     public string name;
     public IPEndPoint ipEndPoint;
+    public DateTime lastPing;
+    public float lastPingElapsed;
 
     //Server constructor
     public Client(IPEndPoint ipEndPoint, int id, float timeStamp, string name)
@@ -24,6 +26,8 @@ public struct Client
         this.id = id;
         this.ipEndPoint = ipEndPoint;
         this.name = name;
+        lastPing = DateTime.UtcNow;
+        lastPingElapsed = 0;
     }
 
     //Client constructor
@@ -33,11 +37,25 @@ public struct Client
         this.name = name;
         timeStamp = 0;
         ipEndPoint = null;
+        lastPing = DateTime.UtcNow;
+        lastPingElapsed = 0;
+    }
+
+    public void UpdatePing(DateTime lastPing)
+    {
+        this.lastPing = lastPing;
+    }
+
+    public void UpdatePingElapsed(float count)
+    {
+        lastPingElapsed += count;
     }
 }
 
 public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
+    private const float  MAX_TIMEOUT_MILISECONDS = 3f;  //in seconds
+    
     [SerializeField] private GameObject playerObject;
     private const string ConnectionMessageData = "Client connection";
     private const string OwnConnectionMessageData = "Your connection";
@@ -58,13 +76,15 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private UdpConnection _connection;
 
-    private readonly Dictionary<int, Client> _clients = new Dictionary<int, Client>();
-    private readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
+    public readonly Dictionary<int, Client> _clients = new Dictionary<int, Client>();
+    public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
     private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
     private readonly Dictionary<MessageType, IMessageHandler> _messageHandlers =
         new Dictionary<MessageType, IMessageHandler>();
 
+    private List<Client> _clientsToRemove = new List<Client>();
+    
     private int _clientId = 0; // This id should be generated during first handshake
 
     public void StartServer(int port)
@@ -75,6 +95,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
         _messageHandlers.Add(MessageType.HandshakeClient, new HandShakeHandler(AddClient));
         _messageHandlers.Add(MessageType.Ping, new PingHandler());
+        _messageHandlers.Add(MessageType.DisconnectNotify, new DisconnectNotifyHandler());
 
         lastPing = DateTime.UtcNow;
 
@@ -112,6 +133,24 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         }
     }
 
+    public void RemoveClient(IPEndPoint ip, bool voluntarily = true)
+    {
+        if (_ipToId.ContainsKey(ip))
+        {
+            int id = _ipToId[ip];
+            _ipToId.Remove(ip);
+            _clients.Remove(id);
+
+            var gameObject = _idToObj[id];
+
+            Destroy(gameObject);
+
+            _idToObj.Remove(id);
+            
+            Debug.LogWarning($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
+        }
+    }
+    
     private void AcknowledgeHandshake(IPEndPoint ip, int id)
     {
         NetHandshakeAcknowledge acknowledge = new NetHandshakeAcknowledge(_clients, id);
@@ -125,23 +164,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         Broadcast(addClient.Serialize());
     }
 
-    private void OnDestroy()
-    {
-        _clients.Clear();
-
-        _connection?.Close();
-    }
-
-    void RemoveClient(IPEndPoint ip)
-    {
-        if (_ipToId.ContainsKey(ip))
-        {
-            Debug.Log("Removing client: " + ip.Address);
-            _clients.Remove(_ipToId[ip]);
-        }
-
-        initialized = false;
-    }
 
     public void OnReceiveData(byte[] data, IPEndPoint ip)
     {
@@ -158,6 +180,26 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         message.LogData();
 
         _messageHandlers[message.GetMessageType()].Handle(message, ip);
+    }
+
+    private void CheckLatency()
+    {
+        foreach (Client client in _clients.Values)
+        {
+            _clients[client.id].UpdatePingElapsed(Time.deltaTime);
+            Debug.Log(_clients[client.id].lastPingElapsed);
+            
+            if (_clients[client.id].lastPingElapsed > MAX_TIMEOUT_MILISECONDS)
+            {
+                _clientsToRemove.Add(_clients[client.id]);
+            }
+        }
+
+        for (int i = _clientsToRemove.Count-1; i >= 0; i--)
+        {
+            RemoveClient(_clientsToRemove[i].ipEndPoint, false);
+            _clientsToRemove.RemoveAt(i);
+        }
     }
 
     public void SendToClient(byte[] data, IPEndPoint ip)
@@ -182,7 +224,17 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         if (_connection != null)
         {
             _connection.FlushReceiveData();
+            CheckLatency();
             ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
         }
+    }
+    
+    private void OnDestroy()
+    {
+        _clients.Clear();
+
+        _connection?.Close();
+
+        initialized = false;
     }
 }

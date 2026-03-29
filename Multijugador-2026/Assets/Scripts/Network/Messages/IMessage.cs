@@ -7,7 +7,7 @@ public enum MessageType
     ConsoleLog = 30,
     Ping = 40,
     Pong = 41,
-    Disconnect = 101,
+    DisconnectNotify = 101,
     DisconnectTimeout = 102,
 }
 

@@ -40,7 +40,7 @@ namespace Network.Messages
 
         public void LogData()
         {
-            Debug.Log($"NET PING: {Ticks}");
+            Debug.Log($"NET PING:");
         }
     }
 }

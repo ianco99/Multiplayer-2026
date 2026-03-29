@@ -12,7 +12,8 @@ namespace Network
             { MessageType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() },
             { MessageType.AddClient, () => new NetAddClient() },
             { MessageType.Ping, () => new NetPing() },
-            { MessageType.Pong, () => new NetPong() }
+            { MessageType.Pong, () => new NetPong() },
+            { MessageType.DisconnectNotify, () => new NetDisconnectNotify() }
         };
         
         public static MessageType HandlePackage(byte[] package)

@@ -15,12 +15,12 @@ namespace Network.Messages.Handlers
         
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            
             try
             {
                 var diff = DateTime.UtcNow - ServerManager.Instance.lastPing;
-                ServerManager.Instance.lastPing = DateTime.UtcNow;
-
+                int id = ServerManager.Instance._ipToId[ip];
+                ServerManager.Instance._clients[id].UpdatePing(DateTime.UtcNow);
+                ServerManager.Instance._clients[id].UpdatePingElapsed(0);
                 Debug.Log("MS: " + diff.Milliseconds);
 
                 NetPong netPong = new NetPong();

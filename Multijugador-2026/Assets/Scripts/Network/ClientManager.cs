@@ -19,7 +19,7 @@ namespace Network
         private const string OwnConnectionMessageData = "Your connection";
         private readonly byte[] _connectionMessage = System.Text.Encoding.UTF8.GetBytes("Client connection");
         private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
-        
+
         private Dictionary<int, string> _clients = new Dictionary<int, string>();
 
         private readonly Dictionary<MessageType, IMessageHandler> _messageHandlers =
@@ -33,9 +33,9 @@ namespace Network
         public int port { get; private set; }
 
         private UdpConnection _connection;
-        
+
         TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
-        
+
         //TODO: Message pool
 
         public void StartClient(IPAddress ip, int port)
@@ -46,17 +46,18 @@ namespace Network
             _connection = new UdpConnection(ip, port, this);
             initialized = true;
 
-            _messageHandlers.Add(MessageType.HandshakeAcknowledge, new HandShakeAcknowledgeHandler(ref _clients, ref MyID, ref MyName));
+            _messageHandlers.Add(MessageType.HandshakeAcknowledge,
+                new HandShakeAcknowledgeHandler(ref _clients, ref MyID, ref MyName));
             _messageHandlers.Add(MessageType.AddClient, new AddClientHandler());
             _messageHandlers.Add(MessageType.Pong, new PongHandler());
 
             lastPong = DateTime.UtcNow;
-            
+
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
-            TaskScheduler.Schedule(PingCallback, 0.1f);
+            //TaskScheduler.Schedule(PingCallback, 0.1f);
         }
-        
+
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
             HandleReceivedData(data, ipEndpoint);
@@ -68,9 +69,9 @@ namespace Network
         public void HandleReceivedData(byte[] data, IPEndPoint ip)
         {
             IMessage message = PackageHandler.ParsePackage(data);
-            
+
             message.LogData();
-            
+
             _messageHandlers[message.GetMessageType()].Handle(message, ip);
         }
 
@@ -92,7 +93,7 @@ namespace Network
             if (_connection != null)
             {
                 _connection.FlushReceiveData();
-                
+
                 ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
             }
         }
@@ -101,13 +102,23 @@ namespace Network
         {
             NetPing netPing = new NetPing(DateTime.UtcNow.ToBinary());
             _connection.Send(netPing.Serialize());
-            
+
             TaskScheduler.Schedule(PingCallback, 0.1f);
         }
-        
+
+        private void SendDisconnectNotify()
+        {
+            NetDisconnectNotify netDisconnect = new NetDisconnectNotify();
+            _connection.Send(netDisconnect.Serialize());
+        }
+
         private void OnDestroy()
         {
-            _connection?.Close();
+            if (_connection != null)
+            {
+                SendDisconnectNotify();
+                _connection?.Close();
+            }
         }
     }
 }
