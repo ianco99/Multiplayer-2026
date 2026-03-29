@@ -4,7 +4,7 @@ using Network.Messages;
 
 namespace Network
 {
-    public class PackageHandler
+    public class PacketHandler
     {
         private static readonly Dictionary<MessageType, Func<IMessage>> _handlers = new()
         {

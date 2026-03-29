@@ -15,15 +15,8 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
     protected override void Initialize()
     {
-        
-        
-        
         connectBtn.onClick.AddListener(OnConnectBtnClick);
         startServerBtn.onClick.AddListener(OnStartServerBtnClick);
-    }
-
-    private void Update()
-    {
     }
 
     void OnConnectBtnClick()

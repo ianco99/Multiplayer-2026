@@ -175,7 +175,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private void HandleReceivedData(byte[] data, IPEndPoint ip)
     {
-        IMessage message = PackageHandler.ParsePackage(data);
+        IMessage message = PacketHandler.ParsePackage(data);
 
         message.LogData();
 
