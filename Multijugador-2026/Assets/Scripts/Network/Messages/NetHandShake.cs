@@ -17,9 +17,9 @@ public class NetHandShake : IMessage
         clientName = null;
     }
 
-    public MessageType GetMessageType()
+    public PacketType GetMessageType()
     {
-        return MessageType.HandshakeClient;
+        return PacketType.HandshakeClient;
     }
 
     public byte[] Serialize()

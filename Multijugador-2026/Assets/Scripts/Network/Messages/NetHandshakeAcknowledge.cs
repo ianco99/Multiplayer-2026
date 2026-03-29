@@ -26,16 +26,16 @@ namespace Network.Messages
             _clients = null;
         }
 
-        public MessageType GetMessageType()
+        public PacketType GetMessageType()
         {
-            return MessageType.HandshakeAcknowledge;
+            return PacketType.HandshakeAcknowledge;
         }
 
         public byte[] Serialize()
         {
             List<byte> serializedData = new List<byte>();
 
-            serializedData.AddRange(BitConverter.GetBytes((int)MessageType.HandshakeAcknowledge));
+            serializedData.AddRange(BitConverter.GetBytes((int)PacketType.HandshakeAcknowledge));
 
             foreach (Client client in _clients.Values)
             {

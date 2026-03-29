@@ -22,8 +22,8 @@ namespace Network
 
         private Dictionary<int, string> _clients = new Dictionary<int, string>();
 
-        private readonly Dictionary<MessageType, IMessageHandler> _messageHandlers =
-            new Dictionary<MessageType, IMessageHandler>();
+        private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
+            new Dictionary<PacketType, IMessageHandler>();
 
         private int MyID = -1;
         private string MyName = null;
@@ -46,10 +46,10 @@ namespace Network
             _connection = new UdpConnection(ip, port, this);
             initialized = true;
 
-            _messageHandlers.Add(MessageType.HandshakeAcknowledge,
+            _messageHandlers.Add(PacketType.HandshakeAcknowledge,
                 new HandShakeAcknowledgeHandler(ref _clients, ref MyID, ref MyName));
-            _messageHandlers.Add(MessageType.AddClient, new AddClientHandler());
-            _messageHandlers.Add(MessageType.Pong, new PongHandler());
+            _messageHandlers.Add(PacketType.AddClient, new AddClientHandler());
+            _messageHandlers.Add(PacketType.Pong, new PongHandler());
 
             lastPong = DateTime.UtcNow;
 

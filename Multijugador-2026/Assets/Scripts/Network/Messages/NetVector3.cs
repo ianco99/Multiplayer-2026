@@ -24,9 +24,9 @@ public class NetVector3 : IMessage
         throw new NotImplementedException();
     }
 
-    public MessageType GetMessageType()
+    public PacketType GetMessageType()
     {
-        return MessageType.ConsoleLog;
+        return PacketType.ConsoleLog;
     }
 
     public byte[] Serialize()

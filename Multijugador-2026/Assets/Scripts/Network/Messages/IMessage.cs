@@ -1,4 +1,4 @@
-public enum MessageType
+public enum PacketType
 {
     CorruptedMessage = -1,
     HandshakeClient = 0,
@@ -15,7 +15,7 @@ public interface IMessage
 {
     //Could this be achievable through reflection? Cacheing types and saving constructors?
     public void LoadData(byte[] message);   
-    public MessageType GetMessageType();
+    public PacketType GetMessageType();
     public byte[] Serialize();
     
     public void LogData();

@@ -6,32 +6,32 @@ namespace Network
 {
     public class PacketHandler
     {
-        private static readonly Dictionary<MessageType, Func<IMessage>> _handlers = new()
+        private static readonly Dictionary<PacketType, Func<IMessage>> _handlers = new()
         {
-            { MessageType.HandshakeClient, () => new NetHandShake() },
-            { MessageType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() },
-            { MessageType.AddClient, () => new NetAddClient() },
-            { MessageType.Ping, () => new NetPing() },
-            { MessageType.Pong, () => new NetPong() },
-            { MessageType.DisconnectNotify, () => new NetDisconnectNotify() }
+            { PacketType.HandshakeClient, () => new NetHandShake() },
+            { PacketType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() },
+            { PacketType.AddClient, () => new NetAddClient() },
+            { PacketType.Ping, () => new NetPing() },
+            { PacketType.Pong, () => new NetPong() },
+            { PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
         };
         
-        public static MessageType HandlePackage(byte[] package)
+        public static PacketType HandlePackage(byte[] package)
         {
             int messageType = BitConverter.ToInt32(package, 0);
 
-            if (Enum.IsDefined(typeof(MessageType), (MessageType)messageType))
+            if (Enum.IsDefined(typeof(PacketType), (PacketType)messageType))
             {
-                return (MessageType)messageType;
+                return (PacketType)messageType;
             }
-            return MessageType.CorruptedMessage;
+            return PacketType.CorruptedMessage;
         }
 
         public static IMessage ParsePackage(byte[] package)
         {
             int messageType = BitConverter.ToInt32(package, 0);
             
-            IMessage message = _handlers[(MessageType)messageType].Invoke();
+            IMessage message = _handlers[(PacketType)messageType].Invoke();
             
             message.LoadData(package);
             

@@ -80,8 +80,8 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
     private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
-    private readonly Dictionary<MessageType, IMessageHandler> _messageHandlers =
-        new Dictionary<MessageType, IMessageHandler>();
+    private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
+        new Dictionary<PacketType, IMessageHandler>();
 
     private List<Client> _clientsToRemove = new List<Client>();
     
@@ -93,9 +93,9 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         _connection = new UdpConnection(port, this);
         initialized = true;
 
-        _messageHandlers.Add(MessageType.HandshakeClient, new HandShakeHandler(AddClient));
-        _messageHandlers.Add(MessageType.Ping, new PingHandler());
-        _messageHandlers.Add(MessageType.DisconnectNotify, new DisconnectNotifyHandler());
+        _messageHandlers.Add(PacketType.HandshakeClient, new HandShakeHandler(AddClient));
+        _messageHandlers.Add(PacketType.Ping, new PingHandler());
+        _messageHandlers.Add(PacketType.DisconnectNotify, new DisconnectNotifyHandler());
 
         lastPing = DateTime.UtcNow;
 

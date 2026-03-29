@@ -10,14 +10,14 @@ namespace Network.Messages
             
         }
 
-        public MessageType GetMessageType()
+        public PacketType GetMessageType()
         {
-            return MessageType.DisconnectNotify;
+            return PacketType.DisconnectNotify;
         }
 
         public byte[] Serialize()
         {
-            return BitConverter.GetBytes((int)MessageType.DisconnectNotify);
+            return BitConverter.GetBytes((int)PacketType.DisconnectNotify);
         }
 
         public void LogData()

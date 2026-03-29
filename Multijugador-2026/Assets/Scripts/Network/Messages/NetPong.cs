@@ -22,16 +22,16 @@ namespace Network.Messages
             _ticks = BitConverter.ToInt64(message, 4);
         }
 
-        public MessageType GetMessageType()
+        public PacketType GetMessageType()
         {
-            return MessageType.Pong;
+            return PacketType.Pong;
         }
 
         public byte[] Serialize()
         {
             List<byte> outData = new List<byte>();
 
-            outData.AddRange(BitConverter.GetBytes((int)MessageType.Pong));
+            outData.AddRange(BitConverter.GetBytes((int)PacketType.Pong));
             
             outData.AddRange(BitConverter.GetBytes(_ticks));
             
