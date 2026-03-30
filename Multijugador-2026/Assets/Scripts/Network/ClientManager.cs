@@ -6,6 +6,7 @@ using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network.Messages;
 using Network.Messages.Handlers;
+using Network.Packets;
 using UnityEngine;
 
 namespace Network
@@ -35,7 +36,11 @@ namespace Network
         private UdpConnection _connection;
 
         TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
+        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
+        private NetworkPacket packetToRead;
+        
+        
         //TODO: Message pool
 
         public void StartClient(IPAddress ip, int port)
@@ -68,7 +73,9 @@ namespace Network
 
         public void HandleReceivedData(byte[] data, IPEndPoint ip)
         {
-            IMessage message = PacketHandler.ParsePackage(data);
+            packetToRead = NetworkPacket.DeserializePacket(data);
+            
+            IMessage message = PacketHandler.GetMessage(packetToRead.PacketType, packetToRead.payload);
 
             message.LogData();
 

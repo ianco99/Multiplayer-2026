@@ -37,5 +37,14 @@ namespace Network
             
             return message;
         }
+
+        public static IMessage GetMessage(PacketType packetType, byte[] payload)
+        {
+            IMessage message = _handlers[packetType].Invoke();
+            
+            message.LoadData(payload);
+            
+            return message;
+        }
     }
 }

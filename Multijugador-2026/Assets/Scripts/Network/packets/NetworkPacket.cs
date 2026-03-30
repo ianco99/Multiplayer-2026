@@ -1,135 +1,140 @@
 using System;
 using System.Collections.Generic;
 
-[Flags]
-enum PacketMetaData
+namespace Network.Packets
 {
-    None = 1,
-    Sortable = 2,
-    Important = 4,
-    Critical = 8,
-}
-
-enum ChecksumOperations
-{
-    ShiftL = 0,
-    ShiftR = 1,
-    And = 2,
-    Or = 3,
-    Not = 4,
-}
-
-public class NetworkPacket
-{
-    public bool isPacketEncrypted; //LO ASIGNO YO
-    public PacketType PacketType; //LO ASIGNO YO
-    
-    public uint packetId; //
-    public int clientId; //LO ASIGNO YO
-    public float timeStamp; //
-    public byte[] payload; //LO ASIGNO YO
-    public int checksum1; //
-    public int checksum2; //
-
-    public NetworkPacket(bool isPacketEncrypted, PacketType packetType, uint packetId, int clientId, float timeStamp,
-        byte[] payload, int checksum1, int checksum2)
+    [Flags]
+    enum PacketMetaData
     {
-        this.isPacketEncrypted = isPacketEncrypted;
-        this.PacketType = packetType;
-        this.packetId = packetId;
-        this.clientId = clientId;
-        this.timeStamp = timeStamp;
-        this.payload = payload;
-        this.checksum1 = checksum1;
-        this.checksum2 = checksum2;
+        None = 1,
+        Sortable = 2,
+        Important = 4,
+        Critical = 8,
     }
 
-    public NetworkPacket()
+    enum ChecksumOperations
     {
+        ShiftL = 0,
+        ShiftR = 1,
+        And = 2,
+        Or = 3,
+        Not = 4,
     }
 
-    public byte[] SerializePacket(byte[] payload)
+    public class NetworkPacket
     {
-        List<byte> outData = new List<byte>();
-        
-        outData.AddRange(BitConverter.GetBytes(isPacketEncrypted));
+        public bool isPacketEncrypted; //LO ASIGNO YO
+        public PacketType PacketType; //LO ASIGNO YO
 
-        outData.AddRange(BitConverter.GetBytes((int)PacketType));
-        outData.AddRange(BitConverter.GetBytes(packetId));
-        outData.AddRange(BitConverter.GetBytes(clientId));
-        outData.AddRange(BitConverter.GetBytes(timeStamp));
+        public uint packetId; //
+        public int clientId; //LO ASIGNO YO
+        public float timeStamp; //
+        public byte[] payload; //LO ASIGNO YO
+        public int checksum1; //
+        public int checksum2; //
 
-        outData.AddRange(payload);
-
-        checksum1 = ProcessChecksum(outData.ToArray());
-        
-        outData.AddRange(BitConverter.GetBytes(checksum1));
-        
-        checksum2 = ProcessChecksum(outData.ToArray());
-        
-        outData.AddRange(BitConverter.GetBytes(checksum2));
-        return outData.ToArray();
-    }
-
-    public static NetworkPacket DeserializePacket(byte[] packet)
-    {
-        int index = 0;
-
-        try
+        public NetworkPacket(bool isPacketEncrypted, PacketType packetType, uint packetId, int clientId,
+            float timeStamp,
+            byte[] payload, int checksum1, int checksum2)
         {
-            bool isPacketEncrypted = BitConverter.ToBoolean(packet, index); //Packet Encrypted?
-            index += sizeof(bool);
-            PacketType packetType = (PacketType)BitConverter.ToInt32(packet, index); //Message Type
-            index += sizeof(int);
-            uint packetId = BitConverter.ToUInt32(packet, index); //Packet ID
-            index += sizeof(uint);
-            int clientId = BitConverter.ToInt32(packet, index); //Client ID
-            index += sizeof(int);
-            float timeStamp = BitConverter.ToSingle(packet, index); //Time Stamp
-            index += sizeof(float);
+            this.isPacketEncrypted = isPacketEncrypted;
+            this.PacketType = packetType;
+            this.packetId = packetId;
+            this.clientId = clientId;
+            this.timeStamp = timeStamp;
+            this.payload = payload;
+            this.checksum1 = checksum1;
+            this.checksum2 = checksum2;
+        }
 
-            int payloadStart = index;
-            int payloadEnd = packet.Length - sizeof(int) * 2;
+        public NetworkPacket()
+        {
+        }
 
-            List<byte> payload = new List<byte>();
+        public byte[] SerializePacket(byte[] payload)
+        {
+            List<byte> outData = new List<byte>();
 
-            for (int i = payloadStart; i < payloadEnd; i++)
+            outData.AddRange(BitConverter.GetBytes(isPacketEncrypted));
+
+            outData.AddRange(BitConverter.GetBytes((int)PacketType));
+            outData.AddRange(BitConverter.GetBytes(packetId));
+            outData.AddRange(BitConverter.GetBytes(clientId));
+            outData.AddRange(BitConverter.GetBytes(timeStamp));
+
+            outData.AddRange(payload);
+
+            checksum1 = ProcessChecksum(outData.ToArray());
+
+            outData.AddRange(BitConverter.GetBytes(checksum1));
+
+            checksum2 = ProcessChecksum(outData.ToArray());
+
+            outData.AddRange(BitConverter.GetBytes(checksum2));
+            return outData.ToArray();
+        }
+
+        public static NetworkPacket DeserializePacket(byte[] packet)
+        {
+            int index = 0;
+
+            try
             {
-                payload.Add(packet[i]);
+                bool isPacketEncrypted = BitConverter.ToBoolean(packet, index); //Packet Encrypted?
+                index += sizeof(bool);
+                PacketType packetType = (PacketType)BitConverter.ToInt32(packet, index); //Message Type
+                index += sizeof(int);
+                uint packetId = BitConverter.ToUInt32(packet, index); //Packet ID
+                index += sizeof(uint);
+                int clientId = BitConverter.ToInt32(packet, index); //Client ID
+                index += sizeof(int);
+                float timeStamp = BitConverter.ToSingle(packet, index); //Time Stamp
+                index += sizeof(float);
+
+                int payloadStart = index;
+                int payloadEnd = packet.Length - sizeof(int) * 2;
+
+                List<byte> payload = new List<byte>();
+
+                for (int i = payloadStart; i < payloadEnd; i++)
+                {
+                    payload.Add(packet[i]);
+                }
+
+                index = payloadEnd;
+                int checkSum1 = BitConverter.ToInt32(packet, index); //Checksum 1
+                index += sizeof(int);
+                int checkSum2 = BitConverter.ToInt32(packet, index); //Checksum 2
+
+                return new NetworkPacket(isPacketEncrypted, packetType, packetId, clientId, timeStamp,
+                    payload.ToArray(),
+                    checkSum1, checkSum2);
             }
-
-            index = payloadEnd;
-            int checkSum1 = BitConverter.ToInt32(packet, index); //Checksum 1
-            index += sizeof(int);
-            int checkSum2 = BitConverter.ToInt32(packet, index); //Checksum 2
-
-            return new NetworkPacket(isPacketEncrypted, packetType, packetId, clientId, timeStamp, payload.ToArray(),
-                checkSum1, checkSum2);
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+                throw;
+            }
         }
-        catch (Exception e)
+
+        private int ProcessChecksum(byte[] data)
         {
-            Console.WriteLine(e);
-            throw;
+            byte a = 0;
+            byte b = 0;
+
+            Random random = new Random();
+
+            int checksum = 0;
+
+            int index = 0;
+
+            // for (int i = 0; i < data.Length; i++)
+            // {
+            //     data[i] 
+            // }
+
+
+            return checksum;
         }
-    }
-
-    private int ProcessChecksum(byte[] data)
-    {
-        byte a = 0;
-        byte b = 0;
-
-        Random random = new Random();
-        
-        int checksum = 0;
-
-        int index = 0;
-
-        // for (int i = 0; i < data.Length; i++)
-        // {
-        //     data[i] 
-        // }
-        
-        
-        return checksum;
     }
 }
