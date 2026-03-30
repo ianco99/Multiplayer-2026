@@ -10,6 +10,15 @@ enum PacketMetaData
     Critical = 8,
 }
 
+enum ChecksumOperations
+{
+    ShiftL = 0,
+    ShiftR = 1,
+    And = 2,
+    Or = 3,
+    Not = 4,
+}
+
 public class NetworkPacket
 {
     public bool isPacketEncrypted; //LO ASIGNO YO
@@ -52,7 +61,12 @@ public class NetworkPacket
 
         outData.AddRange(payload);
 
+        checksum1 = ProcessChecksum(outData.ToArray());
+        
         outData.AddRange(BitConverter.GetBytes(checksum1));
+        
+        checksum2 = ProcessChecksum(outData.ToArray());
+        
         outData.AddRange(BitConverter.GetBytes(checksum2));
         return outData.ToArray();
     }
@@ -97,5 +111,25 @@ public class NetworkPacket
             Console.WriteLine(e);
             throw;
         }
+    }
+
+    private int ProcessChecksum(byte[] data)
+    {
+        byte a = 0;
+        byte b = 0;
+
+        Random random = new Random();
+        
+        int checksum = 0;
+
+        int index = 0;
+
+        // for (int i = 0; i < data.Length; i++)
+        // {
+        //     data[i] 
+        // }
+        
+        
+        return checksum;
     }
 }
