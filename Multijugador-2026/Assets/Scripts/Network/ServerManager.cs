@@ -8,6 +8,7 @@ using ianco99.ToolBox.Services;
 using Network;
 using Network.Messages;
 using Network.Messages.Handlers;
+using Network.Packets;
 using UnityEngine;
 
 public class Client
@@ -54,8 +55,8 @@ public class Client
 
 public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
-    private const float  MAX_TIMEOUT_MILISECONDS = 3f;  //in seconds
-    
+    private const float MAX_TIMEOUT_MILISECONDS = 3f;  //in seconds
+
     [SerializeField] private GameObject playerObject;
     private const string ConnectionMessageData = "Client connection";
     private const string OwnConnectionMessageData = "Your connection";
@@ -84,7 +85,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         new Dictionary<PacketType, IMessageHandler>();
 
     private List<Client> _clientsToRemove = new List<Client>();
-    
+
     private int _clientId = 0; // This id should be generated during first handshake
 
     public void StartServer(int port)
@@ -146,11 +147,11 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             Destroy(gameObject);
 
             _idToObj.Remove(id);
-            
+
             Debug.LogWarning($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
         }
     }
-    
+
     private void AcknowledgeHandshake(IPEndPoint ip, int id)
     {
         NetHandshakeAcknowledge acknowledge = new NetHandshakeAcknowledge(_clients, id);
@@ -175,11 +176,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private void HandleReceivedData(byte[] data, IPEndPoint ip)
     {
-        IMessage message = PacketHandler.ParsePackage(data);
-
-        message.LogData();
-
-        _messageHandlers[message.GetMessageType()].Handle(message, ip);
+        PacketHandler.HandlePacket(data);
     }
 
     private void CheckLatency()
@@ -187,14 +184,14 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         foreach (Client client in _clients.Values)
         {
             _clients[client.id].UpdatePingElapsed(Time.deltaTime);
-            
+
             if (_clients[client.id].lastPingElapsed > MAX_TIMEOUT_MILISECONDS)
             {
                 _clientsToRemove.Add(_clients[client.id]);
             }
         }
 
-        for (int i = _clientsToRemove.Count-1; i >= 0; i--)
+        for (int i = _clientsToRemove.Count - 1; i >= 0; i--)
         {
             RemoveClient(_clientsToRemove[i].ipEndPoint, false);
             _clientsToRemove.RemoveAt(i);
@@ -227,7 +224,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
             ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
         }
     }
-    
+
     private void OnDestroy()
     {
         _clients.Clear();

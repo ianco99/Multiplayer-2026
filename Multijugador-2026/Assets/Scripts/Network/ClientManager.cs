@@ -60,7 +60,7 @@ namespace Network
 
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
-            //TaskScheduler.Schedule(PingCallback, 0.1f);
+            TaskScheduler.Schedule(PingCallback, 0.1f);
         }
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
@@ -74,7 +74,9 @@ namespace Network
         public void HandleReceivedData(byte[] data, IPEndPoint ip)
         {
             packetToRead = NetworkPacket.DeserializePacket(data);
-            
+
+            PacketHandler.HandlePacket(data);
+
             IMessage message = PacketHandler.GetMessage(packetToRead.PacketType, packetToRead.payload);
 
             message.LogData();

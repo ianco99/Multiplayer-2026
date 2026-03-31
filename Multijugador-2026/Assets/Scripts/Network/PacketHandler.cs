@@ -35,7 +35,7 @@ namespace Network
 
             if (netPacket.PacketType.HasFlag(PacketMetaData.None))
             {
-                //simple message
+                EventBus.Raise<ReceivedSimplePacketEvent>(packet);
             }
             else
             {

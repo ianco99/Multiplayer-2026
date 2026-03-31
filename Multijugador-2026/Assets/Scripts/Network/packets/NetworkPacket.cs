@@ -6,10 +6,10 @@ namespace Network.Packets
     [Flags]
     enum PacketMetaData
     {
-        None = 1,
-        Sortable = 2,
-        Important = 4,
-        Critical = 8,
+        None = 1 << 0,
+        Sortable = 1 << 1,
+        Important = 1 << 2,
+        Critical = 1 << 3,
     }
 
     enum ChecksumOperations
@@ -128,10 +128,11 @@ namespace Network.Packets
 
             int index = 0;
 
-            // for (int i = 0; i < data.Length; i++)
-            // {
-            //     data[i] 
-            // }
+             for (int i = 0; i < data.Length; i++)
+             {
+                
+                data[i] |= 1;
+             }
 
 
             return checksum;
