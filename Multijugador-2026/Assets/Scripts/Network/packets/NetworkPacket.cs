@@ -131,8 +131,9 @@ namespace Network.Packets
              for (int i = 0; i < data.Length; i++)
              {
                 
-                data[i] |= 1;
+                checksum |= data[1];
              }
+
 
 
             return checksum;

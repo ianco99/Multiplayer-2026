@@ -15,6 +15,16 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
     protected override void Initialize()
     {
+        int a = int.MaxValue;
+        byte b = 5;
+
+        int c = a^b;
+
+        Debug.Log($"A: {a}");
+        Debug.Log($"B: {b}" );
+        Debug.Log($"C: {c}" );
+
+
         connectBtn.onClick.AddListener(OnConnectBtnClick);
         startServerBtn.onClick.AddListener(OnStartServerBtnClick);
     }
