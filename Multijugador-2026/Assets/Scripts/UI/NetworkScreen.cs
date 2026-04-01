@@ -1,10 +1,13 @@
-﻿using System.Net;
+﻿using System;
+using System.Net;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network;
+using Network.Packets;
 using UnityEngine;
 using UnityEngine.UI;
+using Random = System.Random;
 
 public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 {
@@ -15,15 +18,16 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
     protected override void Initialize()
     {
-        int a = int.MaxValue;
-        byte b = 5;
-
-        int c = a^b;
-
-        Debug.Log($"A: {a}");
-        Debug.Log($"B: {b}" );
-        Debug.Log($"C: {c}" );
-
+        Random rand = new Random();
+        for (int i = 0; i < 1024; i++)
+        {
+            int num = rand.Next(0, 1024);
+            byte[] datita = new byte[num];
+            
+            rand.NextBytes(datita);
+            
+            Debug.Log((NetworkPacket.ProcessChecksum(datita)));
+        }
 
         connectBtn.onClick.AddListener(OnConnectBtnClick);
         startServerBtn.onClick.AddListener(OnStartServerBtnClick);
@@ -36,19 +40,19 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
         IPAddress ipAddress = IPAddress.Parse("127.0.0.1");
         int port = 5005;
-        
+
         ClientManager.Instance.StartClient(ipAddress, port);
         ClientManager.Instance.SendFirstToServer(name);
-        
+
         SwitchToChatScreen();
     }
 
     void OnStartServerBtnClick()
     {
         //int port = System.Convert.ToInt32(portInputField.text);
-        
+
         int port = 5005;
-        
+
         ServerManager.Instance.StartServer(port);
         SwitchToChatScreen();
     }

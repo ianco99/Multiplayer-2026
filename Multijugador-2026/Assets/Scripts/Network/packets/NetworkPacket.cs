@@ -117,24 +117,36 @@ namespace Network.Packets
             }
         }
 
-        private int ProcessChecksum(byte[] data)
+        public static int ProcessChecksum(byte[] data)
         {
-            byte a = 0;
-            byte b = 0;
-
-            Random random = new Random();
-
             int checksum = 0;
 
             int index = 0;
+            byte[] checksumBytes = BitConverter.GetBytes(checksum);
 
-             for (int i = 0; i < data.Length; i++)
-             {
+            for (int i = 0; i < data.Length; i++)
+            {
+                if (index > 3)
+                {
+                    index = 0;
+                    checksumBytes[index] <<= data[i];
+                    checksumBytes[index] <<= data[i];
+                }
+
+                checksumBytes[index] ^= data[i];
+                checksumBytes[index] <<= data[i];
+                checksumBytes[index] |= data[i];
+
+                checksumBytes[index] <<= data[i];
+                checksumBytes[index] <<= data[i];
+                checksumBytes[index] <<= data[i];
                 
-                checksum |= data[1];
-             }
+                checksumBytes[index] ^= data[i];
+                
+                index++;
+            }
 
-
+            checksum = BitConverter.ToInt32(checksumBytes);
 
             return checksum;
         }

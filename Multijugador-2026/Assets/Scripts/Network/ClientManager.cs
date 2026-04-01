@@ -42,7 +42,6 @@ namespace Network
         
         
         //TODO: Message pool
-
         public void StartClient(IPAddress ip, int port)
         {
             this.port = port;
