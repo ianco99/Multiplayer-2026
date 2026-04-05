@@ -1915,7 +1915,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09ba5ecbb1f4e02418c7ffb2279b3c96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InputListener
-  player: {fileID: 0}
+  player: {fileID: 1043833365}
 --- !u!4 &1562089708
 Transform:
   m_ObjectHideFlags: 0

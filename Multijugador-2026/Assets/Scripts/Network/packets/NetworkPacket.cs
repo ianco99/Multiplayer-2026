@@ -4,12 +4,13 @@ using System.Collections.Generic;
 namespace Network.Packets
 {
     [Flags]
-    enum PacketMetaData
+    public enum PacketMetadata
     {
-        None = 1 << 0,
-        Sortable = 1 << 1,
-        Important = 1 << 2,
-        Critical = 1 << 3,
+        Simple = 1,
+        Sortable = 2,
+        Important = 4,
+        ImportantSortable = 6,
+        Critical = 8,
     }
 
     enum ChecksumOperations
@@ -24,8 +25,8 @@ namespace Network.Packets
     public struct NetworkPacket
     {
         public bool isPacketEncrypted; //LO ASIGNO YO
-        public PacketType PacketType; //LO ASIGNO YO
-
+        public PacketType packetType; //LO ASIGNO YO
+        public PacketMetadata packetMetadata;
         public uint packetId; //
         public int clientId; //LO ASIGNO YO
         public float timeStamp; //
@@ -33,12 +34,13 @@ namespace Network.Packets
         public int checksum1; //
         public int checksum2; //
 
-        public NetworkPacket(bool isPacketEncrypted, PacketType packetType, uint packetId, int clientId,
+        public NetworkPacket(bool isPacketEncrypted, PacketType packetType, PacketMetadata packetMetadata, uint packetId, int clientId,
             float timeStamp,
             byte[] payload, int checksum1, int checksum2)
         {
             this.isPacketEncrypted = isPacketEncrypted;
-            this.PacketType = packetType;
+            this.packetType = packetType;
+            this.packetMetadata = packetMetadata;
             this.packetId = packetId;
             this.clientId = clientId;
             this.timeStamp = timeStamp;
@@ -53,7 +55,8 @@ namespace Network.Packets
 
             outData.AddRange(BitConverter.GetBytes(isPacketEncrypted));
 
-            outData.AddRange(BitConverter.GetBytes((int)PacketType));
+            outData.AddRange(BitConverter.GetBytes((int)packetType));
+            outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
             outData.AddRange(BitConverter.GetBytes(packetId));
             outData.AddRange(BitConverter.GetBytes(clientId));
             outData.AddRange(BitConverter.GetBytes(timeStamp));
@@ -80,10 +83,14 @@ namespace Network.Packets
                 index += sizeof(bool);
                 PacketType packetType = (PacketType)BitConverter.ToInt32(packet, index); //Message Type
                 index += sizeof(int);
+
+                PacketMetadata packetMetadata = (PacketMetadata)BitConverter.ToInt32(packet, index);
+                index += sizeof(int);
+
                 uint packetId = BitConverter.ToUInt32(packet, index); //Packet ID
                 index += sizeof(uint);
                 int clientId = BitConverter.ToInt32(packet, index); //Client ID
-                index += sizeof(int);
+                    index += sizeof(int);
                 float timeStamp = BitConverter.ToSingle(packet, index); //Time Stamp
                 index += sizeof(float);
 
@@ -102,7 +109,7 @@ namespace Network.Packets
                 index += sizeof(int);
                 int checkSum2 = BitConverter.ToInt32(packet, index); //Checksum 2
 
-                return new NetworkPacket(isPacketEncrypted, packetType, packetId, clientId, timeStamp,
+                return new NetworkPacket(isPacketEncrypted, packetType, packetMetadata, packetId, clientId, timeStamp,
                     payload.ToArray(),
                     checkSum1, checkSum2);
             }

@@ -33,28 +33,28 @@ namespace Network
             NetworkPacket netPacket = NetworkPacket.DeserializePacket(packet);
 
 
-            if (netPacket.PacketType.HasFlag(PacketMetaData.None))
+            if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
             {
                 EventBus.Raise<ReceivedSimplePacketEvent>(packet);
             }
             else
             {
-                if (netPacket.PacketType.HasFlag(PacketMetaData.Critical))
+                if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
                 {
                     EventBus.Raise<ReceivedCriticalPacketEvent>(packet);
                 }
                 else
                 {
-                    if (netPacket.PacketType.HasFlag(PacketMetaData.Sortable) &&
-                        netPacket.PacketType.HasFlag(PacketMetaData.Important))
+                    if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable) &&
+                        netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
                     {
                         EventBus.Raise<ReceivedImportantSortablePacketEvent>(packet);
                     }
-                    else if (netPacket.PacketType.HasFlag(PacketMetaData.Important))
+                    else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
                     {
                         EventBus.Raise<ReceivedImportantPacketEvent>(packet);
                     }
-                    else if (netPacket.PacketType.HasFlag(PacketMetaData.Sortable))
+                    else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
                     {
                         EventBus.Raise<ReceivedSortablePacketEvent>(packet);
                     }
@@ -68,16 +68,6 @@ namespace Network
             return package;
         }
 
-        public static IMessage ParsePackage(byte[] package)
-        {
-            int messageType = BitConverter.ToInt32(package, 0);
-
-            IMessage message = _handlers[(PacketType)messageType].Invoke();
-
-            message.LoadData(package);
-
-            return message;
-        }
 
         public static IMessage GetMessage(PacketType packetType, byte[] payload)
         {

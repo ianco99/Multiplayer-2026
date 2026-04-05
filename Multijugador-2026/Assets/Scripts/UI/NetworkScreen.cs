@@ -18,16 +18,19 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
     protected override void Initialize()
     {
-        Random rand = new Random();
-        for (int i = 0; i < 1024; i++)
-        {
-            int num = rand.Next(0, 1024);
-            byte[] datita = new byte[num];
-            
-            rand.NextBytes(datita);
-            
-            Debug.Log((NetworkPacket.ProcessChecksum(datita)));
-        }
+        ServiceProvider.Instance.AddService<EventBus>(new EventBus());
+        ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
+
+        //Random rand = new Random();
+        //for (int i = 0; i < 1024; i++)
+        //{
+        //    int num = rand.Next(0, 1024);
+        //    byte[] datita = new byte[num];
+
+        //    rand.NextBytes(datita);
+
+        //    Debug.Log((NetworkPacket.ProcessChecksum(datita)));
+        //}
 
         connectBtn.onClick.AddListener(OnConnectBtnClick);
         startServerBtn.onClick.AddListener(OnStartServerBtnClick);
@@ -61,5 +64,10 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
     {
         ChatScreen.Instance.gameObject.SetActive(true);
         this.gameObject.SetActive(false);
+    }
+
+    private void Update()
+    {
+        
     }
 }

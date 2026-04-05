@@ -6,12 +6,12 @@ namespace Network.Events
     {
         public void Assign(params object[] parameters)
         {
-            throw new System.NotImplementedException();
+
         }
 
         public void Reset()
         {
-            throw new System.NotImplementedException();
+
         }
     }
 }

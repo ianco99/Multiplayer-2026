@@ -4,8 +4,10 @@ using System.Net;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
+using Network.interfaces;
 using Network.Messages;
 using Network.Messages.Handlers;
+using Network.packets;
 using Network.Packets;
 using UnityEngine;
 
@@ -26,7 +28,7 @@ namespace Network
         private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
             new Dictionary<PacketType, IMessageHandler>();
 
-        private readonly Dictionary<PacketMetaData, >
+        private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers = new Dictionary<PacketMetadata, IMetadataHandler>();
 
         private int MyID = -1;
         private string MyName = null;
@@ -41,8 +43,8 @@ namespace Network
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
         private NetworkPacket packetToRead;
-        
-        
+
+
         //TODO: Message pool
         public void StartClient(IPAddress ip, int port)
         {
@@ -57,11 +59,17 @@ namespace Network
             _messageHandlers.Add(PacketType.AddClient, new AddClientHandler());
             _messageHandlers.Add(PacketType.Pong, new PongHandler());
 
+            _metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
+            _metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
+            _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler());
+            _metadataHandlers.Add(PacketMetadata.Simple, new SimpleHandler());
+            _metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
+
+
             lastPong = DateTime.UtcNow;
 
-            ServiceProvider.Instance.AddService<EventBus>(new EventBus());
-            ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
-            TaskScheduler.Schedule(PingCallback, 0.1f);
+            
+            //TaskScheduler.Schedule(PingCallback, 0.1f);
         }
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
@@ -78,11 +86,11 @@ namespace Network
 
             PacketHandler.HandlePacket(data);
 
-            IMessage message = PacketHandler.GetMessage(packetToRead.PacketType, packetToRead.payload);
+            IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
 
-            message.LogData();
+            //message.LogData();
 
-            _messageHandlers[message.GetMessageType()].Handle(message, ip);
+            //_messageHandlers[message.GetMessageType()].Handle(message, ip);
         }
 
 
@@ -93,8 +101,9 @@ namespace Network
 
         public void SendFirstToServer(string clientName)
         {
-            NetHandShake handshake = new NetHandShake(clientName);
-            _connection.Send(handshake.Serialize());
+            //NetHandShake handshake = new NetHandShake(clientName);
+            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeClient, PacketMetadata.Simple, 0, 0, 10, new byte[0], 0, 0);
+            _connection.Send(packet.SerializePacket(new byte[0]));
         }
 
         void Update()

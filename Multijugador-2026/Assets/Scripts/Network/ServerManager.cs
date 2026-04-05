@@ -117,9 +117,9 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
             _clientId++;
 
-            AcknowledgeHandshake(ip, id);
+            //AcknowledgeHandshake(ip, id);
 
-            NotifyClients(id, clientName);
+            //NotifyClients(id, clientName);
 
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
@@ -176,7 +176,16 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private void HandleReceivedData(byte[] data, IPEndPoint ip)
     {
+        NetworkPacket packetToRead = NetworkPacket.DeserializePacket(data);
+
         PacketHandler.HandlePacket(data);
+
+        IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
+
+        message.LogData();
+
+        _messageHandlers[message.GetMessageType()].Handle(message, ip);
+
     }
 
     private void CheckLatency()
@@ -205,6 +214,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     public void Broadcast(byte[] data)
     {
+
         using (var iterator = _clients.GetEnumerator())
         {
             while (iterator.MoveNext())
@@ -219,6 +229,39 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         // Flush the data in main thread
         if (_connection != null)
         {
+            PacketMetadata data;
+            if (Input.GetKeyDown(KeyCode.Alpha1))
+            {
+                Debug.Log("te creo");
+                data = PacketMetadata.Simple;
+                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha2))
+            {
+                data = PacketMetadata.Critical;
+                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha3))
+            {
+                data = PacketMetadata.Important;
+                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha4))
+            {
+                data = PacketMetadata.Sortable;
+                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
+            }
+            if (Input.GetKeyDown(KeyCode.Alpha5))
+            {
+                data = PacketMetadata.ImportantSortable;
+                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
+            }
+
             _connection.FlushReceiveData();
             CheckLatency();
             ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);

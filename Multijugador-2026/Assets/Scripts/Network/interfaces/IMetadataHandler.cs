@@ -1,7 +1,6 @@
 ﻿namespace Network.interfaces
 {
-    public interface IMetadataHandler<TReceivePacketEvent>
+    public interface IMetadataHandler
     {
-        public void Handle(in TReceivePacketEvent receivePacketEvent);
     }
 }

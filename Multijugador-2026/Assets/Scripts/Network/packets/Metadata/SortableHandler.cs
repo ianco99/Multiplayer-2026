@@ -2,10 +2,11 @@
 using ianco99.ToolBox.Services;
 using Network.Events;
 using Network.interfaces;
+using UnityEngine;
 
 namespace Network.packets
 {
-    public class SortableHandler : IMetadataHandler<ReceivedSortablePacketEvent>
+    public class SortableHandler : IMetadataHandler
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         public SortableHandler()
@@ -15,7 +16,7 @@ namespace Network.packets
 
         public void Handle(in ReceivedSortablePacketEvent receivePacketEvent)
         {
-
+            Debug.Log("Handling sortable packet");
         }
     }
 }
