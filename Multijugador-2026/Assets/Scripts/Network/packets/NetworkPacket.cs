@@ -21,7 +21,7 @@ namespace Network.Packets
         Not = 4,
     }
 
-    public class NetworkPacket
+    public struct NetworkPacket
     {
         public bool isPacketEncrypted; //LO ASIGNO YO
         public PacketType PacketType; //LO ASIGNO YO
@@ -45,10 +45,6 @@ namespace Network.Packets
             this.payload = payload;
             this.checksum1 = checksum1;
             this.checksum2 = checksum2;
-        }
-
-        public NetworkPacket()
-        {
         }
 
         public byte[] SerializePacket(byte[] payload)

@@ -26,6 +26,8 @@ namespace Network
         private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
             new Dictionary<PacketType, IMessageHandler>();
 
+        private readonly Dictionary<PacketMetaData, >
+
         private int MyID = -1;
         private string MyName = null;
         public IPAddress IPAddress { get; private set; }
