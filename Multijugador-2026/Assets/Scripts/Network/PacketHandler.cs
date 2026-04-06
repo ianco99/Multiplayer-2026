@@ -35,28 +35,28 @@ namespace Network
 
             if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
             {
-                EventBus.Raise<ReceivedSimplePacketEvent>(packet);
+                EventBus.Raise<ReceivedSimplePacketEvent>(netPacket);
             }
             else
             {
                 if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
                 {
-                    EventBus.Raise<ReceivedCriticalPacketEvent>(packet);
+                    EventBus.Raise<ReceivedCriticalPacketEvent>(netPacket);
                 }
                 else
                 {
                     if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable) &&
                         netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
                     {
-                        EventBus.Raise<ReceivedImportantSortablePacketEvent>(packet);
+                        EventBus.Raise<ReceivedImportantSortablePacketEvent>(netPacket);
                     }
                     else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
                     {
-                        EventBus.Raise<ReceivedImportantPacketEvent>(packet);
+                        EventBus.Raise<ReceivedImportantPacketEvent>(netPacket);
                     }
                     else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
                     {
-                        EventBus.Raise<ReceivedSortablePacketEvent>(packet);
+                        EventBus.Raise<ReceivedSortablePacketEvent>(netPacket);
                     }
                 }
             }

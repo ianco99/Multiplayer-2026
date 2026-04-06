@@ -6,8 +6,11 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network;
+using Network.Events;
+using Network.interfaces;
 using Network.Messages;
 using Network.Messages.Handlers;
+using Network.packets;
 using Network.Packets;
 using UnityEngine;
 
@@ -55,6 +58,8 @@ public class Client
 
 public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
+    EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+    
     private const float MAX_TIMEOUT_MILISECONDS = 3f;  //in seconds
 
     [SerializeField] private GameObject playerObject;
@@ -83,6 +88,8 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
         new Dictionary<PacketType, IMessageHandler>();
+    
+    private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers = new Dictionary<PacketMetadata, IMetadataHandler>();
 
     private List<Client> _clientsToRemove = new List<Client>();
 
@@ -98,10 +105,18 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         _messageHandlers.Add(PacketType.Ping, new PingHandler());
         _messageHandlers.Add(PacketType.DisconnectNotify, new DisconnectNotifyHandler());
 
+        //Metadata Handlers
+        _metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
+        _metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
+        _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler());
+        _metadataHandlers.Add(PacketMetadata.Simple, new SimpleHandler());
+        _metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
         lastPing = DateTime.UtcNow;
 
         ServiceProvider.Instance.AddService<EventBus>(new EventBus());
         ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
+        
+        EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
     }
 
     void AddClient(string clientName, IPEndPoint ip)
@@ -178,16 +193,27 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         NetworkPacket packetToRead = NetworkPacket.DeserializePacket(data);
 
-        PacketHandler.HandlePacket(data);
+        //TODO: ADD IP TRACKING TO ALL PACKET HANDLING CYCLE
+        //PacketHandler.HandlePacket(data, ip);
 
-        IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
-
-        message.LogData();
-
-        _messageHandlers[message.GetMessageType()].Handle(message, ip);
+        //IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
+//
+        //message.LogData();
+//
+        //_messageHandlers[message.GetMessageType()].Handle(message, ip);
 
     }
 
+    private void ExecutePacket(in AcceptSortablePacketEvent packetEvent)
+    {
+        IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+        
+        //_messageHandlers[packetEvent.netPacket.packetType].Handle(message);
+        //Metadata handles
+        //Determines packet should be executed
+        //Accepted packet - Generic? Only one? Maybe I should need only one
+    }
+    
     private void CheckLatency()
     {
         foreach (Client client in _clients.Values)
@@ -229,41 +255,8 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         // Flush the data in main thread
         if (_connection != null)
         {
-            PacketMetadata data;
-            if (Input.GetKeyDown(KeyCode.Alpha1))
-            {
-                Debug.Log("te creo");
-                data = PacketMetadata.Simple;
-                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-            }
-            if (Input.GetKeyDown(KeyCode.Alpha2))
-            {
-                data = PacketMetadata.Critical;
-                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-            }
-            if (Input.GetKeyDown(KeyCode.Alpha3))
-            {
-                data = PacketMetadata.Important;
-                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-            }
-            if (Input.GetKeyDown(KeyCode.Alpha4))
-            {
-                data = PacketMetadata.Sortable;
-                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-            }
-            if (Input.GetKeyDown(KeyCode.Alpha5))
-            {
-                data = PacketMetadata.ImportantSortable;
-                NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-                ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-            }
-
             _connection.FlushReceiveData();
-            CheckLatency();
+            //CheckLatency();
             ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
         }
     }
