@@ -9,7 +9,7 @@ namespace Network.Events
         
         public void Assign(params object[] parameters)
         {
-            packet = (NetworkPacket)parameters[0];
+            
         }
 
         public void Reset()
