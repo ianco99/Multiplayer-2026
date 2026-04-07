@@ -26,9 +26,6 @@ public class NetHandShake : IMessage
     {
         List<byte> outData = new List<byte>();
 
-        outData.AddRange(BitConverter.GetBytes((int)GetMessageType()));
-
-        
         outData.AddRange(Encoding.UTF8.GetBytes(clientName));
 
         return outData.ToArray();

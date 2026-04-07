@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace Network
 {
-    public class ClientManager : MonoBehaviourSingleton<ClientManager>, IReceiveData
+    internal sealed class ClientManager : MonoBehaviourSingleton<ClientManager>, IReceiveData
     {
         [SerializeField] private GameObject playerObject;
         public bool initialized = false;
@@ -71,7 +71,7 @@ namespace Network
 
             lastPong = DateTime.UtcNow;
 
-            //TaskScheduler.Schedule(PingCallback, 0.1f);
+            TaskScheduler.Schedule(PingCallback, 0.1f);
         }
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)

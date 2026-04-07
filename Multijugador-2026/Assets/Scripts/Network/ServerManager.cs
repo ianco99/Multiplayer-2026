@@ -56,7 +56,7 @@ public class Client
     }
 }
 
-public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
+internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
     EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
@@ -194,7 +194,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         if (_ipToId.ContainsKey(ip))
         {
-            //TODO: ADD IP TRACKING TO ALL PACKET HANDLING CYCLE
             PacketHandler.HandlePacket(data);
         }
         else
@@ -285,7 +284,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         if (_connection != null)
         {
             _connection.FlushReceiveData();
-            //CheckLatency();
+            CheckLatency();
             ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
         }
     }
