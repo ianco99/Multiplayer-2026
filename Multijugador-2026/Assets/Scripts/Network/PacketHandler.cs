@@ -32,8 +32,7 @@ namespace Network
                 packet = DecryptPacket(packet);
 
             NetworkPacket netPacket = NetworkPacket.DeserializePacket(packet);
-
-
+            
             if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
             {
                 EventBus.Raise<ReceivedSimplePacketEvent>(netPacket);

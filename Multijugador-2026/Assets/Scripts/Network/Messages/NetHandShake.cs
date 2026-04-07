@@ -38,7 +38,7 @@ public class NetHandShake : IMessage
     {
         List<byte> outData = new List<byte>();
         
-        for (int i = 4; i < message.Length; i++)
+        for (int i = 0; i < message.Length; i++)
         {
             outData.Add(message[i]);
         }

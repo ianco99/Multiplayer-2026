@@ -24,6 +24,8 @@ namespace Network.Packets
 
     public struct NetworkPacket
     {
+        public const int CHECKSUM_SIZE = 8;
+        
         public bool isPacketEncrypted; //LO ASIGNO YO
         public PacketType packetType; //LO ASIGNO YO
         public PacketMetadata packetMetadata;
@@ -49,6 +51,30 @@ namespace Network.Packets
             this.checksum2 = checksum2;
         }
 
+        public byte[] SerializePacket()
+        {
+            List<byte> outData = new List<byte>();
+
+            outData.AddRange(BitConverter.GetBytes(isPacketEncrypted));
+
+            outData.AddRange(BitConverter.GetBytes((int)packetType));
+            outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
+            outData.AddRange(BitConverter.GetBytes(packetId));
+            outData.AddRange(BitConverter.GetBytes(clientId));
+            outData.AddRange(BitConverter.GetBytes(timeStamp));
+
+            outData.AddRange(payload);
+
+            checksum1 = ProcessChecksum(outData.ToArray());
+
+            outData.AddRange(BitConverter.GetBytes(checksum1));
+
+            checksum2 = ProcessChecksum(outData.ToArray());
+
+            outData.AddRange(BitConverter.GetBytes(checksum2));
+            return outData.ToArray();
+        }
+        
         public byte[] SerializePacket(byte[] payload)
         {
             List<byte> outData = new List<byte>();
@@ -95,7 +121,7 @@ namespace Network.Packets
                 index += sizeof(float);
 
                 int payloadStart = index;
-                int payloadEnd = packet.Length - sizeof(int) * 2;
+                int payloadEnd = packet.Length - CHECKSUM_SIZE;
 
                 List<byte> payload = new List<byte>();
 

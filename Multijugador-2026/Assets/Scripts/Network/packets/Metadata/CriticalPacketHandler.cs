@@ -24,7 +24,6 @@ namespace Network.packets
         
         public void HandleFirst(in ReceivedFirstCriticalPacketEvent receiveFirstPacketEvent)
         {
-            
             Debug.Log("Handling first critical packet");
             EventBus.Raise<AcceptFirstCriticalPacketEvent>(receiveFirstPacketEvent.netPacket, receiveFirstPacketEvent.IPEndPoint);
         }

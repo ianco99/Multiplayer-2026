@@ -192,8 +192,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private void HandleReceivedData(byte[] data, IPEndPoint ip)
     {
-        NetworkPacket packetToRead = NetworkPacket.DeserializePacket(data);
-
         if (_ipToId.ContainsKey(ip))
         {
             //TODO: ADD IP TRACKING TO ALL PACKET HANDLING CYCLE

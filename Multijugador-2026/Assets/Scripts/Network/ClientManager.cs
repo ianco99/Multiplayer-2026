@@ -29,7 +29,8 @@ namespace Network
         private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
             new Dictionary<PacketType, IMessageHandler>();
 
-        private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers = new Dictionary<PacketMetadata, IMetadataHandler>();
+        private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers =
+            new Dictionary<PacketMetadata, IMetadataHandler>();
 
         private int MyID = -1;
         private string MyName = null;
@@ -67,9 +68,9 @@ namespace Network
             _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler(ref _clients));
             _metadataHandlers.Add(PacketMetadata.Simple, new SimpleHandler());
             _metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
-            
+
             lastPong = DateTime.UtcNow;
-            
+
             //TaskScheduler.Schedule(PingCallback, 0.1f);
         }
 
@@ -102,8 +103,10 @@ namespace Network
 
         public void SendFirstToServer(string clientName)
         {
-            NetworkPacket packet = new NetworkPacket(true, PacketType.HandshakeClient, PacketMetadata.Critical, 10, 0, 10, Encoding.UTF8.GetBytes(clientName), 0, 0);
-            _connection.Send(packet.SerializePacket(Encoding.UTF8.GetBytes(clientName)));
+            NetworkPacket packet = new NetworkPacket(true, PacketType.HandshakeClient, PacketMetadata.Critical, 10, 0,
+                10, Encoding.UTF8.GetBytes(clientName), 0, 0);
+
+            _connection.Send(packet.SerializePacket());
         }
 
         void Update()
@@ -118,34 +121,43 @@ namespace Network
                 {
                     Debug.Log("te creo");
                     data = PacketMetadata.Simple;
-                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20,
+                        new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
+
                 if (Input.GetKeyDown(KeyCode.Alpha2))
                 {
                     data = PacketMetadata.Critical;
-                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20,
+                        new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
+
                 if (Input.GetKeyDown(KeyCode.Alpha3))
                 {
                     data = PacketMetadata.Important;
-                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20,
+                        new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
+
                 if (Input.GetKeyDown(KeyCode.Alpha4))
                 {
                     data = PacketMetadata.Sortable;
-                    NetworkPacket packet = new NetworkPacket(isPacketEncrypted: false, PacketType.Ping, data, packetId: 5, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet = new NetworkPacket(isPacketEncrypted: false, PacketType.Ping, data,
+                        packetId: 5, 0, 20, new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
+
                 if (Input.GetKeyDown(KeyCode.Alpha5))
                 {
                     data = PacketMetadata.Sortable;
-                    NetworkPacket packet = new NetworkPacket(false, PacketType.Ping, data, 10, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet =
+                        new NetworkPacket(false, PacketType.Ping, data, 10, 0, 20, new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
-                
+
                 ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
             }
         }
