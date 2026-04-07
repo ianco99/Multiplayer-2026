@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Net;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.Events;
@@ -23,7 +24,7 @@ namespace Network
             { PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
         };
 
-        public static void HandlePacket(byte[] packet)
+        public static void HandlePacket(byte[] packet, int id)
         {
             bool isPacketEncrypted = BitConverter.ToBoolean(packet, 0);
 
@@ -56,7 +57,7 @@ namespace Network
                     }
                     else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
                     {
-                        EventBus.Raise<ReceivedSortablePacketEvent>(netPacket);
+                        EventBus.Raise<ReceivedSortablePacketEvent>(netPacket, id);
                     }
                 }
             }

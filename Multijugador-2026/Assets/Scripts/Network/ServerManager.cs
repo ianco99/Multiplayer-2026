@@ -78,11 +78,12 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     public Action<byte[], IPEndPoint> OnReceiveEvent;
 
+    //TODO: Last ping for each client
     public DateTime lastPing;
 
     private UdpConnection _connection;
 
-    public readonly Dictionary<int, Client> _clients = new Dictionary<int, Client>();
+    public Dictionary<int, Client> _clients = new Dictionary<int, Client>();
     public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
     private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
@@ -108,7 +109,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         //Metadata Handlers
         _metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
         _metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
-        _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler());
+        _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler(ref _clients));
         _metadataHandlers.Add(PacketMetadata.Simple, new SimpleHandler());
         _metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
         lastPing = DateTime.UtcNow;
@@ -194,7 +195,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         NetworkPacket packetToRead = NetworkPacket.DeserializePacket(data);
 
         //TODO: ADD IP TRACKING TO ALL PACKET HANDLING CYCLE
-        //PacketHandler.HandlePacket(data, ip);
+        PacketHandler.HandlePacket(data, _ipToId[ip]);
 
         //IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
 //
@@ -208,7 +209,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
         
-        //_messageHandlers[packetEvent.netPacket.packetType].Handle(message);
+        _messageHandlers[packetEvent.netPacket.packetType].Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
         //Metadata handles
         //Determines packet should be executed
         //Accepted packet - Generic? Only one? Maybe I should need only one

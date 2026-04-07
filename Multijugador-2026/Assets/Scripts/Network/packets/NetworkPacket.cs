@@ -127,6 +127,9 @@ namespace Network.Packets
             int index = 0;
             byte[] checksumBytes = BitConverter.GetBytes(checksum);
 
+            //TODO: Find a work-around for i++
+            //Because it calls for arithmetic module
+
             for (int i = 0; i < data.Length; i++)
             {
                 if (index > 3)
@@ -146,6 +149,8 @@ namespace Network.Packets
                 
                 checksumBytes[index] ^= data[i];
                 
+                //TOOD: Find a work-around for index++
+                //Because it calls for arithmetic module
                 index++;
             }
 

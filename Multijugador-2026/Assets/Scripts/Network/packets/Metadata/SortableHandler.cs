@@ -9,29 +9,54 @@ namespace Network.packets
 {
     public class SortableHandler : IMetadataHandler
     {
-        Dictionary<PacketType, uint> _receivedTypesIds = new Dictionary<PacketType, uint>();
+        Dictionary<int, Client> _clients;
 
+        Dictionary<int, Dictionary<PacketType, uint>> _receivedTypesIds = new Dictionary<int, Dictionary<PacketType, uint>>();
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        public SortableHandler()
+        public SortableHandler(ref Dictionary<int, Client> clients)
         {
             EventBus.Subscribe<ReceivedSortablePacketEvent>(Handle);
             EventBus.Subscribe<AcceptSortablePacketEvent>(Execute);
+
+            _clients = clients;
         }
 
         public void Handle(in ReceivedSortablePacketEvent receivePacketEvent)
         {
+            uint packetId = receivePacketEvent.NetworkPacket.packetId;
             PacketType packetType = receivePacketEvent.NetworkPacket.packetType;
-            
-            if (_receivedTypesIds.TryGetValue(packetType, out var id))
+            int clientId = receivePacketEvent.senderId;
+
+            try
             {
-                if (id < receivePacketEvent.NetworkPacket.packetId)
+                if (_clients.ContainsKey(clientId))
                 {
-                    _receivedTypesIds[packetType] = receivePacketEvent.NetworkPacket.packetId;
-                    
-                    EventBus.Raise<AcceptSortablePacketEvent>(receivePacketEvent.NetworkPacket);                    
+                    if (_receivedTypesIds.ContainsKey(clientId))
+                    {
+                        if (_receivedTypesIds[clientId].ContainsKey(packetType))
+                        {
+                            if(_receivedTypesIds[clientId][packetType] > packetId)
+                            {
+                                EventBus.Raise<AcceptSortablePacketEvent>(receivePacketEvent.NetworkPacket);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        throw new MissingComponentException("Client is not registered through Handshake!");
+                    }
+                }
+                else
+                {
+                    throw new MissingComponentException("Client is not registered through Handshake!");
                 }
             }
-            
+            catch (System.Exception)
+            {
+
+                throw;
+            }
+
             Debug.Log("Handling sortable packet");
         }
 

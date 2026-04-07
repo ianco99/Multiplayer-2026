@@ -3,12 +3,12 @@ using Network.Packets;
 
 namespace Network.Events
 {
-    public struct AcceptSortablePacketEvent : IEvent
+    public struct AcceptSortablePacketEvent: IEvent 
     {
         public NetworkPacket netPacket;
         public void Assign(params object[] parameters)
         {
-            netPacket = (NetworkPacket)parameters[0];    
+            netPacket = (NetworkPacket)parameters[0];
         }
 
         public void Reset()
