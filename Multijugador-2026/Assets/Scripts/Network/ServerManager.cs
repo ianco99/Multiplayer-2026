@@ -59,7 +59,7 @@ public class Client
 public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
     EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-    
+
     private const float MAX_TIMEOUT_MILISECONDS = 3f;  //in seconds
 
     [SerializeField] private GameObject playerObject;
@@ -89,7 +89,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
         new Dictionary<PacketType, IMessageHandler>();
-    
+
     private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers = new Dictionary<PacketMetadata, IMetadataHandler>();
 
     private List<Client> _clientsToRemove = new List<Client>();
@@ -116,8 +116,9 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
         ServiceProvider.Instance.AddService<EventBus>(new EventBus());
         ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
-        
+
         EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
+        EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
     }
 
     void AddClient(string clientName, IPEndPoint ip)
@@ -133,9 +134,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
             _clientId++;
 
-            //AcknowledgeHandshake(ip, id);
-
-            //NotifyClients(id, clientName);
 
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
@@ -195,12 +193,12 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
         NetworkPacket packetToRead = NetworkPacket.DeserializePacket(data);
 
         //TODO: ADD IP TRACKING TO ALL PACKET HANDLING CYCLE
-        PacketHandler.HandlePacket(data, _ipToId[ip]);
+        PacketHandler.HandlePacket(data);
 
         //IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
-//
+        //
         //message.LogData();
-//
+        //
         //_messageHandlers[message.GetMessageType()].Handle(message, ip);
 
     }
@@ -208,13 +206,27 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     private void ExecutePacket(in AcceptSortablePacketEvent packetEvent)
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
-        
+
         _messageHandlers[packetEvent.netPacket.packetType].Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+
+        Debug.Log("EXECUTED PACKET");
         //Metadata handles
         //Determines packet should be executed
         //Accepted packet - Generic? Only one? Maybe I should need only one
     }
-    
+
+    private void ExecutePacket(in AcceptCriticalPacketEvent packetEvent)
+    {
+        IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+        _messageHandlers[packetEvent.netPacket.packetType].Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+        //TODO: Current issue:
+        //If it's a handhsake, I have yet to save and add the ip end point
+        //Maybe I should send through the whole execution flow the IP end point
+
+        Debug.Log("EXECUTED PACKET");
+    }
+
     private void CheckLatency()
     {
         foreach (Client client in _clients.Values)

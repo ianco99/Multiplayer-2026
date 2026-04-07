@@ -5,11 +5,11 @@ namespace Network.Messages.Handlers
 {
     public class HandShakeAcknowledgeHandler : IMessageHandler
     {
-        private Dictionary<int, string> _clients;
+        private Dictionary<int, Client> _clients;
         private int _id;
         private string _name;
         
-        public HandShakeAcknowledgeHandler(ref Dictionary<int, string> clients, ref int id, ref string name)
+        public HandShakeAcknowledgeHandler(ref Dictionary<int, Client> clients, ref int id, ref string name)
         {
             _clients = clients;
             _id = id;
@@ -22,7 +22,7 @@ namespace Network.Messages.Handlers
 
             foreach (Client client in acknowledge._clients.Values)
             {
-                _clients.Add(client.id, client.name);
+                _clients.Add(client.id, client);
             }
 
             _id = acknowledge._acknowledgeId;

@@ -18,6 +18,7 @@ namespace Network.packets
         public void Handle(in ReceivedCriticalPacketEvent receivePacketEvent)
         {
             Debug.Log("Handling critical packet");
+            EventBus.Raise<AcceptCriticalPacketEvent>(receivePacketEvent.netPacket);
         }
     }
 }

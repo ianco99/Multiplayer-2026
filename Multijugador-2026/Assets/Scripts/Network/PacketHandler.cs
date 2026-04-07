@@ -24,7 +24,7 @@ namespace Network
             { PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
         };
 
-        public static void HandlePacket(byte[] packet, int id)
+        public static void HandlePacket(byte[] packet)
         {
             bool isPacketEncrypted = BitConverter.ToBoolean(packet, 0);
 
@@ -57,7 +57,7 @@ namespace Network
                     }
                     else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
                     {
-                        EventBus.Raise<ReceivedSortablePacketEvent>(netPacket, id);
+                        EventBus.Raise<ReceivedSortablePacketEvent>(netPacket);
                     }
                 }
             }

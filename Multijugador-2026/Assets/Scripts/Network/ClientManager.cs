@@ -23,7 +23,7 @@ namespace Network
         private readonly byte[] _connectionMessage = System.Text.Encoding.UTF8.GetBytes("Client connection");
         private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
-        private Dictionary<int, string> _clients = new Dictionary<int, string>();
+        private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
 
         private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
             new Dictionary<PacketType, IMessageHandler>();
@@ -63,7 +63,7 @@ namespace Network
             //Metadata Handlers
             _metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
             _metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
-            _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler());
+            _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler(ref _clients));
             _metadataHandlers.Add(PacketMetadata.Simple, new SimpleHandler());
             _metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
             
@@ -84,7 +84,7 @@ namespace Network
         {
             packetToRead = NetworkPacket.DeserializePacket(data);
 
-            PacketHandler.HandlePacket(data);
+            //PacketHandler.HandlePacket(data);
 
             IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
 
@@ -101,7 +101,7 @@ namespace Network
 
         public void SendFirstToServer(string clientName)
         {
-            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeClient, PacketMetadata.Simple, 0, 0, 10, new byte[0], 0, 0);
+            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeClient, PacketMetadata.Critical, 10, 0, 10, new byte[0], 0, 0);
             _connection.Send(packet.SerializePacket(new byte[0]));
         }
 
@@ -135,13 +135,13 @@ namespace Network
                 if (Input.GetKeyDown(KeyCode.Alpha4))
                 {
                     data = PacketMetadata.Sortable;
-                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet = new NetworkPacket(isPacketEncrypted: false, PacketType.HandshakeClient, data, packetId: 5, 0, 20, new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
                 if (Input.GetKeyDown(KeyCode.Alpha5))
                 {
-                    data = PacketMetadata.ImportantSortable;
-                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
+                    data = PacketMetadata.Sortable;
+                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeClient, data, 10, 0, 20, new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
                 

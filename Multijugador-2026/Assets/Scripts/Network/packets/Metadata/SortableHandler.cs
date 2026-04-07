@@ -16,7 +16,6 @@ namespace Network.packets
         public SortableHandler(ref Dictionary<int, Client> clients)
         {
             EventBus.Subscribe<ReceivedSortablePacketEvent>(Handle);
-            EventBus.Subscribe<AcceptSortablePacketEvent>(Execute);
 
             _clients = clients;
         }
@@ -39,6 +38,10 @@ namespace Network.packets
                             {
                                 EventBus.Raise<AcceptSortablePacketEvent>(receivePacketEvent.NetworkPacket);
                             }
+                            else
+                            {
+                                Debug.Log("PACKET REJECTED. LAST MESSAGE ID: " + _receivedTypesIds[clientId][packetType] + " RECEIVED ID : " + packetId);
+                            }
                         }
                     }
                     else
@@ -58,11 +61,6 @@ namespace Network.packets
             }
 
             Debug.Log("Handling sortable packet");
-        }
-
-        public void Execute(in AcceptSortablePacketEvent receivePacketEvent)
-        {
-            
         }
     }
 }

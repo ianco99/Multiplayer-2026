@@ -12,7 +12,7 @@ namespace Network.Events
         public void Assign(params object[] parameters)
         {
             NetworkPacket = (NetworkPacket)parameters[0];
-            senderId = (int)parameters[1];
+            senderId = NetworkPacket.clientId;
         }
 
         public void Reset()
