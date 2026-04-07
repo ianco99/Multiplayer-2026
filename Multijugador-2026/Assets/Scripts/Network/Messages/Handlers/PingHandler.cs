@@ -24,7 +24,7 @@ namespace Network.Messages.Handlers
                 Debug.Log("MS: " + diff.Milliseconds);
 
                 NetPong netPong = new NetPong();
-                ServerManager.Instance.SendToClient(netPong.Serialize(), ip);
+                //ServerManager.Instance.SendToClient(netPong.Serialize(), ip);
             }
             catch (Exception e)
             {

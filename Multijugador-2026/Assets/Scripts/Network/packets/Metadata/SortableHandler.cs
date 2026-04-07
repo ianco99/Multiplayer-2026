@@ -11,8 +11,11 @@ namespace Network.packets
     {
         Dictionary<int, Client> _clients;
 
-        Dictionary<int, Dictionary<PacketType, uint>> _receivedTypesIds = new Dictionary<int, Dictionary<PacketType, uint>>();
+        Dictionary<int, Dictionary<PacketType, uint>> _receivedTypesIds =
+            new Dictionary<int, Dictionary<PacketType, uint>>();
+
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
         public SortableHandler(ref Dictionary<int, Client> clients)
         {
             EventBus.Subscribe<ReceivedSortablePacketEvent>(Handle);
@@ -34,19 +37,28 @@ namespace Network.packets
                     {
                         if (_receivedTypesIds[clientId].ContainsKey(packetType))
                         {
-                            if(_receivedTypesIds[clientId][packetType] > packetId)
+                            if (_receivedTypesIds[clientId][packetType] < packetId)
                             {
+                                _receivedTypesIds[clientId][packetType] = packetId;
                                 EventBus.Raise<AcceptSortablePacketEvent>(receivePacketEvent.NetworkPacket);
                             }
                             else
                             {
-                                Debug.Log("PACKET REJECTED. LAST MESSAGE ID: " + _receivedTypesIds[clientId][packetType] + " RECEIVED ID : " + packetId);
+                                Debug.Log("PACKET REJECTED. LAST MESSAGE ID: " +
+                                          _receivedTypesIds[clientId][packetType] + " RECEIVED ID : " + packetId);
                             }
+                        }
+                        else
+                        {
+                            _receivedTypesIds[clientId].Add(packetType, packetId);
+                            EventBus.Raise<AcceptSortablePacketEvent>(receivePacketEvent.NetworkPacket);
                         }
                     }
                     else
                     {
-                        throw new MissingComponentException("Client is not registered through Handshake!");
+                        _receivedTypesIds.Add(clientId, new Dictionary<PacketType, uint>());
+                        _receivedTypesIds[clientId].Add(packetType, packetId);
+                        EventBus.Raise<AcceptSortablePacketEvent>(receivePacketEvent.NetworkPacket);
                     }
                 }
                 else
@@ -56,7 +68,6 @@ namespace Network.packets
             }
             catch (System.Exception)
             {
-
                 throw;
             }
 

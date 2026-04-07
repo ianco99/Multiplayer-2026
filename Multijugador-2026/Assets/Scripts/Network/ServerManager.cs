@@ -60,7 +60,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
     EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-    private const float MAX_TIMEOUT_MILISECONDS = 3f;  //in seconds
+    private const float MAX_TIMEOUT_MILISECONDS = 3f; //in seconds
 
     [SerializeField] private GameObject playerObject;
     private const string ConnectionMessageData = "Client connection";
@@ -90,7 +90,8 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
         new Dictionary<PacketType, IMessageHandler>();
 
-    private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers = new Dictionary<PacketMetadata, IMetadataHandler>();
+    private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers =
+        new Dictionary<PacketMetadata, IMetadataHandler>();
 
     private List<Client> _clientsToRemove = new List<Client>();
 
@@ -119,6 +120,7 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
         EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
+        EventBus.Subscribe<AcceptFirstCriticalPacketEvent>(ExecuteFirstPacket);
     }
 
     void AddClient(string clientName, IPEndPoint ip)
@@ -192,22 +194,29 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         NetworkPacket packetToRead = NetworkPacket.DeserializePacket(data);
 
-        //TODO: ADD IP TRACKING TO ALL PACKET HANDLING CYCLE
-        PacketHandler.HandlePacket(data);
+        if (_ipToId.ContainsKey(ip))
+        {
+            //TODO: ADD IP TRACKING TO ALL PACKET HANDLING CYCLE
+            PacketHandler.HandlePacket(data);
+        }
+        else
+        {
+            PacketHandler.HandleFirstPacket(data, ip);
+        }
 
         //IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
         //
         //message.LogData();
         //
         //_messageHandlers[message.GetMessageType()].Handle(message, ip);
-
     }
 
     private void ExecutePacket(in AcceptSortablePacketEvent packetEvent)
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 
-        _messageHandlers[packetEvent.netPacket.packetType].Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+        _messageHandlers[packetEvent.netPacket.packetType]
+            .Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
 
         Debug.Log("EXECUTED PACKET");
         //Metadata handles
@@ -219,10 +228,20 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 
-        _messageHandlers[packetEvent.netPacket.packetType].Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+        _messageHandlers[packetEvent.netPacket.packetType]
+            .Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
         //TODO: Current issue:
-        //If it's a handhsake, I have yet to save and add the ip end point
+        //If it's a handhshake, I have yet to save and add the ip end point
         //Maybe I should send through the whole execution flow the IP end point
+
+        Debug.Log("EXECUTED PACKET");
+    }
+
+    private void ExecuteFirstPacket(in AcceptFirstCriticalPacketEvent packetEvent)
+    {
+        IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+        _messageHandlers[packetEvent.netPacket.packetType].Handle(message, packetEvent.IPEndPoint);
 
         Debug.Log("EXECUTED PACKET");
     }
@@ -253,7 +272,6 @@ public class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 
     public void Broadcast(byte[] data)
     {
-
         using (var iterator = _clients.GetEnumerator())
         {
             while (iterator.MoveNext())

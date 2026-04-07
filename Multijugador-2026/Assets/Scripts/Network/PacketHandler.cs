@@ -63,6 +63,23 @@ namespace Network
             }
         }
 
+        public static void HandleFirstPacket(byte[] packet, IPEndPoint ipEndPoint)
+        {
+            bool isPacketEncrypted = BitConverter.ToBoolean(packet, 0);
+
+            if (isPacketEncrypted)
+            {
+                packet = DecryptPacket(packet);
+                NetworkPacket netPacket = NetworkPacket.DeserializePacket(packet);
+
+                if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
+                {
+                    EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint);
+                }
+            }
+        }
+
+
         //TODO: Implementation
         private static byte[] DecryptPacket(byte[] package)
         {

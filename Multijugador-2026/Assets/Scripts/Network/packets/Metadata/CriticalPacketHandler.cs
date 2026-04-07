@@ -13,12 +13,20 @@ namespace Network.packets
         public CriticalPacketHandler()
         {
             EventBus.Subscribe<ReceivedCriticalPacketEvent>(Handle);
+            EventBus.Subscribe<ReceivedFirstCriticalPacketEvent>(HandleFirst);
         }
 
         public void Handle(in ReceivedCriticalPacketEvent receivePacketEvent)
         {
             Debug.Log("Handling critical packet");
             EventBus.Raise<AcceptCriticalPacketEvent>(receivePacketEvent.netPacket);
+        }
+        
+        public void HandleFirst(in ReceivedFirstCriticalPacketEvent receiveFirstPacketEvent)
+        {
+            
+            Debug.Log("Handling first critical packet");
+            EventBus.Raise<AcceptFirstCriticalPacketEvent>(receiveFirstPacketEvent.netPacket, receiveFirstPacketEvent.IPEndPoint);
         }
     }
 }

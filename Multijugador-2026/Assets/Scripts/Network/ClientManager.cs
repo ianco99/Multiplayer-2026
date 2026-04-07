@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Text;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
@@ -101,8 +102,8 @@ namespace Network
 
         public void SendFirstToServer(string clientName)
         {
-            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeClient, PacketMetadata.Critical, 10, 0, 10, new byte[0], 0, 0);
-            _connection.Send(packet.SerializePacket(new byte[0]));
+            NetworkPacket packet = new NetworkPacket(true, PacketType.HandshakeClient, PacketMetadata.Critical, 10, 0, 10, Encoding.UTF8.GetBytes(clientName), 0, 0);
+            _connection.Send(packet.SerializePacket(Encoding.UTF8.GetBytes(clientName)));
         }
 
         void Update()
@@ -135,13 +136,13 @@ namespace Network
                 if (Input.GetKeyDown(KeyCode.Alpha4))
                 {
                     data = PacketMetadata.Sortable;
-                    NetworkPacket packet = new NetworkPacket(isPacketEncrypted: false, PacketType.HandshakeClient, data, packetId: 5, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet = new NetworkPacket(isPacketEncrypted: false, PacketType.Ping, data, packetId: 5, 0, 20, new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
                 if (Input.GetKeyDown(KeyCode.Alpha5))
                 {
                     data = PacketMetadata.Sortable;
-                    NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeClient, data, 10, 0, 20, new byte[0], 0, 0);
+                    NetworkPacket packet = new NetworkPacket(false, PacketType.Ping, data, 10, 0, 20, new byte[0], 0, 0);
                     SendToServer(packet.SerializePacket(new byte[0]));
                 }
                 
