@@ -172,8 +172,10 @@ namespace Network
 
         private void SendDisconnectNotify()
         {
-            NetDisconnectNotify netDisconnect = new NetDisconnectNotify();
-            _connection.Send(netDisconnect.Serialize());
+            NetworkPacket packet = new NetworkPacket(false, PacketType.DisconnectNotify, PacketMetadata.Critical, 0,
+                MyID, 0, new byte[0] { }, 0, 0);
+            
+            _connection.Send(packet.SerializePacket());
         }
 
         private void OnDestroy()
