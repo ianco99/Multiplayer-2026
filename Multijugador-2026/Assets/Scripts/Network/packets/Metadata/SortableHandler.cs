@@ -25,6 +25,8 @@ namespace Network.packets
 
         public void Handle(in ReceivedSortablePacketEvent receivePacketEvent)
         {
+            Debug.Log("Handling sortable packet");
+            
             uint packetId = receivePacketEvent.NetworkPacket.packetId;
             PacketType packetType = receivePacketEvent.NetworkPacket.packetType;
             int clientId = receivePacketEvent.senderId;
@@ -71,7 +73,6 @@ namespace Network.packets
                 throw;
             }
 
-            Debug.Log("Handling sortable packet");
         }
     }
 }

@@ -19,7 +19,7 @@ namespace Network.Messages
         
         public void LoadData(byte[] message)
         {
-            Ticks = BitConverter.ToInt64(message, 4);
+            
         }
 
         public PacketType GetMessageType()
