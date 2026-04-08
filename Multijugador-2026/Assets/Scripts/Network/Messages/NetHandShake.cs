@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using Network.Packets;
 using UnityEngine;
 
 public class NetHandShake : IMessage

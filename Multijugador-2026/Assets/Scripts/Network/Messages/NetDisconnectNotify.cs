@@ -1,4 +1,5 @@
 ﻿using System;
+using Network.Packets;
 using UnityEngine;
 
 namespace Network.Messages

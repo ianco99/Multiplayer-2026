@@ -4,6 +4,19 @@ using ianco99.ToolBox.Pool;
 
 namespace Network.Packets
 {
+    public enum PacketType
+    {
+        CorruptedMessage = -1,
+        HandshakeClient = 0,
+        HandshakeServer = 1,
+        AddClient = 10,
+        ConsoleLog = 30,
+        Ping = 40,
+        Pong = 41,
+        DisconnectNotify = 101,
+        DisconnectTimeout = 102,
+    }
+    
     [Flags]
     public enum PacketMetadata
     {
@@ -12,6 +25,7 @@ namespace Network.Packets
         Important = 4,
         ImportantSortable = 6,
         Critical = 8,
+        Acknowledge = 16,
     }
 
     enum ChecksumOperations

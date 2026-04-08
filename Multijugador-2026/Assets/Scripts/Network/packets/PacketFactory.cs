@@ -49,9 +49,9 @@ namespace Network.packets
 				Array.Empty<byte>());
 		}
 
-		public NetworkPacket BuildAcknowledge(PacketType packetType, PacketMetadata packetMetadata)
+		public NetworkPacket BuildAcknowledge(PacketType packetType, uint packetId, int clientId)
 		{
-			return _packetPool.Get<NetworkPacket>(false, PacketType.Acknowledge, PacketMetadata.Simple, 0, 0,
+			return _packetPool.Get<NetworkPacket>(false, packetType, PacketMetadata.Acknowledge, packetId, clientId,
 				BitConverter.GetBytes((int)packetType));
 		}
 	}

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using Network.Packets;
 using UnityEngine;
 
 public class NetVector3 : IMessage

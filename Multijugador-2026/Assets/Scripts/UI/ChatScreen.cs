@@ -1,5 +1,6 @@
 ﻿using System.Net;
 using Network;
+using Network.packets;
 using UnityEngine.UI;
 
 public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
@@ -31,15 +32,15 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
     {
         if (inputMessage.text != "")
         {
-            if (ServerManager.Instance.initialized)
-            {
-                ServerManager.Instance.Broadcast(System.Text.ASCIIEncoding.UTF8.GetBytes(inputMessage.text));
-                messages.text += inputMessage.text + System.Environment.NewLine;
-            }
-            else
-            {
-                ClientManager.Instance.SendToServer(System.Text.ASCIIEncoding.UTF8.GetBytes(inputMessage.text));
-            }
+            // if (ServerManager.Instance.initialized)
+            // {
+            //     ServerManager.Instance.Broadcast(System.Text.ASCIIEncoding.UTF8.GetBytes(inputMessage.text));
+            //     messages.text += inputMessage.text + System.Environment.NewLine;
+            // }
+            // else
+            // {
+            //     ClientManager.Instance.SendToServer( inputMessage.text));
+            // }
 
             inputMessage.ActivateInputField();
             inputMessage.Select();

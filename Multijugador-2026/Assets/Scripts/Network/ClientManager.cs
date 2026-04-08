@@ -25,7 +25,7 @@ namespace Network
 
 		private const float TIME_BETWEEN_PINGS = 1000;
 		
-		private readonly byte[] _connectionMessage = System.Text.Encoding.UTF8.GetBytes("Client connection");
+		private readonly byte[] _connectionMessage = Encoding.UTF8.GetBytes("Client connection");
 		private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
 		private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
@@ -50,9 +50,7 @@ namespace Network
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 
 		private NetworkPacket packetToRead;
-
-
-		//TODO: Message pool
+		
 		public void StartClient(IPAddress ip, int port)
 		{
 			this.port = port;
@@ -63,15 +61,15 @@ namespace Network
 
 			//Message Handlers
 			_messageHandlers.Add(PacketType.HandshakeServer,
-				new HandShakeAcknowledgeHandler(ref _clients, ref MyID, ref MyName));
+				new HandShakeAcknowledgeHandler(ref _clients, SetClientData));
 			_messageHandlers.Add(PacketType.AddClient, new AddClientHandler());
 			_messageHandlers.Add(PacketType.Pong, new PongHandler());
 
 			//Metadata Handlers
 			_metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
 			_metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
-			_metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler(ref _clients));
-			_metadataHandlers.Add(PacketMetadata.Simple, new SimpleHandler());
+			_metadataHandlers.Add(PacketMetadata.Sortable, new SortablePacketHandler(ref _clients));
+			_metadataHandlers.Add(PacketMetadata.Simple, new SimplePacketHandler());
 			_metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
 
 			EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
@@ -79,6 +77,12 @@ namespace Network
 			lastPong = DateTime.UtcNow;
 
 			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
+		}
+
+		private void SetClientData(int clientId, string clientName)
+		{
+			MyID = clientId;
+			MyName = clientName;
 		}
 
 		private void ExecutePacket(in AcceptCriticalPacketEvent callback)
@@ -106,9 +110,11 @@ namespace Network
 		}
 
 
-		public void SendToServer(byte[] data)
+		public void SendToServer(NetworkPacket netPacket)
 		{
-			_connection.Send(data);
+			PacketHandler.RegisterPacketToSend(netPacket);
+			
+			_connection.Send(netPacket.SerializePacket());
 		}
 
 		public void SendFirstToServer(string clientName)
@@ -134,7 +140,7 @@ namespace Network
 						20,
 						new byte[0], 0, 0);
 
-					SendToServer(packet.SerializePacket(new byte[0]));
+					SendToServer(packet);
 				}
 
 				if (Input.GetKeyDown(KeyCode.Alpha2))
@@ -143,15 +149,15 @@ namespace Network
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.HandshakeServer, data, 0, 20,
 						new byte[0], 0, 0);
 
-					SendToServer(packet.SerializePacket());
+					SendToServer(packet);
 				}
 
 				if (Input.GetKeyDown(KeyCode.Alpha3))
 				{
 					data = PacketMetadata.Important;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.HandshakeServer, data, 0, 20,
+					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 0, MyID,
 						new byte[0], 0, 0);
-					SendToServer(packet.SerializePacket());
+					SendToServer(packet);
 				}
 
 				if (Input.GetKeyDown(KeyCode.Alpha4))
@@ -162,7 +168,7 @@ namespace Network
 						packetId: 5, 20, new byte[0], 0, 0);
 
 
-					SendToServer(packet.SerializePacket());
+					SendToServer(packet);
 				}
 
 				if (Input.GetKeyDown(KeyCode.Alpha5))
@@ -170,7 +176,7 @@ namespace Network
 					data = PacketMetadata.Sortable;
 					NetworkPacket packet =
 						PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 10, 20, new byte[0], 0, 0);
-					SendToServer(packet.SerializePacket());
+					SendToServer(packet);
 				}
 
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);

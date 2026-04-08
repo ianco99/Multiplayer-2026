@@ -111,14 +111,51 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         //Metadata Handlers
         _metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
         _metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
-        _metadataHandlers.Add(PacketMetadata.Sortable, new SortableHandler(ref _clients));
-        _metadataHandlers.Add(PacketMetadata.Simple, new SimpleHandler());
+        _metadataHandlers.Add(PacketMetadata.Sortable, new SortablePacketHandler(ref _clients));
+        _metadataHandlers.Add(PacketMetadata.Simple, new SimplePacketHandler());
         _metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
-        lastPing = DateTime.UtcNow;
 
+        EventBus.Subscribe<AcceptSimplePacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
+        EventBus.Subscribe<AcceptImportantPacketEvent>(ExecutePacket);
+        EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgePacket);
         EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptFirstCriticalPacketEvent>(ExecuteFirstPacket);
+        
+        lastPing = DateTime.UtcNow;
+    }
+
+    private void AcknowledgePacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
+    {
+        NetworkPacket netPacket = PacketFactory.BuildAcknowledge(acknowledgeImportantPacketEvent.packetType,acknowledgeImportantPacketEvent.packetID, acknowledgeImportantPacketEvent.clientId);
+        
+        SendToClient(netPacket, _clients[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
+        
+        Debug.Log("ACKNOWLEDGE PACKET");
+    }
+
+    private void ExecutePacket(in AcceptImportantPacketEvent packetEvent)
+    {
+        IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+        message.LogData();
+        
+        _messageHandlers[packetEvent.netPacket.packetType]
+            .Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+
+        Debug.Log("EXECUTED PACKET");
+    }
+
+    private void ExecutePacket(in AcceptSimplePacketEvent packetEvent)
+    {
+        IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+        message.LogData();
+        
+        _messageHandlers[packetEvent.netPacket.packetType]
+            .Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+
+        Debug.Log("EXECUTED PACKET");
     }
 
     void AddClient(string clientName, IPEndPoint ip)
@@ -170,13 +207,13 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
     private void AcknowledgeHandshake(IPEndPoint ip, int id)
     {
         NetworkPacket packet = PacketFactory.BuildHandshakeServer(_clients, id);
-        SendToClient(packet.SerializePacket(), ip);
+        SendToClient(packet, ip);
     }
 
     private void NotifyClients(int id, string clientName)
     {
         NetAddClient addClient = new NetAddClient(id, clientName);
-        Broadcast(addClient.Serialize());
+        //Broadcast(addClient);
     }
 
 
@@ -254,18 +291,18 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         }
     }
 
-    public void SendToClient(byte[] data, IPEndPoint ip)
+    public void SendToClient(NetworkPacket packet, IPEndPoint ip)
     {
-        _connection.Send(data, ip);
+        _connection.Send(packet.SerializePacket(), ip);
     }
 
-    public void Broadcast(byte[] data)
+    public void Broadcast(NetworkPacket packet)
     {
         using (var iterator = _clients.GetEnumerator())
         {
             while (iterator.MoveNext())
             {
-                SendToClient(data, iterator.Current.Value.ipEndPoint);
+                SendToClient(packet, iterator.Current.Value.ipEndPoint);
             }
         }
     }

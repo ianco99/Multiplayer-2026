@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Net;
 
 namespace Network.Messages.Handlers
@@ -6,27 +7,25 @@ namespace Network.Messages.Handlers
     public class HandShakeAcknowledgeHandler : IMessageHandler
     {
         private Dictionary<int, Client> _clients;
-        private int _id;
-        private string _name;
+        private Action<int, string> setClientDataMethod;
+        private Action<string> setNameMethod;
         
-        public HandShakeAcknowledgeHandler(ref Dictionary<int, Client> clients, ref int id, ref string name)
+        public HandShakeAcknowledgeHandler(ref Dictionary<int, Client> clients, Action<int, string> setClientDataMethod)
         {
             _clients = clients;
-            _id = id;
-            _name = name;
+            this.setClientDataMethod = setClientDataMethod;
         }
         
         public void Handle(IMessage message, IPEndPoint ip)
         {
             NetHandshakeServer server = (NetHandshakeServer)message;
 
-            foreach (Client client in server._clients.Values)
+            foreach (Client client in server.clients.Values)
             {
                 _clients.Add(client.id, client);
             }
 
-            _id = server._acknowledgeId;
-            _name = server._acknowledgeClient.name;
+            setClientDataMethod.Invoke(server.acknowledgeId, server.acknowledgeClient.name);
         }
     }
 }

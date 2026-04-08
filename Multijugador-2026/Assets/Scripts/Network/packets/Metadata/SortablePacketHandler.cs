@@ -3,11 +3,12 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.Events;
 using Network.interfaces;
+using Network.Packets;
 using UnityEngine;
 
 namespace Network.packets
 {
-    public class SortableHandler : IMetadataHandler
+    public class SortablePacketHandler : IMetadataHandler
     {
         Dictionary<int, Client> _clients;
 
@@ -16,7 +17,7 @@ namespace Network.packets
 
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-        public SortableHandler(ref Dictionary<int, Client> clients)
+        public SortablePacketHandler(ref Dictionary<int, Client> clients)
         {
             EventBus.Subscribe<ReceivedSortablePacketEvent>(Handle);
 

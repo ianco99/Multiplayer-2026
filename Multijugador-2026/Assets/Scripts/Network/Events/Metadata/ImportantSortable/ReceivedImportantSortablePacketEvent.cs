@@ -5,16 +5,16 @@ namespace Network.Events
 {
     public struct ReceivedImportantSortablePacketEvent : IEvent
     {
-        NetworkPacket packet;
+        public NetworkPacket netPacket;
         
         public void Assign(params object[] parameters)
         {
-            
+            netPacket = (NetworkPacket)parameters[0];
         }
 
         public void Reset()
         {
-
+            netPacket = default;
         }
     }
 }

@@ -7,18 +7,18 @@ using UnityEngine;
 
 namespace Network.packets
 {
-    public class SimpleHandler : IMetadataHandler
+    public class SimplePacketHandler : IMetadataHandler
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-        public SimpleHandler()
+        public SimplePacketHandler()
         {
             EventBus.Subscribe<ReceivedSimplePacketEvent>(Handle);
         }
 
         private void Handle(in ReceivedSimplePacketEvent callback)
         {
-            Debug.Log("Received simple packet");
+            EventBus.Raise<AcceptSimplePacketEvent>(callback);
         }
     }
 }
