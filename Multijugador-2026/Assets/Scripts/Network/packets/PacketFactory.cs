@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using ianco99.ToolBox.Pool;
 using ianco99.ToolBox.Services;
+using Network.Messages;
 using Network.Packets;
 
 namespace Network.packets
@@ -10,8 +11,8 @@ namespace Network.packets
 	internal sealed class PacketFactory : IService
 	{
 		public bool IsPersistance { get; }
-		private ConcurrentPool _packetPool;
-		
+
+		private ConcurrentPool _packetPool = new ConcurrentPool();
 
 		public NetworkPacket GetPacket(params object[] args)
 		{
@@ -20,31 +21,38 @@ namespace Network.packets
 
 		public NetworkPacket GetCustomPacket(bool isPacketEncrypted, PacketType packetType,
 			PacketMetadata packetMetadata, uint packetId, int clientId,
-			float timeStamp,
+			/*float timeStamp,*/
 			byte[] payload, int checksum1, int checksum2)
 		{
-			
-			return _packetPool.Get<NetworkPacket>(isPacketEncrypted, packetType, packetId, clientId, /*timeStamp,*/ payload,
-				checksum1, checksum2);
+			return _packetPool.Get<NetworkPacket>(isPacketEncrypted, packetType, packetMetadata, packetId, clientId, /*timeStamp,*/
+				payload);
 		}
 
 		public NetworkPacket BuildHandshakeClient(int clientId, string clientName)
 		{
 			byte[] nameData = Encoding.UTF8.GetBytes(clientName);
-			
-			return _packetPool.Get<NetworkPacket>(true, PacketType.HandshakeClient, 0, clientId, nameData);
+
+			return _packetPool.Get<NetworkPacket>(true, PacketType.HandshakeClient, PacketMetadata.Critical, default(uint),
+				clientId, nameData);
 		}
 
-		public NetworkPacket BuildHandshakeServer()
+		public NetworkPacket BuildHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId)
 		{
+			byte[] payload = NetHandshakeServer.Serialize(clients, acknowledgeId);
+			return _packetPool.Get<NetworkPacket>(true, PacketType.HandshakeServer, PacketMetadata.Critical, default(uint), 0,
+				payload);
 		}
 
 		public NetworkPacket BuildPingClient()
 		{
+			return _packetPool.Get<NetworkPacket>(false, PacketType.Ping, PacketMetadata.Important, 0, 0,
+				Array.Empty<byte>());
 		}
 
-		public NetworkPacket BuildPongServer()
+		public NetworkPacket BuildAcknowledge(PacketType packetType, PacketMetadata packetMetadata)
 		{
+			return _packetPool.Get<NetworkPacket>(false, PacketType.Acknowledge, PacketMetadata.Simple, 0, 0,
+				BitConverter.GetBytes((int)packetType));
 		}
 	}
 }

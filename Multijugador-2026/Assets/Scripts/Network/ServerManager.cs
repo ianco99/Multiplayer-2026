@@ -59,8 +59,9 @@ public class Client
 internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveData
 {
     EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+    PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 
-    private const float MAX_TIMEOUT_MILISECONDS = 3f; //in seconds
+    private const float MAX_TIMEOUT_SECONDS = 3000f; //in seconds
 
     [SerializeField] private GameObject playerObject;
     private const string ConnectionMessageData = "Client connection";
@@ -115,9 +116,6 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         _metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
         lastPing = DateTime.UtcNow;
 
-        ServiceProvider.Instance.AddService<EventBus>(new EventBus());
-        ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
-
         EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptFirstCriticalPacketEvent>(ExecuteFirstPacket);
@@ -136,6 +134,7 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
 
             _clientId++;
 
+            AcknowledgeHandshake(ip, id);
 
             GameObject go = Instantiate(playerObject, null);
             go.transform.position = Vector3.zero;
@@ -170,9 +169,8 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
 
     private void AcknowledgeHandshake(IPEndPoint ip, int id)
     {
-        NetHandshakeAcknowledge acknowledge = new NetHandshakeAcknowledge(_clients, id);
-
-        SendToClient(acknowledge.Serialize(), ip);
+        NetworkPacket packet = PacketFactory.BuildHandshakeServer(_clients, id);
+        SendToClient(packet.SerializePacket(), ip);
     }
 
     private void NotifyClients(int id, string clientName)
@@ -200,36 +198,28 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         {
             PacketHandler.HandleFirstPacket(data, ip);
         }
-
-        //IMessage message = PacketHandler.GetMessage(packetToRead.packetType, packetToRead.payload);
-        //
-        //message.LogData();
-        //
-        //_messageHandlers[message.GetMessageType()].Handle(message, ip);
     }
 
     private void ExecutePacket(in AcceptSortablePacketEvent packetEvent)
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 
+        message.LogData();
+        
         _messageHandlers[packetEvent.netPacket.packetType]
             .Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
 
         Debug.Log("EXECUTED PACKET");
-        //Metadata handles
-        //Determines packet should be executed
-        //Accepted packet - Generic? Only one? Maybe I should need only one
     }
 
     private void ExecutePacket(in AcceptCriticalPacketEvent packetEvent)
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 
+        message.LogData();
+        
         _messageHandlers[packetEvent.netPacket.packetType]
             .Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
-        //TODO: Current issue:
-        //If it's a handhshake, I have yet to save and add the ip end point
-        //Maybe I should send through the whole execution flow the IP end point
 
         Debug.Log("EXECUTED PACKET");
     }
@@ -238,6 +228,8 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 
+        message.LogData();
+        
         _messageHandlers[packetEvent.netPacket.packetType].Handle(message, packetEvent.IPEndPoint);
 
         Debug.Log("EXECUTED PACKET");
@@ -249,7 +241,7 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         {
             _clients[client.id].UpdatePingElapsed(Time.deltaTime);
 
-            if (_clients[client.id].lastPingElapsed > MAX_TIMEOUT_MILISECONDS)
+            if (_clients[client.id].lastPingElapsed > MAX_TIMEOUT_SECONDS)
             {
                 _clientsToRemove.Add(_clients[client.id]);
             }

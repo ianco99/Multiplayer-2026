@@ -4,6 +4,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network;
+using Network.packets;
 using Network.Packets;
 using UnityEngine;
 using UnityEngine.UI;
@@ -20,6 +21,7 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
     {
         ServiceProvider.Instance.AddService<EventBus>(new EventBus());
         ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
+        ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
 
         //Random rand = new Random();
         //for (int i = 0; i < 1024; i++)

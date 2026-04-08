@@ -18,15 +18,15 @@ namespace Network.Messages.Handlers
         
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            NetHandshakeAcknowledge acknowledge = (NetHandshakeAcknowledge)message;
+            NetHandshakeServer server = (NetHandshakeServer)message;
 
-            foreach (Client client in acknowledge._clients.Values)
+            foreach (Client client in server._clients.Values)
             {
                 _clients.Add(client.id, client);
             }
 
-            _id = acknowledge._acknowledgeId;
-            _name = acknowledge._acknowledgeClient.name;
+            _id = server._acknowledgeId;
+            _name = server._acknowledgeClient.name;
         }
     }
 }

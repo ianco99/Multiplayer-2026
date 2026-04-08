@@ -194,9 +194,7 @@ namespace Network.Packets
             this.packetId = (uint)parameters[3];
             this.clientId = (int)parameters[4];
             //this.timeStamp = (float)parameters[5];
-            this.payload = (byte[])parameters[6];
-            this.checksum1 = (int)parameters[7];
-            this.checksum2 = (int)parameters[8];
+            this.payload = (byte[])parameters[5];
         }
 
         public void Reset()

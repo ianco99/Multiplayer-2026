@@ -29,41 +29,6 @@ public class InputListener : MonoBehaviourSingleton<InputListener>
             combined[i] = i < one.Length ? one[i] : two[i - one.Length];
         }
 
-        Debug.Log("AYUDAME LOCO " + input);
-
-
-        PacketMetadata data;
-        if (input.x > 0)
-        {
-            data = PacketMetadata.Simple;
-            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-            ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-        }
-        if (input.x < 0)
-        {
-            data = PacketMetadata.Critical;
-            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-            ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-        }
-        if (input.y > 0)
-        {
-            data = PacketMetadata.Important;
-            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-            ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-        }
-        if (input.y < 0)
-        {
-            data = PacketMetadata.Sortable;
-            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeAcknowledge, data, 0, 0, 20, new byte[0], 0, 0);
-            ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-        }
-        if (Input.GetKeyDown(KeyCode.Alpha5))
-        {
-            data = PacketMetadata.ImportantSortable;
-            NetworkPacket packet = new NetworkPacket(false, PacketType.HandshakeClient, data, 0, 0, 20, new byte[0], 0, 0);
-            ServerManager.Instance.Broadcast(packet.SerializePacket(new byte[0]));
-        }
-
         //player.transform.position += new Vector3(input.x, 0, input.y);
     }
 }

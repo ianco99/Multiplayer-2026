@@ -17,7 +17,7 @@ namespace Network
         private static readonly Dictionary<PacketType, Func<IMessage>> _handlers = new()
         {
             { PacketType.HandshakeClient, () => new NetHandShake() },
-            { PacketType.HandshakeAcknowledge, () => new NetHandshakeAcknowledge() },
+            { PacketType.HandshakeServer, () => new NetHandshakeServer() },
             { PacketType.AddClient, () => new NetAddClient() },
             { PacketType.Ping, () => new NetPing() },
             { PacketType.Pong, () => new NetPong() },
