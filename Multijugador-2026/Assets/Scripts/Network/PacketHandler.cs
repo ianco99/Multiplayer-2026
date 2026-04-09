@@ -111,7 +111,7 @@ namespace Network
         {
             if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
             {
-                EventBus.Raise<SentImportantPacketEvent>(netPacket);
+                EventBus.Raise<SentCriticalPacketEvent>(netPacket);
             }
             else if(netPacket.packetMetadata.HasFlag(PacketMetadata.ImportantSortable))
             {

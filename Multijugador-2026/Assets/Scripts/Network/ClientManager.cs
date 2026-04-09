@@ -72,7 +72,7 @@ namespace Network
 			_metadataHandlers.Add(PacketMetadata.Simple, new SimplePacketHandler());
 			_metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
 
-			EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
+			EventBus.Subscribe<ExecuteCriticalPacketEvent>(ExecutePacket);
 			
 			lastPong = DateTime.UtcNow;
 
@@ -85,7 +85,7 @@ namespace Network
 			MyName = clientName;
 		}
 
-		private void ExecutePacket(in AcceptCriticalPacketEvent callback)
+		private void ExecutePacket(in ExecuteCriticalPacketEvent callback)
 		{
 			IMessage message = PacketHandler.GetMessage(callback.netPacket.packetType, callback.netPacket.payload);
 
@@ -135,7 +135,7 @@ namespace Network
 				if (Input.GetKeyDown(KeyCode.Alpha1))
 				{
 					Debug.Log("te creo");
-					data = PacketMetadata.ImportantSortable;
+					data = PacketMetadata.Critical;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 0,
 						MyID,
 						new byte[0], 0, 0);
@@ -145,7 +145,7 @@ namespace Network
 
 				if (Input.GetKeyDown(KeyCode.Alpha2))
 				{
-					data = PacketMetadata.ImportantSortable;
+					data = PacketMetadata.Critical;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 1, MyID,
 						new byte[0], 0, 0);
 
@@ -154,7 +154,7 @@ namespace Network
 
 				if (Input.GetKeyDown(KeyCode.Alpha3))
 				{
-					data = PacketMetadata.ImportantSortable;
+					data = PacketMetadata.Critical;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 2, MyID,
 						new byte[0], 0, 0);
 					SendToServer(packet);

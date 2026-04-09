@@ -64,10 +64,6 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
     private const float MAX_TIMEOUT_SECONDS = 3000f; //in seconds
 
     [SerializeField] private GameObject playerObject;
-    private const string ConnectionMessageData = "Client connection";
-    private const string OwnConnectionMessageData = "Your connection";
-    private readonly byte[] _connectionMessage = Encoding.UTF8.GetBytes(ConnectionMessageData);
-    private readonly byte[] _ownConnectionMessage = Encoding.UTF8.GetBytes(OwnConnectionMessageData);
 
     public IPAddress IPAddress { get; private set; }
 
@@ -117,14 +113,28 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
 
         EventBus.Subscribe<AcceptSimplePacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
+
         EventBus.Subscribe<ExecuteImportantPacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
+        
         EventBus.Subscribe<ExecuteImportantSortablePacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
-        EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
-        EventBus.Subscribe<AcceptFirstCriticalPacketEvent>(ExecuteFirstPacket);
+        
+        EventBus.Subscribe<ExecuteCriticalPacketEvent>(ExecutePacket);
+        EventBus.Subscribe<AcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
+        
+        EventBus.Subscribe<ExecuteFirstCriticalPacketEvent>(ExecuteFirstPacket);
         
         lastPing = DateTime.UtcNow;
+    }
+
+    private void AcknowledgeCriticalPacket(in AcknowledgeCriticalPacketEvent acknowledgeCriticalPacketEvent)
+    {
+        Debug.Log($"ACKNOWLEDGING PACKET OF TYPE {acknowledgeCriticalPacketEvent.packetType} WITH ID {acknowledgeCriticalPacketEvent.packetID}");
+
+        NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(acknowledgeCriticalPacketEvent.packetType, acknowledgeCriticalPacketEvent.packetID, acknowledgeCriticalPacketEvent.clientId);
+
+        SendToClient(netPacket, _clients[acknowledgeCriticalPacketEvent.clientId].ipEndPoint);
     }
 
     private void AcknowledgeImportantSortablePacket(in AcknowledgeImportantSortablePacketEvent acknowledgeImportantSortablePacketEvent)
@@ -272,7 +282,7 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         Debug.Log("EXECUTED PACKET");
     }
 
-    private void ExecutePacket(in AcceptCriticalPacketEvent packetEvent)
+    private void ExecutePacket(in ExecuteCriticalPacketEvent packetEvent)
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 
@@ -284,7 +294,7 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         Debug.Log("EXECUTED PACKET");
     }
 
-    private void ExecuteFirstPacket(in AcceptFirstCriticalPacketEvent packetEvent)
+    private void ExecuteFirstPacket(in ExecuteFirstCriticalPacketEvent packetEvent)
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 

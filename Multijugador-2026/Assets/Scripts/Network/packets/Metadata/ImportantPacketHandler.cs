@@ -9,103 +9,99 @@ using UnityEngine;
 
 namespace Network.packets
 {
-	//TODO: adapt this for multiple clients. This assumes there are only 2 clients in the game
-	public class ImportantPacketHandler : IMetadataHandler
-	{
-		Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets =
-			new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
+    //TODO: adapt this for multiple clients. This assumes there are only 2 clients in the game
+    public class ImportantPacketHandler : IMetadataHandler
+    {
+        Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets =
+            new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
 
-		Dictionary<PacketType, List<uint>> receivedPackets = new Dictionary<PacketType, List<uint>>();
+        Dictionary<PacketType, List<uint>> receivedPackets = new Dictionary<PacketType, List<uint>>();
 
-		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-		TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
+        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
 
-		public ImportantPacketHandler()
-		{
-			EventBus.Subscribe<ReceivedImportantPacketEvent>(HandleReceive);
-			EventBus.Subscribe<ReceivedImportantAcknowledgePacketEvent>(HandleReceiveAcknowledge);
-			EventBus.Subscribe<SentImportantPacketEvent>(HandleSend);
-		}
+        public ImportantPacketHandler()
+        {
+            EventBus.Subscribe<ReceivedImportantPacketEvent>(HandleReceive);
+            EventBus.Subscribe<ReceivedImportantAcknowledgePacketEvent>(HandleReceiveAcknowledge);
+            EventBus.Subscribe<SentImportantPacketEvent>(HandleSend);
+        }
 
-		public void HandleReceive(in ReceivedImportantPacketEvent receivePacketEvent)
-		{
-			Debug.Log("Handling important packet");
-			uint receivedPacketId = receivePacketEvent.netPacket.packetId;
-			PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
+        public void HandleReceive(in ReceivedImportantPacketEvent receivePacketEvent)
+        {
+            Debug.Log("Handling important packet");
+            uint receivedPacketId = receivePacketEvent.netPacket.packetId;
+            PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
 
-			bool executeFlag = false;
-			bool acknowledgeFlag = false;
+            bool executeFlag = false;
 
-			if (receivedPackets.ContainsKey(receivedPacketType))
-			{
-				if (receivedPackets[receivedPacketType].Contains(receivedPacketId))
-				{
-					Debug.Log("Already received packet");
-					acknowledgeFlag = true;
-				}
-				else
-				{
-					Debug.Log("Received new packet");
-					receivedPackets[receivedPacketType].Add(receivedPacketId);
-					executeFlag = true;
-					acknowledgeFlag = true;
-				}
-			}
-			else
-			{
-				receivedPackets.Add(receivedPacketType, new List<uint>() { receivedPacketId });
+            if (receivedPackets.ContainsKey(receivedPacketType))
+            {
+                if (receivedPackets[receivedPacketType].Contains(receivedPacketId))
+                {
+                    Debug.Log("Already received packet");
+                }
+                else
+                {
+                    Debug.Log("Received new packet");
+                    receivedPackets[receivedPacketType].Add(receivedPacketId);
+                    executeFlag = true;
+                }
+            }
+            else
+            {
+                receivedPackets.Add(receivedPacketType, new List<uint>() { receivedPacketId });
 
-				Debug.Log("Received new packet");
-				executeFlag = true;
-				acknowledgeFlag = true;
-			}
+                Debug.Log("Received new packet");
+                executeFlag = true;
+            }
 
-			if (executeFlag)
-				EventBus.Raise<ExecuteImportantPacketEvent>(receivePacketEvent.netPacket);
+            EventBus.Raise<AcknowledgeImportantPacketEvent>(receivedPacketType, receivedPacketId,
+                receivePacketEvent.netPacket.clientId);
 
-			if (acknowledgeFlag)
-				EventBus.Raise<AcknowledgeImportantPacketEvent>(receivedPacketType, receivedPacketId,
-					receivePacketEvent.netPacket.clientId);
-		}
+            if (executeFlag)
+                EventBus.Raise<ExecuteImportantPacketEvent>(receivePacketEvent.netPacket);
 
-		public void HandleReceiveAcknowledge(in ReceivedImportantAcknowledgePacketEvent receivePacketEvent)
-		{
-			Debug.Log("Handling acknowledgement packet");
-			PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
+        }
 
-			if (sentPackets.ContainsKey(receivedPacketType))
-			{
-				if (sentPackets[receivedPacketType].ContainsKey(receivePacketEvent.netPacket.packetId))
-				{
-					Debug.Log("Deleted saved important packet");
-					sentPackets[receivedPacketType].Remove(receivePacketEvent.netPacket.packetId);
-				}
-			}
-		}
+        public void HandleReceiveAcknowledge(in ReceivedImportantAcknowledgePacketEvent receivePacketEvent)
+        {
+            Debug.Log("Handling acknowledgement packet");
+            PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
 
-		public void HandleSend(in SentImportantPacketEvent sentPacketEvent)
-		{
-			PacketType sentPacketType = sentPacketEvent.netPacket.packetType;
+            if (sentPackets.ContainsKey(receivedPacketType))
+            {
+                if (sentPackets[receivedPacketType].ContainsKey(receivePacketEvent.netPacket.packetId))
+                {
+                    Debug.Log("Deleted saved important packet");
+                    sentPackets[receivedPacketType].Remove(receivePacketEvent.netPacket.packetId);
+                }
+            }
+        }
 
-			if (sentPackets.ContainsKey(sentPacketType))
-			{
-				if (sentPackets[sentPacketType].ContainsKey(sentPacketEvent.netPacket.packetId))
-				{
-					Debug.Log(
-						$"ALREADY SENT PACKET WITH ID: {sentPacketEvent.netPacket.packetId}. ARE YOU SURE YOU WANT TO SEND THE SAME PACKET???");
-					sentPackets[sentPacketType][sentPacketEvent.netPacket.packetId] = sentPacketEvent.netPacket;
-				}
-				else
-				{
-					Debug.Log("Sending packet");
-					sentPackets[sentPacketType].Add(sentPacketEvent.netPacket.packetId,
-						sentPacketEvent.netPacket);
-				}
-			}
-			else
-			{
-				sentPackets.Add(sentPacketType, new Dictionary<uint, NetworkPacket>(){{sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket}});
-			}
-		}
-	}
+        public void HandleSend(in SentImportantPacketEvent sentPacketEvent)
+        {
+            PacketType sentPacketType = sentPacketEvent.netPacket.packetType;
+
+            if (sentPackets.ContainsKey(sentPacketType))
+            {
+                if (sentPackets[sentPacketType].ContainsKey(sentPacketEvent.netPacket.packetId))
+                {
+                    Debug.Log(
+                        $"ALREADY SENT PACKET WITH ID: {sentPacketEvent.netPacket.packetId}. ARE YOU SURE YOU WANT TO SEND THE SAME PACKET???");
+                    sentPackets[sentPacketType][sentPacketEvent.netPacket.packetId] = sentPacketEvent.netPacket;
+                }
+                else
+                {
+                    Debug.Log("Sending packet");
+                    sentPackets[sentPacketType].Add(sentPacketEvent.netPacket.packetId,
+                        sentPacketEvent.netPacket);
+                }
+            }
+            else
+            {
+                sentPackets.Add(sentPacketType, new Dictionary<uint, NetworkPacket>() { { sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket } });
+            }
+        }
+    }
 }

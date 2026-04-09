@@ -4,7 +4,7 @@ using Network.Packets;
 
 namespace Network.Events
 {
-    public struct AcceptFirstCriticalPacketEvent : IEvent
+    public struct ExecuteFirstCriticalPacketEvent : IEvent
     {
         public NetworkPacket netPacket;
         public IPEndPoint IPEndPoint;

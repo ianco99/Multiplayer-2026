@@ -3,7 +3,6 @@ using ianco99.ToolBox.Services;
 using Network.Events;
 using Network.interfaces;
 using Network.Packets;
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -86,7 +85,6 @@ namespace Network.packets
                 if ((lastPacketIds[packetType] + 1) == receivedImportantSortablePacket.netPacket.packetId || newEntry)
                 {
                     executeFlag = true;
-
                 }
                 else
                 {
