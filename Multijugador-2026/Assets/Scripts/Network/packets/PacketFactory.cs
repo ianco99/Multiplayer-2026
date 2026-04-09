@@ -49,9 +49,15 @@ namespace Network.packets
 				Array.Empty<byte>());
 		}
 
-		public NetworkPacket BuildAcknowledge(PacketType packetType, uint packetId, int clientId)
+		public NetworkPacket BuildImportantAcknowledge(PacketType packetType, uint packetId, int clientId)
 		{
-			return _packetPool.Get<NetworkPacket>(false, packetType, PacketMetadata.Acknowledge, packetId, clientId,
+			return _packetPool.Get<NetworkPacket>(false, packetType, PacketMetadata.AcknowledgeImportant, packetId, clientId,
+				BitConverter.GetBytes((int)packetType));
+		}
+
+		public NetworkPacket BuildImportantSortableAcknowledge(PacketType packetType, uint packetId, int clientId)
+		{
+			return _packetPool.Get<NetworkPacket>(false, packetType, PacketMetadata.AcknowledgeImportantSortable, packetId, clientId,
 				BitConverter.GetBytes((int)packetType));
 		}
 	}

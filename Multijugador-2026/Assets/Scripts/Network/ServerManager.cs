@@ -117,24 +117,47 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
 
         EventBus.Subscribe<AcceptSimplePacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
-        EventBus.Subscribe<AcceptImportantPacketEvent>(ExecutePacket);
-        EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgePacket);
+        EventBus.Subscribe<ExecuteImportantPacketEvent>(ExecutePacket);
+        EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
+        EventBus.Subscribe<ExecuteImportantSortablePacketEvent>(ExecutePacket);
+        EventBus.Subscribe<AcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
         EventBus.Subscribe<AcceptCriticalPacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcceptFirstCriticalPacketEvent>(ExecuteFirstPacket);
         
         lastPing = DateTime.UtcNow;
     }
 
-    private void AcknowledgePacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
+    private void AcknowledgeImportantSortablePacket(in AcknowledgeImportantSortablePacketEvent acknowledgeImportantSortablePacketEvent)
     {
-        NetworkPacket netPacket = PacketFactory.BuildAcknowledge(acknowledgeImportantPacketEvent.packetType,acknowledgeImportantPacketEvent.packetID, acknowledgeImportantPacketEvent.clientId);
+        Debug.Log($"ACKNOWLEDGING PACKET OF TYPE {acknowledgeImportantSortablePacketEvent.packetType} WITH ID {acknowledgeImportantSortablePacketEvent.packetID}");
+
+        NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(acknowledgeImportantSortablePacketEvent.packetType, acknowledgeImportantSortablePacketEvent.packetID, acknowledgeImportantSortablePacketEvent.clientId);
+
+        SendToClient(netPacket, _clients[acknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
+    }
+
+    private void ExecutePacket(in ExecuteImportantSortablePacketEvent packetEvent)
+    {
+        Debug.Log($"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
+
+        IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+        message.LogData();
+
+        _messageHandlers[packetEvent.netPacket.packetType]
+            .Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+    }
+
+    private void AcknowledgeImportantPacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
+    {
+        NetworkPacket netPacket = PacketFactory.BuildImportantAcknowledge(acknowledgeImportantPacketEvent.packetType,acknowledgeImportantPacketEvent.packetID, acknowledgeImportantPacketEvent.clientId);
         
         SendToClient(netPacket, _clients[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
         
         Debug.Log("ACKNOWLEDGE PACKET");
     }
 
-    private void ExecutePacket(in AcceptImportantPacketEvent packetEvent)
+    private void ExecutePacket(in ExecuteImportantPacketEvent packetEvent)
     {
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 

@@ -23,9 +23,13 @@ namespace Network.Packets
         Simple = 1,
         Sortable = 2,
         Important = 4,
-        ImportantSortable = 6,
         Critical = 8,
         Acknowledge = 16,
+
+        ImportantSortable = 6,
+        AcknowledgeImportant = 20,
+        AcknowledgeImportantSortable = 22,
+        AcknowledgeCritical = 24,
     }
 
     enum ChecksumOperations

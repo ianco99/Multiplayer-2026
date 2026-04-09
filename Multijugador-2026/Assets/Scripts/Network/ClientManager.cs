@@ -135,9 +135,9 @@ namespace Network
 				if (Input.GetKeyDown(KeyCode.Alpha1))
 				{
 					Debug.Log("te creo");
-					data = PacketMetadata.Simple;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.HandshakeServer, data, 0,
-						20,
+					data = PacketMetadata.ImportantSortable;
+					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 0,
+						MyID,
 						new byte[0], 0, 0);
 
 					SendToServer(packet);
@@ -145,8 +145,8 @@ namespace Network
 
 				if (Input.GetKeyDown(KeyCode.Alpha2))
 				{
-					data = PacketMetadata.Critical;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.HandshakeServer, data, 0, 20,
+					data = PacketMetadata.ImportantSortable;
+					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 1, MyID,
 						new byte[0], 0, 0);
 
 					SendToServer(packet);
@@ -154,18 +154,18 @@ namespace Network
 
 				if (Input.GetKeyDown(KeyCode.Alpha3))
 				{
-					data = PacketMetadata.Important;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 0, MyID,
+					data = PacketMetadata.ImportantSortable;
+					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 2, MyID,
 						new byte[0], 0, 0);
 					SendToServer(packet);
 				}
 
 				if (Input.GetKeyDown(KeyCode.Alpha4))
 				{
-					data = PacketMetadata.Sortable;
+					data = PacketMetadata.ImportantSortable;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(isPacketEncrypted: false, PacketType.Ping,
 						data,
-						packetId: 5, 20, new byte[0], 0, 0);
+						packetId: 3, MyID, new byte[0], 0, 0);
 
 
 					SendToServer(packet);
@@ -175,7 +175,7 @@ namespace Network
 				{
 					data = PacketMetadata.Sortable;
 					NetworkPacket packet =
-						PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 10, 20, new byte[0], 0, 0);
+						PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 10, MyID, new byte[0], 0, 0);
 					SendToServer(packet);
 				}
 

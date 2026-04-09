@@ -3,7 +3,7 @@ using Network.Packets;
 
 namespace Network.Events
 {
-	public struct AcceptImportantPacketEvent : IEvent
+	public struct ReceivedImportantAcknowledgePacketEvent : IEvent
 	{
 		public NetworkPacket netPacket;
 		public void Assign(params object[] parameters)

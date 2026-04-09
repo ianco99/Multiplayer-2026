@@ -3,9 +3,9 @@ using Network.Packets;
 
 namespace Network.Events
 {
-	public struct AcceptImportantSortablePacketEvent : IEvent
+	public struct ExecuteImportantSortablePacketEvent : IEvent
 	{
-		private NetworkPacket netPacket;
+		public NetworkPacket netPacket;
 		public void Assign(params object[] parameters)
 		{
 			netPacket = (NetworkPacket)parameters[0];

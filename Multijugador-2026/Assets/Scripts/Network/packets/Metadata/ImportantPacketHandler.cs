@@ -23,7 +23,7 @@ namespace Network.packets
 		public ImportantPacketHandler()
 		{
 			EventBus.Subscribe<ReceivedImportantPacketEvent>(HandleReceive);
-			EventBus.Subscribe<ReceivedAcknowledgePacketEvent>(HandleReceive);
+			EventBus.Subscribe<ReceivedImportantAcknowledgePacketEvent>(HandleReceiveAcknowledge);
 			EventBus.Subscribe<SentImportantPacketEvent>(HandleSend);
 		}
 
@@ -61,14 +61,14 @@ namespace Network.packets
 			}
 
 			if (executeFlag)
-				EventBus.Raise<AcceptImportantPacketEvent>(receivePacketEvent.netPacket);
+				EventBus.Raise<ExecuteImportantPacketEvent>(receivePacketEvent.netPacket);
 
 			if (acknowledgeFlag)
 				EventBus.Raise<AcknowledgeImportantPacketEvent>(receivedPacketType, receivedPacketId,
 					receivePacketEvent.netPacket.clientId);
 		}
 
-		public void HandleReceive(in ReceivedAcknowledgePacketEvent receivePacketEvent)
+		public void HandleReceiveAcknowledge(in ReceivedImportantAcknowledgePacketEvent receivePacketEvent)
 		{
 			Debug.Log("Handling acknowledgement packet");
 			PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
