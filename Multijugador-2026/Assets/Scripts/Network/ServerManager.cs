@@ -123,9 +123,19 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         EventBus.Subscribe<ExecuteCriticalPacketEvent>(ExecutePacket);
         EventBus.Subscribe<AcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
         
+        EventBus.Subscribe<AcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
         EventBus.Subscribe<ExecuteFirstCriticalPacketEvent>(ExecuteFirstPacket);
         
         lastPing = DateTime.UtcNow;
+    }
+
+    private void AcknowledgeFirstCriticalPacket(in AcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
+    {
+        Debug.Log($"ACKNOWLEDGING PACKET OF TYPE {acknowledgeFirstCriticalPacketEvent.netPacket.packetType} WITH ID {acknowledgeFirstCriticalPacketEvent.netPacket.packetId}");
+
+        NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(acknowledgeFirstCriticalPacketEvent.netPacket.packetType, acknowledgeFirstCriticalPacketEvent.netPacket.packetId, acknowledgeFirstCriticalPacketEvent.netPacket.clientId);
+
+        SendToClient(netPacket, acknowledgeFirstCriticalPacketEvent.ipEndPoint);
     }
 
     private void AcknowledgeCriticalPacket(in AcknowledgeCriticalPacketEvent acknowledgeCriticalPacketEvent)
@@ -284,6 +294,8 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
 
     private void ExecutePacket(in ExecuteCriticalPacketEvent packetEvent)
     {
+        Debug.Log($"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
+
         IMessage message = PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
 
         message.LogData();

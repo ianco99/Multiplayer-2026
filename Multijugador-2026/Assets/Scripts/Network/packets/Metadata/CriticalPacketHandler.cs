@@ -17,7 +17,7 @@ namespace Network.packets
 
         SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>> toExecutePackets = new SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>>();
 
-        Dictionary<PacketType, Dictionary<uint, NetworkPacket>> savedPackets;
+        Dictionary<PacketType, Dictionary<uint, NetworkPacket>> savedPackets = new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
 
         public CriticalPacketHandler()
         {
@@ -68,12 +68,12 @@ namespace Network.packets
                 }
             }
 
-            EventBus.Raise<AcknowledgeCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket.packetType, receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket.clientId);
+            EventBus.Raise<AcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
 
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
                 lastPacketIds[packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(packetType);
             }
