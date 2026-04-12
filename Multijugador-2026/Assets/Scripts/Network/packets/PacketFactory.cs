@@ -6,7 +6,7 @@ using ianco99.ToolBox.Services;
 using Network.Messages;
 using Network.Packets;
 
-namespace Network.packets
+namespace Network.Packets
 {
     internal sealed class PacketFactory : IService
     {

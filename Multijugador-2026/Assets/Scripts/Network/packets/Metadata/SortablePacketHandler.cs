@@ -6,7 +6,7 @@ using Network.interfaces;
 using Network.Packets;
 using UnityEngine;
 
-namespace Network.packets
+namespace Network.Packets
 {
     public class SortablePacketHandler : IMetadataHandler
     {

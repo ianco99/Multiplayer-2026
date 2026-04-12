@@ -7,7 +7,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Network.packets
+namespace Network.Packets
 {
     internal class CriticalPacketHandler : IMetadataHandler
     {

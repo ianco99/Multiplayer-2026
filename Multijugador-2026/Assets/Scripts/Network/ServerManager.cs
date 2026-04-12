@@ -10,7 +10,6 @@ using Network.Events;
 using Network.interfaces;
 using Network.Messages;
 using Network.Messages.Handlers;
-using Network.packets;
 using Network.Packets;
 using UnityEngine;
 
@@ -58,7 +57,7 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         _connection = new UdpConnection(port, this);
         initialized = true;
 
-        _messageHandlers.Add(PacketType.HandshakeClient, new HandShakeHandler(AddClient));
+        _messageHandlers.Add(PacketType.HandshakeClient, new HandShakeHandler());
         _messageHandlers.Add(PacketType.Ping, new PingHandler());
         _messageHandlers.Add(PacketType.DisconnectNotify, new DisconnectNotifyHandler());
 
@@ -159,7 +158,7 @@ internal class ServerManager : MonoBehaviourSingleton<ServerManager>, IReceiveDa
         Debug.Log("EXECUTED PACKET");
     }
 
-    void AddClient(string clientName, IPEndPoint ip)
+    public void AddClient(string clientName, IPEndPoint ip)
     {
         if (!_ipToId.ContainsKey(ip))
         {

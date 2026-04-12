@@ -7,17 +7,14 @@ namespace Network.Messages.Handlers
     {
         private Action<string, IPEndPoint> _addClientCallback;
 
-        public HandShakeHandler(Action<string, IPEndPoint> addClientCallback)
-        {
-            _addClientCallback = addClientCallback;
-        }
-
         public void Handle(IMessage message, IPEndPoint ip)
         {
             try
             {
                 if (message is NetHandShake handShake)
-                    _addClientCallback.Invoke(handShake.clientName, ip);
+                {
+                    ServerManager.Instance.AddClient(handShake.clientName, ip);
+                }
             }
             catch (Exception e)
             {

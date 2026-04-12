@@ -1,6 +1,6 @@
 ﻿using System.Net;
 using Network;
-using Network.packets;
+using Network.Packets;
 using UnityEngine.UI;
 
 public class ChatScreen : MonoBehaviourSingleton<ChatScreen>

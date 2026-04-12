@@ -9,7 +9,6 @@ using Network.Events;
 using Network.interfaces;
 using Network.Messages;
 using Network.Messages.Handlers;
-using Network.packets;
 using Network.Packets;
 using UnityEngine;
 
@@ -61,7 +60,7 @@ namespace Network
 
 			//Message Handlers
 			_messageHandlers.Add(PacketType.HandshakeServer,
-				new HandShakeAcknowledgeHandler(ref _clients, SetClientData));
+				new HandShakeAcknowledgeHandler(ref _clients));
 			_messageHandlers.Add(PacketType.AddClient, new AddClientHandler());
 			_messageHandlers.Add(PacketType.Pong, new PongHandler());
 
@@ -79,7 +78,7 @@ namespace Network
 			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
 		}
 
-		private void SetClientData(int clientId, string clientName)
+		public void SetClientData(int clientId, string clientName)
 		{
 			MyID = clientId;
 			MyName = clientName;
@@ -93,22 +92,6 @@ namespace Network
         
 			_messageHandlers[callback.netPacket.packetType].Handle(message);
 		}
-
-		public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
-		{
-			HandleReceivedData(data, ipEndpoint);
-
-			if (OnReceiveEvent != null)
-				OnReceiveEvent.Invoke(data, ipEndpoint);
-		}
-
-		public void HandleReceivedData(byte[] data, IPEndPoint ip)
-		{
-			packetToRead = NetworkPacket.DeserializePacket(data);
-
-			PacketHandler.HandlePacket(data);
-		}
-
 
 		public void SendToServer(NetworkPacket netPacket)
 		{
@@ -182,23 +165,30 @@ namespace Network
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
 			}
 		}
+		
+		public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
+		{
+			HandleReceivedData(data, ipEndpoint);
+
+			if (OnReceiveEvent != null)
+				OnReceiveEvent.Invoke(data, ipEndpoint);
+		}
+
+		public void HandleReceivedData(byte[] data, IPEndPoint ip)
+		{
+			packetToRead = NetworkPacket.DeserializePacket(data);
+
+			PacketHandler.HandlePacket(data);
+		}
 
 		private void PingCallback()
 		{
-			NetPing netPing = new NetPing(DateTime.UtcNow.ToBinary());
-			_connection.Send(netPing.Serialize());
+			NetworkPacket packet = PacketFactory.BuildPingClient();
+			_connection.Send(packet.SerializePacket());
 
 			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
 		}
-
-		private void SendDisconnectNotify()
-		{
-			NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.DisconnectNotify, PacketMetadata.Critical, 0,
-				MyID, Array.Empty<byte>(), 0, 0);
-
-			_connection.Send(packet.SerializePacket());
-		}
-
+		
 		private void OnDestroy()
 		{
 			if (_connection != null)
@@ -206,6 +196,14 @@ namespace Network
 				SendDisconnectNotify();
 				_connection?.Close();
 			}
+		}
+		
+		private void SendDisconnectNotify()
+		{
+			NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.DisconnectNotify, PacketMetadata.Critical, 0,
+				MyID, Array.Empty<byte>(), 0, 0);
+
+			_connection.Send(packet.SerializePacket());
 		}
 	}
 }

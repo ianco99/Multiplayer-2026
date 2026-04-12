@@ -5,7 +5,7 @@ using Network.interfaces;
 using System;
 using UnityEngine;
 
-namespace Network.packets
+namespace Network.Packets
 {
     public class SimplePacketHandler : IMetadataHandler
     {

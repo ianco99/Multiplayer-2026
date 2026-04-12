@@ -4,7 +4,6 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network;
-using Network.packets;
 using Network.Packets;
 using UnityEngine;
 using UnityEngine.UI;
