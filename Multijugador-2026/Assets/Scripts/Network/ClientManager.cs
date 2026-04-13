@@ -14,7 +14,7 @@ using UnityEngine;
 
 namespace Network
 {
-	internal sealed class ClientManager : IService, IReceiveData
+	internal sealed class ClientManager : IService
 	{
 		public bool IsPersistance => true;
 
@@ -52,47 +52,10 @@ namespace Network
 
 		private NetworkPacket packetToRead;
 		
-		public void StartClient(IPAddress ip, int port)
-		{
-			this.port = port;
-			this.IPAddress = ip;
-
-			_connection = new UdpConnection(ip, port, this);
-			initialized = true;
-
-			//Message Handlers
-			_messageHandlers.Add(PacketType.HandshakeServer,
-				new HandShakeAcknowledgeHandler(ref _clients));
-			_messageHandlers.Add(PacketType.AddClient, new AddClientHandler());
-			_messageHandlers.Add(PacketType.Pong, new PongHandler());
-
-			//Metadata Handlers
-			_metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
-			_metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
-			_metadataHandlers.Add(PacketMetadata.Sortable, new SortablePacketHandler(ref _clients));
-			_metadataHandlers.Add(PacketMetadata.Simple, new SimplePacketHandler());
-			_metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
-
-			EventBus.Subscribe<ExecuteCriticalPacketEvent>(ExecutePacket);
-			
-			lastPong = DateTime.UtcNow;
-
-			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
-		}
-
 		public void SetClientData(int clientId, string clientName)
 		{
 			MyID = clientId;
 			MyName = clientName;
-		}
-
-		private void ExecutePacket(in ExecuteCriticalPacketEvent callback)
-		{
-			IMessage message = PacketHandler.GetMessage(callback.netPacket.packetType, callback.netPacket.payload);
-
-			message.LogData();
-        
-			_messageHandlers[callback.netPacket.packetType].Handle(message);
 		}
 
 		public void SendToServer(NetworkPacket netPacket)
@@ -100,13 +63,6 @@ namespace Network
 			PacketHandler.RegisterPacketToSend(netPacket);
 			
 			_connection.Send(netPacket.SerializePacket());
-		}
-
-		public void SendFirstToServer(string clientName)
-		{
-			//NetworkPacket packet = PacketFactory.BuildHandshakeClient(MyID, clientName);
-
-			//_connection.Send(packet.SerializePacket());
 		}
 
 		void Update()
@@ -167,21 +123,6 @@ namespace Network
 			}
 		}
 		
-		public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
-		{
-			HandleReceivedData(data, ipEndpoint);
-
-			if (OnReceiveEvent != null)
-				OnReceiveEvent.Invoke(data, ipEndpoint);
-		}
-
-		public void HandleReceivedData(byte[] data, IPEndPoint ip)
-		{
-			packetToRead = NetworkPacket.DeserializePacket(data);
-
-			//PacketHandler.HandlePacket(data);
-		}
-
 		private void PingCallback()
 		{
 			NetworkPacket packet = PacketFactory.BuildPingClient();
@@ -190,15 +131,5 @@ namespace Network
 			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
 		}
 		
-		private void OnDestroy()
-		{
-			if (_connection != null)
-			{
-				_connection?.Close();
-			}
-		}
-		
-		
-
 	}
 }
