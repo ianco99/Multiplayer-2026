@@ -1,36 +1,46 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
+using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network.Events;
 using Network.interfaces;
 using Network.Messages.Handlers;
 using Network.Packets;
+using UnityEngine;
 
 namespace Network.BaseDLL
 {
 	//Handles UDP Connection and multiplayer base infrastructure
 	//Server authortitative paradigm
-	public sealed class NetworkService : IService
+	public abstract class NetworkService : IService, ITickable
 	{
 		public bool IsPersistance => true;
 
+		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>(); 
+		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>(); 
+		
 		public bool isServer = false;
 
 		private UdpConnection _connection;
+
+		private const float MAX_TIMEOUT_SECONDS = 3000f; //in seconds
 		
 		private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
-		
+
 		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
 			new Dictionary<PacketType, IMessageHandler>();
 
 		private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers =
 			new Dictionary<PacketMetadata, IMetadataHandler>();
+
+		private List<Client> _clientsToRemove = new List<Client>();
 		
 		//TODO: Last ping for each client
 		public DateTime lastPing;
-		
+
 		public void StartClient(IPAddress ip, int port)
 		{
 			isServer = false;
@@ -45,7 +55,7 @@ namespace Network.BaseDLL
 			_connection = new UdpConnection(port);
 
 			InitializeConnection();
-			
+
 			lastPing = DateTime.UtcNow;
 		}
 
@@ -54,7 +64,6 @@ namespace Network.BaseDLL
 			InitializeMessageHandlers();
 
 			InitializeMetadataHandlers();
-			
 		}
 
 		private void InitializeMessageHandlers()
@@ -62,8 +71,8 @@ namespace Network.BaseDLL
 			//Server
 			_messageHandlers.Add(PacketType.HandshakeClient, new HandShakeHandler());
 			_messageHandlers.Add(PacketType.Ping, new PingHandler());
-			_messageHandlers.Add(PacketType.DisconnectNotify, new DisconnectNotifyHandler());			
-			
+			_messageHandlers.Add(PacketType.DisconnectNotify, new DisconnectNotifyHandler());
+
 			//Client
 			_messageHandlers.Add(PacketType.HandshakeServer,
 				new HandShakeAcknowledgeHandler(ref _clients));
@@ -78,21 +87,199 @@ namespace Network.BaseDLL
 			_metadataHandlers.Add(PacketMetadata.Sortable, new SortablePacketHandler(ref _clients));
 			_metadataHandlers.Add(PacketMetadata.Simple, new SimplePacketHandler());
 			_metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
-			
-			EventBus.Subscribe<AcceptSimplePacketEvent>(ExecutePacket);
-			EventBus.Subscribe<AcceptSortablePacketEvent>(ExecutePacket);
+
+			EventBus.Subscribe<ExecuteSimplePacketEvent>(ExecutePacket);
+			EventBus.Subscribe<ExecuteSortablePacketEvent>(ExecutePacket);
 
 			EventBus.Subscribe<ExecuteImportantPacketEvent>(ExecutePacket);
 			EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
-        
+
 			EventBus.Subscribe<ExecuteImportantSortablePacketEvent>(ExecutePacket);
 			EventBus.Subscribe<AcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
-        
+
 			EventBus.Subscribe<ExecuteCriticalPacketEvent>(ExecutePacket);
 			EventBus.Subscribe<AcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
-        
+
 			EventBus.Subscribe<AcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
 			EventBus.Subscribe<ExecuteFirstCriticalPacketEvent>(ExecuteFirstPacket);
+		}
+
+		public void Tick(float deltaTime)
+		{
+			// Flush the data in main thread
+			if (_connection != null)
+			{
+				_connection.FlushReceiveData();
+				CheckLatency();
+				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
+			}
+		}
+		
+		
+		private void CheckLatency()
+		{
+			foreach (Client client in _clients.Values)
+			{
+				_clients[client.id].UpdatePingElapsed(Time.deltaTime);
+
+				if (_clients[client.id].lastPingElapsed > MAX_TIMEOUT_SECONDS)
+				{
+					_clientsToRemove.Add(_clients[client.id]);
+				}
+			}
+
+			for (int i = _clientsToRemove.Count - 1; i >= 0; i--)
+			{
+				//RemoveClient(_clientsToRemove[i].ipEndPoint, false);
+				_clientsToRemove.RemoveAt(i);
+			}
+		}
+		
+		private void AcknowledgeFirstCriticalPacket(
+			in AcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
+		{
+			Debug.Log(
+				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeFirstCriticalPacketEvent.netPacket.packetType} WITH ID {acknowledgeFirstCriticalPacketEvent.netPacket.packetId}");
+
+			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
+				acknowledgeFirstCriticalPacketEvent.netPacket.packetType,
+				acknowledgeFirstCriticalPacketEvent.netPacket.packetId,
+				acknowledgeFirstCriticalPacketEvent.netPacket.clientId);
+
+			SendToClient(netPacket, acknowledgeFirstCriticalPacketEvent.ipEndPoint);
+		}
+
+		private void AcknowledgeCriticalPacket(in AcknowledgeCriticalPacketEvent acknowledgeCriticalPacketEvent)
+		{
+			Debug.Log(
+				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeCriticalPacketEvent.packetType} WITH ID {acknowledgeCriticalPacketEvent.packetID}");
+
+			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(acknowledgeCriticalPacketEvent.packetType,
+				acknowledgeCriticalPacketEvent.packetID, acknowledgeCriticalPacketEvent.clientId);
+
+			SendToClient(netPacket, _clients[acknowledgeCriticalPacketEvent.clientId].ipEndPoint);
+		}
+
+		private void AcknowledgeImportantSortablePacket(
+			in AcknowledgeImportantSortablePacketEvent acknowledgeImportantSortablePacketEvent)
+		{
+			Debug.Log(
+				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeImportantSortablePacketEvent.packetType} WITH ID {acknowledgeImportantSortablePacketEvent.packetID}");
+
+			NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
+				acknowledgeImportantSortablePacketEvent.packetType, acknowledgeImportantSortablePacketEvent.packetID,
+				acknowledgeImportantSortablePacketEvent.clientId);
+
+			SendToClient(netPacket, _clients[acknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
+		}
+
+
+		private void AcknowledgeImportantPacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
+		{
+			NetworkPacket netPacket = PacketFactory.BuildImportantAcknowledge(
+				acknowledgeImportantPacketEvent.packetType, acknowledgeImportantPacketEvent.packetID,
+				acknowledgeImportantPacketEvent.clientId);
+
+			SendToClient(netPacket, _clients[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
+
+			Debug.Log("ACKNOWLEDGE PACKET");
+		}
+
+		private void ExecutePacket(in ExecuteSimplePacketEvent packetEvent)
+		{
+			IMessage message =
+				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+			message.LogData();
+
+			_messageHandlers[packetEvent.netPacket.packetType]
+				.Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+
+			Debug.Log("EXECUTED PACKET");
+		}
+
+		private void ExecutePacket(in ExecuteSortablePacketEvent packetEvent)
+		{
+			IMessage message =
+				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+			message.LogData();
+
+			_messageHandlers[packetEvent.netPacket.packetType]
+				.Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+
+			Debug.Log("EXECUTED PACKET");
+		}
+
+		private void ExecutePacket(in ExecuteImportantPacketEvent packetEvent)
+		{
+			IMessage message =
+				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+			message.LogData();
+
+			_messageHandlers[packetEvent.netPacket.packetType]
+				.Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+
+			Debug.Log("EXECUTED PACKET");
+		}
+
+		private void ExecutePacket(in ExecuteImportantSortablePacketEvent packetEvent)
+		{
+			Debug.Log(
+				$"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
+
+			IMessage message =
+				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+			message.LogData();
+
+			_messageHandlers[packetEvent.netPacket.packetType]
+				.Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+		}
+
+		private void ExecuteFirstPacket(in ExecuteFirstCriticalPacketEvent packetEvent)
+		{
+			IMessage message =
+				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+			message.LogData();
+
+			_messageHandlers[packetEvent.netPacket.packetType].Handle(message, packetEvent.IPEndPoint);
+
+			Debug.Log("EXECUTED PACKET");
+		}
+
+		private void ExecutePacket(in ExecuteCriticalPacketEvent packetEvent)
+		{
+			Debug.Log(
+				$"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
+
+			IMessage message =
+				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+			message.LogData();
+
+			_messageHandlers[packetEvent.netPacket.packetType]
+				.Handle(message, _clients[packetEvent.netPacket.clientId].ipEndPoint);
+
+			Debug.Log("EXECUTED PACKET");
+		}
+		
+		public void SendToClient(NetworkPacket packet, IPEndPoint ip)
+		{
+			_connection.Send(packet.SerializePacket(), ip);
+		}
+		
+		public void Broadcast(NetworkPacket packet)
+		{
+			using (var iterator = _clients.GetEnumerator())
+			{
+				while (iterator.MoveNext())
+				{
+					SendToClient(packet, iterator.Current.Value.ipEndPoint);
+				}
+			}
 		}
 	}
 }
