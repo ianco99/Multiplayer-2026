@@ -1,6 +1,9 @@
+using ianco99.ToolBox.Pool;
+using MathNet.Numerics.Random;
 using System;
 using System.Collections.Generic;
-using ianco99.ToolBox.Pool;
+using System.IO;
+using System.Security.Cryptography;
 
 namespace Network.Packets
 {
@@ -16,7 +19,7 @@ namespace Network.Packets
         DisconnectNotify = 101,
         DisconnectTimeout = 102,
     }
-    
+
     [Flags]
     public enum PacketMetadata
     {
@@ -44,19 +47,17 @@ namespace Network.Packets
     public struct NetworkPacket : IResettable
     {
         public const int CHECKSUM_SIZE = 8;
-        
+
         public bool isPacketEncrypted; //LO ASIGNO YO
         public PacketType packetType; //LO ASIGNO YO
         public PacketMetadata packetMetadata;
         public uint packetId; //
         public int clientId; //LO ASIGNO YO
-        //public float timeStamp; //
         public byte[] payload; //LO ASIGNO YO
         public int checksum1; //
         public int checksum2; //
 
         public NetworkPacket(bool isPacketEncrypted, PacketType packetType, PacketMetadata packetMetadata, uint packetId, int clientId,
-            //float timeStamp,
             byte[] payload, int checksum1, int checksum2)
         {
             this.isPacketEncrypted = isPacketEncrypted;
@@ -64,7 +65,6 @@ namespace Network.Packets
             this.packetMetadata = packetMetadata;
             this.packetId = packetId;
             this.clientId = clientId;
-            //this.timeStamp = timeStamp;
             this.payload = payload;
             this.checksum1 = checksum1;
             this.checksum2 = checksum2;
@@ -92,8 +92,8 @@ namespace Network.Packets
             outData.AddRange(BitConverter.GetBytes(checksum2));
             return outData.ToArray();
         }
-        
-        public byte[] SerializePacket(byte[] payload)
+
+        public byte[] SerializePacket(byte[] payload, int secretSeed, int randomSeed)
         {
             List<byte> outData = new List<byte>();
 
@@ -103,9 +103,11 @@ namespace Network.Packets
             outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
             outData.AddRange(BitConverter.GetBytes(packetId));
             outData.AddRange(BitConverter.GetBytes(clientId));
-            //outData.AddRange(BitConverter.GetBytes(timeStamp));
 
-            outData.AddRange(payload);
+            if (isPacketEncrypted)
+                outData.AddRange(EncryptPayload(payload, secretSeed, randomSeed));
+            else
+                outData.AddRange(payload);
 
             checksum1 = ProcessChecksum(outData.ToArray());
 
@@ -134,7 +136,7 @@ namespace Network.Packets
                 uint packetId = BitConverter.ToUInt32(packet, index); //Packet ID
                 index += sizeof(uint);
                 int clientId = BitConverter.ToInt32(packet, index); //Client ID
-                    index += sizeof(int);
+                index += sizeof(int);
                 //float timeStamp = BitConverter.ToSingle(packet, index); //Time Stamp
                 //index += sizeof(float);
 
@@ -164,6 +166,97 @@ namespace Network.Packets
             }
         }
 
+        private static byte[] EncryptPayload(byte[] payload, int secretSeed, int randomSeed)
+        {
+            Aes.Create();
+
+            byte[] parsedKey = BitConverter.GetBytes(secretSeed);
+            byte[] parsedIV = BitConverter.GetBytes(randomSeed);
+
+            return EncryptBytes(payload, parsedKey, parsedIV);
+        }
+
+        private static byte[] EncryptBytes(byte[] payload, byte[] Key, byte[] IV)
+        {
+            // Check arguments.
+            if (payload == null || payload.Length <= 0)
+                throw new ArgumentNullException("plainText");
+            if (Key == null || Key.Length <= 0)
+                throw new ArgumentNullException("Key");
+            if (IV == null || IV.Length <= 0)
+                throw new ArgumentNullException("IV");
+            byte[] encrypted;
+
+            // Create an Aes object
+            // with the specified key and IV.
+            using (Aes aesAlg = Aes.Create())
+            {
+                aesAlg.Key = Key;
+                aesAlg.IV = IV;
+
+                // Create an encryptor to perform the stream transform.
+                ICryptoTransform encryptor = aesAlg.CreateEncryptor(aesAlg.Key, aesAlg.IV);
+
+                // Create the streams used for encryption.
+                using (MemoryStream msEncrypt = new MemoryStream())
+                {
+                    using (CryptoStream csEncrypt = new CryptoStream(msEncrypt, encryptor, CryptoStreamMode.Write))
+                    {
+                        using (StreamWriter swEncrypt = new StreamWriter(csEncrypt))
+                        {
+                            //Write all data to the stream.
+                            swEncrypt.Write(payload);
+                        }
+                        encrypted = msEncrypt.ToArray();
+                    }
+                }
+            }
+
+            // Return the encrypted bytes from the memory stream.
+            return encrypted;
+        }
+
+        // 1. Changed the return type from 'string' to 'byte[]'
+        public static byte[] DecryptBytes(byte[] encryptedPayload, byte[] Key, byte[] IV)
+        {
+            // Check arguments.
+            if (encryptedPayload == null || encryptedPayload.Length <= 0)
+                throw new ArgumentNullException(nameof(encryptedPayload));
+            if (Key == null || Key.Length <= 0)
+                throw new ArgumentNullException(nameof(Key));
+            if (IV == null || IV.Length <= 0)
+                throw new ArgumentNullException(nameof(IV));
+
+            // Create an Aes object with the specified key and IV.
+            using (Aes aesAlg = Aes.Create())
+            {
+                aesAlg.Key = Key;
+                aesAlg.IV = IV;
+
+                // Create a decryptor to perform the stream transform.
+                ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
+
+                // msDecrypt acts as the INPUT stream, holding the encrypted bytes
+                using (MemoryStream msDecrypt = new(encryptedPayload))
+                {
+                    using (CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read))
+                    {
+                        // 2. REMOVED StreamReader. 
+                        // 3. ADDED a new MemoryStream to act as the OUTPUT stream.
+                        using (MemoryStream msPlain = new MemoryStream())
+                        {
+                            // Pull the bytes through the decryptor and into the plain memory stream
+                            csDecrypt.CopyTo(msPlain);
+
+                            // 4. Return the raw bytes directly
+                            return msPlain.ToArray();
+                        }
+                    }
+                }
+            }
+        }
+
+
         public static int ProcessChecksum(byte[] data)
         {
             int checksum = 0;
@@ -190,9 +283,9 @@ namespace Network.Packets
                 checksumBytes[index] <<= data[i];
                 checksumBytes[index] <<= data[i];
                 checksumBytes[index] <<= data[i];
-                
+
                 checksumBytes[index] ^= data[i];
-                
+
                 //TODO: Find a work-around for index++
                 //Because it calls for arithmetic module
                 index++;

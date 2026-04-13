@@ -1,17 +1,25 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Net;
-using ianco99.ToolBox.Events;
+﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.Events;
 using Network.Messages;
 using Network.Packets;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Security.Cryptography;
 
 namespace Network
 {
 	public static class PacketHandler
 	{
 		private static EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
+		private static Aes encryptAES;
+		private static Aes decryptAES;
+
+		private static int randomSeed;
+		private static int seed;
 
 
 		private static readonly Dictionary<PacketType, Func<IMessage>> _handlers = new()
@@ -28,7 +36,7 @@ namespace Network
 		{
 			if (netPacket.isPacketEncrypted)
 			{
-				//Do something
+				netPacket.payload = DecryptPayload(netPacket.payload);
 			}
 
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
@@ -86,14 +94,13 @@ namespace Network
 		}
 
 
-		//TODO: Implementation
-		private static byte[] DecryptPayload(byte[] package)
+		private static byte[] DecryptPayload(byte[] payload)
 		{
-			return package;
+			return PacketHandler.DecryptPayload(payload);
 		}
 
-
-		public static IMessage GetMessage(PacketType packetType, byte[] payload)
+		
+        public static IMessage GetMessage(PacketType packetType, byte[] payload)
 		{
 			IMessage message = _handlers[packetType].Invoke();
 
