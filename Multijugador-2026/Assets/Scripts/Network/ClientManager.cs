@@ -75,7 +75,6 @@ namespace Network
 				PacketMetadata data;
 				if (Input.GetKeyDown(KeyCode.Alpha1))
 				{
-					Debug.Log("te creo");
 					data = PacketMetadata.Critical;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 0,
 						MyID,
