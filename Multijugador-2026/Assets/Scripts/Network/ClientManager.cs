@@ -37,7 +37,7 @@ namespace Network
 		private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers =
 			new Dictionary<PacketMetadata, IMetadataHandler>();
 
-		private int MyID = -1;
+		public int MyID = -1;
 		private string MyName = null;
 		public IPAddress IPAddress { get; private set; }
 		public DateTime lastPong;
@@ -104,9 +104,9 @@ namespace Network
 
 		public void SendFirstToServer(string clientName)
 		{
-			NetworkPacket packet = PacketFactory.BuildHandshakeClient(MyID, clientName);
+			//NetworkPacket packet = PacketFactory.BuildHandshakeClient(MyID, clientName);
 
-			_connection.Send(packet.SerializePacket());
+			//_connection.Send(packet.SerializePacket());
 		}
 
 		void Update()
@@ -123,7 +123,7 @@ namespace Network
 					data = PacketMetadata.Critical;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 0,
 						MyID,
-						new byte[0], 0, 0);
+						new byte[0]);
 
 					SendToServer(packet);
 				}
@@ -132,7 +132,7 @@ namespace Network
 				{
 					data = PacketMetadata.Critical;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 1, MyID,
-						new byte[0], 0, 0);
+						new byte[0]);
 
 					SendToServer(packet);
 				}
@@ -141,7 +141,7 @@ namespace Network
 				{
 					data = PacketMetadata.Critical;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 2, MyID,
-						new byte[0], 0, 0);
+						new byte[0]);
 					SendToServer(packet);
 				}
 
@@ -150,9 +150,8 @@ namespace Network
 					data = PacketMetadata.ImportantSortable;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(isPacketEncrypted: false, PacketType.Ping,
 						data,
-						packetId: 3, MyID, new byte[0], 0, 0);
-
-
+						packetId: 3, MyID, new byte[0]);
+					
 					SendToServer(packet);
 				}
 
@@ -160,7 +159,7 @@ namespace Network
 				{
 					data = PacketMetadata.Sortable;
 					NetworkPacket packet =
-						PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 10, MyID, new byte[0], 0, 0);
+						PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 10, MyID, new byte[0]);
 					SendToServer(packet);
 				}
 
@@ -195,18 +194,11 @@ namespace Network
 		{
 			if (_connection != null)
 			{
-				SendDisconnectNotify();
 				_connection?.Close();
 			}
 		}
 		
-		private void SendDisconnectNotify()
-		{
-			NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.DisconnectNotify, PacketMetadata.Critical, 0,
-				MyID, Array.Empty<byte>(), 0, 0);
-
-			_connection.Send(packet.SerializePacket());
-		}
+		
 
 	}
 }

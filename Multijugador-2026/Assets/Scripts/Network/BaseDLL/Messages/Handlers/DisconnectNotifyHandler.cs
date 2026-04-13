@@ -1,14 +1,15 @@
 ﻿using System.Net;
 using ianco99.ToolBox.Services;
+using Network.BaseDLL;
 
 namespace Network.Messages.Handlers
 {
     public class DisconnectNotifyHandler : IMessageHandler
     {
-        ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>(); 
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>(); 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            ServerManager.RemoveClient(ip, true);
+            NetworkService.RemoveClient(ip, true);
         }
     }
 }

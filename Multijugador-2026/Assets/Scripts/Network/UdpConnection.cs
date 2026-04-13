@@ -6,84 +6,86 @@ using System.Net.Sockets;
 
 public class UdpConnection
 {
-    private struct DataReceived
-    {
-        public byte[] data;
-        public IPEndPoint ipEndPoint;
-    }
+	private struct DataReceived
+	{
+		public byte[] data;
+		public IPEndPoint ipEndPoint;
+	}
 
-    private readonly UdpClient connection;
-    private IReceiveData receiver = null;
-    private ConcurrentQueue<DataReceived> dataReceivedQueue = new ConcurrentQueue<DataReceived>();
+	private readonly UdpClient connection;
+	private IReceiveData receiver = null;
+	private ConcurrentQueue<DataReceived> dataReceivedQueue = new ConcurrentQueue<DataReceived>();
 
-    object handler = new object();
-    
-    public UdpConnection(int port, IReceiveData receiver = null)
-    {
-        connection = new UdpClient(port);
+	object handler = new object();
 
-        this.receiver = receiver;
+	public UdpConnection(int port, IReceiveData receiver = null)
+	{
+		connection = new UdpClient(port);
 
-        connection.BeginReceive(OnReceive, null);
-    }
+		this.receiver = receiver;
 
-    public UdpConnection(IPAddress ip, int port, IReceiveData receiver = null)
-    {
-        connection = new UdpClient();
-        connection.Connect(ip, port);
+		connection.BeginReceive(OnReceive, null);
+	}
 
-        this.receiver = receiver;
+	public UdpConnection(IPAddress ip, int port, IReceiveData receiver = null)
+	{
+		connection = new UdpClient();
+		connection.Connect(ip, port);
 
-        connection.BeginReceive(OnReceive, null);
-    }
+		this.receiver = receiver;
 
-    public void Close()
-    {
-        connection.Close();
-    }
+		connection.BeginReceive(OnReceive, null);
+	}
 
-    public void FlushReceiveData()
-    {
-        lock (handler)
-        {
-            while (dataReceivedQueue.Count > 0)
-            {
-                dataReceivedQueue.TryDequeue(out DataReceived dataReceived);
-                
-                if (receiver != null)
-                    receiver.OnReceiveData(dataReceived.data, dataReceived.ipEndPoint);
-            }
-        }
-    }
+	public void Close()
+	{
+		connection.Close();
+	}
 
-    void OnReceive(IAsyncResult ar)
-    {
-        try
-        {
-            DataReceived dataReceived = new DataReceived();
-            dataReceived.data = connection.EndReceive(ar, ref dataReceived.ipEndPoint);
+	public void FlushReceiveData()
+	{
+		lock (handler)
+		{
+			while (dataReceivedQueue.Count > 0)
+			{
+				dataReceivedQueue.TryDequeue(out DataReceived dataReceived);
 
-            lock (handler)
-            {
-                dataReceivedQueue.Enqueue(dataReceived);
-            }
-        }
-        catch(SocketException e)
-        {
-            // This happens when a client disconnects, as we fail to send to that port.
-            UnityEngine.Debug.LogError("[UdpConnection] " + e.Message);
-        }
+				if (receiver != null)
+				{
+					receiver.OnReceiveData(dataReceived.data, dataReceived.ipEndPoint);
+				}
+			}
+		}
+	}
 
-        connection.BeginReceive(OnReceive, null);
-    }
+	void OnReceive(IAsyncResult ar)
+	{
+		try
+		{
+			DataReceived dataReceived = new DataReceived();
+			dataReceived.data = connection.EndReceive(ar, ref dataReceived.ipEndPoint);
 
-    public void Send(byte[] data)
-    {
-        connection.Send(data, data.Length);
-    }
+			lock (handler)
+			{
+				dataReceivedQueue.Enqueue(dataReceived);
+			}
+		}
+		catch (SocketException e)
+		{
+			// This happens when a client disconnects, as we fail to send to that port.
+			UnityEngine.Debug.LogError("[UdpConnection] " + e.Message);
+		}
 
-    public void Send(byte[] data, IPEndPoint ipEndpoint)
-    {
-        connection.Send(data, data.Length, ipEndpoint);
-    }
+		connection.BeginReceive(OnReceive, null);
+	}
+
+	public void Send(byte[] data)
+	{
+		connection.Send(data, data.Length);
+	}
+
+	public void Send(byte[] data, IPEndPoint ipEndpoint)
+	{
+		connection.Send(data, data.Length, ipEndpoint);
+	}
 }

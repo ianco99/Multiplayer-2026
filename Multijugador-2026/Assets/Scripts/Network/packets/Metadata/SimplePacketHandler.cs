@@ -18,7 +18,7 @@ namespace Network.Packets
 
         private void Handle(in ReceivedSimplePacketEvent callback)
         {
-            EventBus.Raise<ExecuteSimplePacketEvent>(callback);
+            EventBus.Raise<ExecuteSimplePacketEvent>(callback.netPacket);
         }
     }
 }

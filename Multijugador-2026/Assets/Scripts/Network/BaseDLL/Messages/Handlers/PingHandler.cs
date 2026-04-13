@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Net;
 using ianco99.ToolBox.Services;
+using Network.BaseDLL;
 using UnityEngine;
 
 namespace Network.Messages.Handlers
@@ -9,20 +10,16 @@ namespace Network.Messages.Handlers
     {
         private Action<long, IPEndPoint> _pongCallback;
 
-        ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>(); 
-        public PingHandler()
-        {
-            
-        }
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>(); 
         
         public void Handle(IMessage message, IPEndPoint ip)
         {
             try
             {
-                var diff = DateTime.UtcNow - ServerManager.lastPing;
-                int id = ServerManager._ipToId[ip];
-                ServerManager._clients[id].UpdatePing(DateTime.UtcNow);
-                ServerManager._clients[id].UpdatePingElapsed(0);
+                var diff = DateTime.UtcNow - NetworkService.lastPing;
+                int id = NetworkService._ipToId[ip];
+                NetworkService._connections[id].UpdatePing(DateTime.UtcNow);
+                NetworkService._connections[id].UpdatePingElapsed(0);
                 Debug.Log("MS: " + diff.Milliseconds);
             }
             catch (Exception e)

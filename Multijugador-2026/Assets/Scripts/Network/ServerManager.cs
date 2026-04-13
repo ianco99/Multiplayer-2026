@@ -34,63 +34,13 @@ internal class ServerManager : IService, IReceiveData
 
 	private UdpConnection _connection;
 
-	public Dictionary<int, Client> _clients = new Dictionary<int, Client>();
-	public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
-	private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
 
-	private int _clientId = 0; // This id should be generated during first handshake
 
-	public void AddClient(string clientName, IPEndPoint ip)
-	{
-		if (!_ipToId.ContainsKey(ip))
-		{
-			Debug.Log("Adding client: " + clientName);
 
-			int id = _clientId;
-			_ipToId[ip] = _clientId;
+	
 
-			_clients.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
-
-			_clientId++;
-
-			//AcknowledgeHandshake(ip, id);
-
-			//GameObject go = Instantiate(playerObject, null);
-			//go.transform.position = Vector3.zero;
-			//_idToObj.Add(id, go);
-
-			Debug.Log($"CLIENT LIST:");
-
-			foreach (Client client in _clients.Values)
-			{
-				Debug.Log($"{client.id} , {client.name}");
-			}
-		}
-	}
-
-	public void RemoveClient(IPEndPoint ip, bool voluntarily = true)
-	{
-		if (_ipToId.ContainsKey(ip))
-		{
-			int id = _ipToId[ip];
-			_ipToId.Remove(ip);
-			_clients.Remove(id);
-
-			//var gameObject = _idToObj[id];
-
-			//Destroy(gameObject);
-
-			_idToObj.Remove(id);
-
-			Debug.LogWarning($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
-		}
-	}
-
-	private void AcknowledgeHandshake(IPEndPoint ip, int id)
-	{
-		NetworkPacket packet = PacketFactory.BuildHandshakeServer(_clients, id);
-	}
+	
 
 	private void NotifyClients(int id, string clientName)
 	{
@@ -110,23 +60,19 @@ internal class ServerManager : IService, IReceiveData
 	private void HandleReceivedData(byte[] data, IPEndPoint ip)
 	{
 		NetworkPacket netPacket = NetworkPacket.DeserializePacket(data);
-		if (_ipToId.ContainsKey(ip))
-		{
-			PacketHandler.HandlePacket(netPacket);
-		}
-		else
-		{
-			PacketHandler.HandleFirstPacket(netPacket, ip);
-		}
+		// if (_ipToId.ContainsKey(ip))
+		// {
+		// 	PacketHandler.HandlePacket(netPacket);
+		// }
+		// else
+		// {
+		// 	PacketHandler.HandleFirstPacket(netPacket, ip);
+		// }
 	}
 
 
 	private void OnDestroy()
 	{
-		_clients.Clear();
-
-		_connection?.Close();
-
-		initialized = false;
+		
 	}
 }

@@ -1,12 +1,13 @@
 ﻿using System;
 using System.Net;
 using ianco99.ToolBox.Services;
+using Network.BaseDLL;
 
 namespace Network.Messages.Handlers
 {
     public class HandShakeHandler : IMessageHandler
     {
-        ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private Action<string, IPEndPoint> _addClientCallback;
 
         public void Handle(IMessage message, IPEndPoint ip)
@@ -15,7 +16,7 @@ namespace Network.Messages.Handlers
             {
                 if (message is NetHandShake handShake)
                 {
-                    ServerManager.AddClient(handShake.clientName, ip);
+                    NetworkService.AddClient(handShake.clientName, ip);
                 }
             }
             catch (Exception e)

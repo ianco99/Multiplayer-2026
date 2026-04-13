@@ -22,23 +22,23 @@ namespace Network.Packets
         public NetworkPacket GetCustomPacket(bool isPacketEncrypted, PacketType packetType,
             PacketMetadata packetMetadata, uint packetId, int clientId,
             /*float timeStamp,*/
-            byte[] payload, int checksum1, int checksum2)
+            byte[] payload)
         {
             return _packetPool.Get<NetworkPacket>(isPacketEncrypted, packetType, packetMetadata, packetId, clientId, /*timeStamp,*/
                 payload);
         }
 
-        public NetworkPacket BuildHandshakeClient(int clientId, string clientName)
+        public NetworkPacket BuildHandshakeClient(string clientName)
         {
             byte[] nameData = Encoding.UTF8.GetBytes(clientName);
 
             return _packetPool.Get<NetworkPacket>(true, PacketType.HandshakeClient, PacketMetadata.Critical, default(uint),
-                clientId, nameData);
+                0, nameData);
         }
 
         public NetworkPacket BuildHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId)
         {
-            byte[] payload = NetHandshakeServer.Serialize(clients, acknowledgeId);
+            byte[] payload = NetHandshakeAcknowledge.Serialize(clients, acknowledgeId);
             return _packetPool.Get<NetworkPacket>(true, PacketType.HandshakeServer, PacketMetadata.Critical, default(uint), 0,
                 payload);
         }

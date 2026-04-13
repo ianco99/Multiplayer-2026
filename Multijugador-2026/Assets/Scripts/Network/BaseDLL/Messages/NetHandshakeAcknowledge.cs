@@ -6,13 +6,13 @@ using UnityEngine;
 
 namespace Network.Messages
 {
-	public class NetHandshakeServer : IMessage
+	public class NetHandshakeAcknowledge : IMessage
 	{
 		public Dictionary<int, Client> clients;
 		public int acknowledgeId;
 		public Client acknowledgeClient;
 
-		public NetHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId)
+		public NetHandshakeAcknowledge(Dictionary<int, Client> clients, int acknowledgeId)
 		{
 			this.clients = new Dictionary<int, Client>(clients);
 
@@ -22,7 +22,7 @@ namespace Network.Messages
 			this.clients.Remove(acknowledgeId);
 		}
 
-		public NetHandshakeServer()
+		public NetHandshakeAcknowledge()
 		{
 			clients = null;
 		}

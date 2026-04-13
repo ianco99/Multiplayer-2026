@@ -11,11 +11,20 @@ namespace Gameplay
 		private void Start()
 		{
 			ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
+			
+			NetworkService.Init();
+			
+			NetworkService.LateInit();
 		}
 
 		private void Update()
 		{
 			NetworkService.Tick(Time.deltaTime);
+		}
+
+		private void OnDestroy()
+		{
+			NetworkService.Dispose();
 		}
 	}
 }
