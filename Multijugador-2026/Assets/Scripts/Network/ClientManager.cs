@@ -14,8 +14,10 @@ using UnityEngine;
 
 namespace Network
 {
-	internal sealed class ClientManager : MonoBehaviourSingleton<ClientManager>, IReceiveData
+	internal sealed class ClientManager : IService, IReceiveData
 	{
+		public bool IsPersistance => true;
+
 		[SerializeField] private GameObject playerObject;
 		public bool initialized = false;
 		public Action<byte[], IPEndPoint> OnReceiveEvent;
@@ -178,7 +180,7 @@ namespace Network
 		{
 			packetToRead = NetworkPacket.DeserializePacket(data);
 
-			PacketHandler.HandlePacket(data);
+			//PacketHandler.HandlePacket(data);
 		}
 
 		private void PingCallback()
@@ -205,5 +207,6 @@ namespace Network
 
 			_connection.Send(packet.SerializePacket());
 		}
+
 	}
 }

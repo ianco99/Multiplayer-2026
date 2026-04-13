@@ -1,21 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
-using System.Text;
 using ianco99.ToolBox.Events;
-using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network;
 using Network.BaseDLL;
-using Network.Events;
-using Network.interfaces;
 using Network.Messages;
-using Network.Messages.Handlers;
 using Network.Packets;
 using UnityEngine;
 
-internal class ServerManager : NetworkService, IReceiveData
+internal class ServerManager : IService, IReceiveData
 {
+	public bool IsPersistance => true;
 	EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 	PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -44,11 +40,6 @@ internal class ServerManager : NetworkService, IReceiveData
 
 
 	private int _clientId = 0; // This id should be generated during first handshake
-
-	public void StartServer(int port)
-	{
-		this.Port = port;
-	}
 
 	public void AddClient(string clientName, IPEndPoint ip)
 	{
@@ -118,13 +109,14 @@ internal class ServerManager : NetworkService, IReceiveData
 
 	private void HandleReceivedData(byte[] data, IPEndPoint ip)
 	{
+		NetworkPacket netPacket = NetworkPacket.DeserializePacket(data);
 		if (_ipToId.ContainsKey(ip))
 		{
-			PacketHandler.HandlePacket(data);
+			PacketHandler.HandlePacket(netPacket);
 		}
 		else
 		{
-			PacketHandler.HandleFirstPacket(data, ip);
+			PacketHandler.HandleFirstPacket(netPacket, ip);
 		}
 	}
 

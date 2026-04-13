@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
+using ianco99.ToolBox.Services;
 
 namespace Network.Messages.Handlers
 {
@@ -9,6 +10,8 @@ namespace Network.Messages.Handlers
         private Dictionary<int, Client> _clients;
         private Action<int, string> setClientDataMethod;
         private Action<string> setNameMethod;
+        
+        ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
         
         public HandShakeAcknowledgeHandler(ref Dictionary<int, Client> clients)
         {
@@ -26,7 +29,7 @@ namespace Network.Messages.Handlers
             }
 
             //TODO: Change to eventbus
-            ClientManager.Instance.SetClientData(server.acknowledgeId, server.acknowledgeClient.name);
+            ClientManager.SetClientData(server.acknowledgeId, server.acknowledgeClient.name);
             setClientDataMethod.Invoke(server.acknowledgeId, server.acknowledgeClient.name);
         }
     }

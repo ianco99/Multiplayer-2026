@@ -14,8 +14,8 @@ using UnityEngine;
 namespace Network.BaseDLL
 {
 	//Handles UDP Connection and multiplayer base infrastructure
-	//Server authortitative paradigm
-	public abstract class NetworkService : IService, ITickable
+	//Server authoritative paradigm
+	public sealed class NetworkService : IService, ITickable, IReceiveData
 	{
 		public bool IsPersistance => true;
 
@@ -38,22 +38,28 @@ namespace Network.BaseDLL
 
 		private List<Client> _clientsToRemove = new List<Client>();
 		
+		private NetworkPacket packetToRead;
+		
 		//TODO: Last ping for each client
 		public DateTime lastPing;
 
 		public void StartClient(IPAddress ip, int port)
 		{
 			isServer = false;
-			_connection = new UdpConnection(ip, port);
+			_connection = new UdpConnection(ip, port, this);
 
+			ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
+			
 			InitializeConnection();
 		}
 
 		public void StartServer(int port)
 		{
 			isServer = true;
-			_connection = new UdpConnection(port);
+			_connection = new UdpConnection(port, this);
 
+			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
+			
 			InitializeConnection();
 
 			lastPing = DateTime.UtcNow;
@@ -279,6 +285,20 @@ namespace Network.BaseDLL
 				{
 					SendToClient(packet, iterator.Current.Value.ipEndPoint);
 				}
+			}
+		}
+
+		public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
+		{
+			packetToRead = NetworkPacket.DeserializePacket(data);
+
+			if (!_clients.ContainsKey(packetToRead.clientId))
+			{
+				PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);	
+			}
+			else
+			{
+				PacketHandler.HandlePacket(packetToRead);
 			}
 		}
 	}

@@ -4,6 +4,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network;
+using Network.BaseDLL;
 using Network.Packets;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,11 +17,10 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
     public InputField portInputField;
     public InputField addressInputField;
 
+    NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
     protected override void Initialize()
     {
-        ServiceProvider.Instance.AddService<EventBus>(new EventBus());
-        ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
-        ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
+        ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
 
         //Random rand = new Random();
         //for (int i = 0; i < 1024; i++)
@@ -45,8 +45,8 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
         IPAddress ipAddress = IPAddress.Parse("127.0.0.1");
         int port = 5005;
 
-        ClientManager.Instance.StartClient(ipAddress, port);
-        ClientManager.Instance.SendFirstToServer(name);
+        NetworkService.StartClient(ipAddress, port);
+        //NetworkService.SendFirstToServer(name);
 
         SwitchToChatScreen();
     }
@@ -57,7 +57,7 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
         int port = 5005;
 
-        ServerManager.Instance.StartServer(port);
+        NetworkService.StartServer(port);
         SwitchToChatScreen();
     }
 

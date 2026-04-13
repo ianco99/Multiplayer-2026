@@ -9,118 +9,113 @@ using Network.Packets;
 
 namespace Network
 {
-    public static class PacketHandler
-    {
-        private static EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+	public static class PacketHandler
+	{
+		private static EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
 
-        private static readonly Dictionary<PacketType, Func<IMessage>> _handlers = new()
-        {
-            { PacketType.HandshakeClient, () => new NetHandShake() },
-            { PacketType.HandshakeServer, () => new NetHandshakeServer() },
-            { PacketType.AddClient, () => new NetAddClient() },
-            { PacketType.Ping, () => new NetPing() },
-            { PacketType.Pong, () => new NetPong() },
-            { PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
-        };
+		private static readonly Dictionary<PacketType, Func<IMessage>> _handlers = new()
+		{
+			{ PacketType.HandshakeClient, () => new NetHandShake() },
+			{ PacketType.HandshakeServer, () => new NetHandshakeServer() },
+			{ PacketType.AddClient, () => new NetAddClient() },
+			{ PacketType.Ping, () => new NetPing() },
+			{ PacketType.Pong, () => new NetPong() },
+			{ PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
+		};
 
-        public static void HandlePacket(byte[] packet)
-        {
-            bool isPacketEncrypted = BitConverter.ToBoolean(packet, 0);
+		public static void HandlePacket(NetworkPacket netPacket)
+		{
+			if (netPacket.isPacketEncrypted)
+			{
+				//Do something
+			}
 
-            if (isPacketEncrypted)
-                packet = DecryptPacket(packet);
+			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
+			{
+				EventBus.Raise<ReceivedSimplePacketEvent>(netPacket);
+			}
+			else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
+			{
+				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important)
+				    && netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
+				{
+					EventBus.Raise<ReceivedImportantSortableAcknowledgePacketEvent>(netPacket);
+				}
+				else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
+				{
+					EventBus.Raise<ReceivedImportantAcknowledgePacketEvent>(netPacket);
+				}
+			}
+			else
+			{
+				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
+				{
+					EventBus.Raise<ReceivedCriticalPacketEvent>(netPacket);
+				}
+				else
+				{
+					if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable) &&
+					    netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
+					{
+						EventBus.Raise<ReceivedImportantSortablePacketEvent>(netPacket);
+					}
+					else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
+					{
+						EventBus.Raise<ReceivedImportantPacketEvent>(netPacket);
+					}
+					else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
+					{
+						EventBus.Raise<ReceivedSortablePacketEvent>(netPacket);
+					}
+				}
+			}
+		}
 
-            NetworkPacket netPacket = NetworkPacket.DeserializePacket(packet);
+		public static void HandleFirstPacket(NetworkPacket netPacket, IPEndPoint ipEndPoint)
+		{
+			if (netPacket.isPacketEncrypted)
+			{
+				netPacket.payload = DecryptPayload(netPacket.payload);
 
-            if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
-            {
-                EventBus.Raise<ReceivedSimplePacketEvent>(netPacket);
-            }
-            else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
-            {
-                if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important)
-                 && netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
-                {
-                    EventBus.Raise<ReceivedImportantSortableAcknowledgePacketEvent>(netPacket);
-                }
-                else if(netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
-                {
-                    EventBus.Raise<ReceivedImportantAcknowledgePacketEvent>(netPacket);
-                }
-            }
-            else
-            {
-                if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
-                {
-                    EventBus.Raise<ReceivedCriticalPacketEvent>(netPacket);
-                }
-                else
-                {
-                    if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable) &&
-                        netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
-                    {
-                        EventBus.Raise<ReceivedImportantSortablePacketEvent>(netPacket);
-                    }
-                    else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
-                    {
-                        EventBus.Raise<ReceivedImportantPacketEvent>(netPacket);
-                    }
-                    else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
-                    {
-                        EventBus.Raise<ReceivedSortablePacketEvent>(netPacket);
-                    }
-                }
-            }
-        }
-
-        public static void HandleFirstPacket(byte[] packet, IPEndPoint ipEndPoint)
-        {
-            bool isPacketEncrypted = BitConverter.ToBoolean(packet, 0);
-
-            if (isPacketEncrypted)
-            {
-                packet = DecryptPacket(packet);
-                NetworkPacket netPacket = NetworkPacket.DeserializePacket(packet);
-
-                if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
-                {
-                    EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint);
-                }
-            }
-        }
+				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
+				{
+					EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint);
+				}
+			}
+		}
 
 
-        //TODO: Implementation
-        private static byte[] DecryptPacket(byte[] package)
-        {
-            return package;
-        }
+		//TODO: Implementation
+		private static byte[] DecryptPayload(byte[] package)
+		{
+			return package;
+		}
 
 
-        public static IMessage GetMessage(PacketType packetType, byte[] payload)
-        {
-            IMessage message = _handlers[packetType].Invoke();
+		public static IMessage GetMessage(PacketType packetType, byte[] payload)
+		{
+			IMessage message = _handlers[packetType].Invoke();
 
-            message.LoadData(payload);
+			message.LoadData(payload);
 
-            return message;
-        }
+			return message;
+		}
 
-        public static void RegisterPacketToSend(NetworkPacket netPacket)
-        {
-            if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
-            {
-                EventBus.Raise<SentCriticalPacketEvent>(netPacket);
-            }
-            else if(netPacket.packetMetadata.HasFlag(PacketMetadata.ImportantSortable))
-            {
-                EventBus.Raise<SentImportantSortablePacketEvent>(netPacket);
-            }
-            else if(netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
-            {
-                EventBus.Raise<SentImportantPacketEvent>(netPacket);
-            }
-        }
-    }
+		public static void RegisterPacketToSend(NetworkPacket netPacket)
+		{
+			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
+			{
+				EventBus.Raise<SentCriticalPacketEvent>(netPacket);
+			}
+			else if (netPacket.packetMetadata.HasFlag(PacketMetadata.ImportantSortable))
+			{
+				EventBus.Raise<SentImportantSortablePacketEvent>(netPacket);
+			}
+			else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
+			{
+				EventBus.Raise<SentImportantPacketEvent>(netPacket);
+			}
+		}
+	}
 }
