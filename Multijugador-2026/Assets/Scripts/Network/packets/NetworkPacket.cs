@@ -80,7 +80,6 @@ namespace Network.Packets
             outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
             outData.AddRange(BitConverter.GetBytes(packetId));
             outData.AddRange(BitConverter.GetBytes(clientId));
-            //outData.AddRange(BitConverter.GetBytes(timeStamp));
 
             outData.AddRange(payload);
 
