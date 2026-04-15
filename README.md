@@ -8,6 +8,8 @@ TODO-List:
 * Modify whole codebase to enable tracking data of MULTIPLE clients. Framework assumes there is only client and server.
 * Create generic registry for packettype-uint-netpacket dictionaries
 * Important packets dont delete after time
+* Unify first and critical packets by always sending IPEndPOint. Be it server's or client's. If it's server's, the server replaces the client's ip when replicating packets to other clients.
+* Critical Packets NEVER delete. Right now they get deleted when acknowledged.
 
 Requirements:
 * Encryptation
