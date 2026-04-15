@@ -36,10 +36,7 @@ namespace Network.BaseDLL
 		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
 			new Dictionary<PacketType, IMessageHandler>();
 
-		private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers =
-			new Dictionary<PacketMetadata, IMetadataHandler>();
-
-		private List<Client> _clientsToRemove = new List<Client>();
+ 		private List<Client> _clientsToRemove = new List<Client>();
 
 		private NetworkPacket packetToRead;
 		private int _clientId = 0; // This id should be generated during first handshake
@@ -96,12 +93,6 @@ namespace Network.BaseDLL
 
 		private void InitializeMetadataHandlers()
 		{
-			_metadataHandlers.Add(PacketMetadata.Critical, new CriticalPacketHandler());
-			_metadataHandlers.Add(PacketMetadata.Important, new ImportantPacketHandler());
-			_metadataHandlers.Add(PacketMetadata.Sortable, new SortablePacketHandler(ref _connections));
-			_metadataHandlers.Add(PacketMetadata.Simple, new SimplePacketHandler());
-			_metadataHandlers.Add(PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler());
-
 			EventBus.Subscribe<ExecuteSimplePacketEvent>(ExecutePacket);
 			EventBus.Subscribe<ExecuteSortablePacketEvent>(ExecutePacket);
 

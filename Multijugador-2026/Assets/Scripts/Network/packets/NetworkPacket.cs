@@ -29,8 +29,8 @@ namespace Network.Packets
         Critical = 8,
         Acknowledge = 16,
         Encrypted = 32,
-
         CriticalEncrypted = 40,
+
         
         ImportantSortable = 6,
         AcknowledgeImportant = 20,

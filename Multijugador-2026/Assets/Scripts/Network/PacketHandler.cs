@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Security.Cryptography;
+using Network.interfaces;
 
 namespace Network
 {
@@ -32,11 +33,20 @@ namespace Network
 			{ PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
 		};
 
+		private static readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers = new()
+		{
+			{ PacketMetadata.Critical, new CriticalPacketHandler() },
+			{ PacketMetadata.Important, new ImportantPacketHandler() },
+			{ PacketMetadata.Sortable, new SortablePacketHandler() },
+			{ PacketMetadata.Simple, new SimplePacketHandler() },
+			{ PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler() },
+		};
+
 		public static void HandlePacket(NetworkPacket netPacket)
 		{
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Encrypted))
 			{
-				netPacket.payload = DecryptPayload(netPacket.payload);
+				netPacket.payload = DecryptPayload(netPacket.payload, netPacket.packetMetadata);
 			}
 
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
@@ -84,7 +94,7 @@ namespace Network
 		{
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Encrypted))
 			{
-				netPacket.payload = DecryptPayload(netPacket.payload);
+				netPacket.payload = DecryptPayload(netPacket.payload, netPacket.packetMetadata);
 
 				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
 				{
@@ -94,14 +104,35 @@ namespace Network
 		}
 
 
-		private static byte[] DecryptPayload(byte[] payload)
+		private static byte[] DecryptPayload(byte[] payload, PacketMetadata packetMetadata)
 		{
+			if (packetMetadata.HasFlag(PacketMetadata.Critical))
+			{
+			}
+			else if (packetMetadata.HasFlag(PacketMetadata.Important) &&
+			         packetMetadata.HasFlag(PacketMetadata.Sortable))
+			{
+			}
+			else if (packetMetadata.HasFlag(PacketMetadata.Important))
+			{
+			}
+			else if (packetMetadata.HasFlag(PacketMetadata.Sortable))
+			{
+			}
+			else if (packetMetadata.HasFlag(PacketMetadata.Simple))
+			{
+			}
+			else
+			{
+				throw new Exception($"Can't handle encryption for {packetMetadata} metadata");
+			}
+
 			//return NetworkPacket.DecryptBytes(payload);
 			return payload;
 		}
 
-		
-        public static IMessage GetMessage(PacketType packetType, byte[] payload)
+
+		public static IMessage GetMessage(PacketType packetType, byte[] payload)
 		{
 			IMessage message = _handlers[packetType].Invoke();
 

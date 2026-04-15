@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using Network.BaseDLL;
 using Network.Events;
 using Network.interfaces;
 using Network.Packets;
@@ -10,18 +11,16 @@ namespace Network.Packets
 {
     public class SortablePacketHandler : IMetadataHandler
     {
-        Dictionary<int, Client> _clients;
+        Dictionary<int, Client> _clients => ServiceProvider.Instance.GetService<NetworkService>()._connections;
 
         Dictionary<int, Dictionary<PacketType, uint>> _receivedTypesIds =
             new Dictionary<int, Dictionary<PacketType, uint>>();
 
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-        public SortablePacketHandler(ref Dictionary<int, Client> clients)
+        public SortablePacketHandler()
         {
             EventBus.Subscribe<ReceivedSortablePacketEvent>(Handle);
-
-            _clients = clients;
         }
 
         public void Handle(in ReceivedSortablePacketEvent receivePacketEvent)
