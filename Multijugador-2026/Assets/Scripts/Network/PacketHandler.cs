@@ -96,7 +96,8 @@ namespace Network
 
 		private static byte[] DecryptPayload(byte[] payload)
 		{
-			return PacketHandler.DecryptPayload(payload);
+			//return NetworkPacket.DecryptBytes(payload);
+			return payload;
 		}
 
 		

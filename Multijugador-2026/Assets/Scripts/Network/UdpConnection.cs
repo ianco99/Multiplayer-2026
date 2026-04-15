@@ -12,7 +12,7 @@ public class UdpConnection
 		public IPEndPoint ipEndPoint;
 	}
 
-	private readonly UdpClient connection;
+	internal readonly UdpClient connection;
 	private IReceiveData receiver = null;
 	private ConcurrentQueue<DataReceived> dataReceivedQueue = new ConcurrentQueue<DataReceived>();
 

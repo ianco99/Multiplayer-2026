@@ -354,19 +354,30 @@ namespace Network.BaseDLL
 
 		public void RemoveClient(IPEndPoint ip, bool voluntarily = true)
 		{
-			if (_ipToId.ContainsKey(ip))
+			if (isServer)
 			{
-				int id = _ipToId[ip];
-				_ipToId.Remove(ip);
-				_connections.Remove(id);
+				if (_ipToId.ContainsKey(ip))
+				{
+					int id = _ipToId[ip];
+					_ipToId.Remove(ip);
+					_connections.Remove(id);
 
-				//var gameObject = _idToObj[id];
+					//var gameObject = _idToObj[id];
 
-				//Destroy(gameObject);
+					//Destroy(gameObject);
 
-				_idToObj.Remove(id);
+					_idToObj.Remove(id);
 
-				Debug.LogWarning($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
+					Debug.LogWarning($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
+				}
+			}
+			else
+			{
+				_ipToId.Clear();
+				_idToObj.Clear();
+				_connections.Clear();
+				_connection?.Close();
+				_connection = null;
 			}
 		}
 
@@ -384,10 +395,12 @@ namespace Network.BaseDLL
 		public void Dispose()
 		{
 			SendDisconnectNotify();
-
+			
+			_ipToId.Clear();
+			_idToObj.Clear();
 			_connections.Clear();
-
 			_connection?.Close();
+			_connection = null;
 		}
 
 		private void SendDisconnectNotify()
