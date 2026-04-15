@@ -34,7 +34,7 @@ namespace Network
 
 		public static void HandlePacket(NetworkPacket netPacket)
 		{
-			if (netPacket.isPacketEncrypted)
+			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Encrypted))
 			{
 				netPacket.payload = DecryptPayload(netPacket.payload);
 			}
@@ -82,7 +82,7 @@ namespace Network
 
 		public static void HandleFirstPacket(NetworkPacket netPacket, IPEndPoint ipEndPoint)
 		{
-			if (netPacket.isPacketEncrypted)
+			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Encrypted))
 			{
 				netPacket.payload = DecryptPayload(netPacket.payload);
 

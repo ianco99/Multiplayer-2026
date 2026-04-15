@@ -16,6 +16,8 @@ public class UdpConnection
 	private IReceiveData receiver = null;
 	private ConcurrentQueue<DataReceived> dataReceivedQueue = new ConcurrentQueue<DataReceived>();
 
+	bool initialized = false;
+	
 	object handler = new object();
 
 	public UdpConnection(int port, IReceiveData receiver = null)
@@ -25,6 +27,8 @@ public class UdpConnection
 		this.receiver = receiver;
 
 		connection.BeginReceive(OnReceive, null);
+		
+		initialized = true;
 	}
 
 	public UdpConnection(IPAddress ip, int port, IReceiveData receiver = null)
@@ -35,11 +39,15 @@ public class UdpConnection
 		this.receiver = receiver;
 
 		connection.BeginReceive(OnReceive, null);
+
+		initialized = true;
 	}
 
 	public void Close()
 	{
 		connection.Close();
+
+		initialized = false;
 	}
 
 	public void FlushReceiveData()
@@ -60,6 +68,9 @@ public class UdpConnection
 
 	void OnReceive(IAsyncResult ar)
 	{
+		if (!initialized)
+			return;
+		
 		try
 		{
 			DataReceived dataReceived = new DataReceived();

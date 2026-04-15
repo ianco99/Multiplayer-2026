@@ -3,7 +3,7 @@ using Network.Packets;
 
 namespace Network.Events
 {
-    public struct AcknowledgeCriticalPacketEvent : IEvent
+    internal struct SendAcknowledgeImportantSortablePacketEvent : IEvent
     {
         public PacketType packetType;
         public uint packetID;

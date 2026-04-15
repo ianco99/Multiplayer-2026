@@ -28,7 +28,10 @@ namespace Network.Packets
         Important = 4,
         Critical = 8,
         Acknowledge = 16,
+        Encrypted = 32,
 
+        CriticalEncrypted = 40,
+        
         ImportantSortable = 6,
         AcknowledgeImportant = 20,
         AcknowledgeImportantSortable = 22,
@@ -48,7 +51,6 @@ namespace Network.Packets
     {
         public const int CHECKSUM_SIZE = 8;
 
-        public bool isPacketEncrypted; //LO ASIGNO YO
         public PacketType packetType; //LO ASIGNO YO
         public PacketMetadata packetMetadata;
         public uint packetId; //
@@ -57,10 +59,9 @@ namespace Network.Packets
         public int checksum1; //
         public int checksum2; //
 
-        public NetworkPacket(bool isPacketEncrypted, PacketType packetType, PacketMetadata packetMetadata, uint packetId, int clientId,
+        public NetworkPacket(PacketType packetType, PacketMetadata packetMetadata, uint packetId, int clientId,
             byte[] payload, int checksum1, int checksum2)
         {
-            this.isPacketEncrypted = isPacketEncrypted;
             this.packetType = packetType;
             this.packetMetadata = packetMetadata;
             this.packetId = packetId;
@@ -73,8 +74,6 @@ namespace Network.Packets
         public byte[] SerializePacket()
         {
             List<byte> outData = new List<byte>();
-
-            outData.AddRange(BitConverter.GetBytes(isPacketEncrypted));
 
             outData.AddRange(BitConverter.GetBytes((int)packetType));
             outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
@@ -97,14 +96,12 @@ namespace Network.Packets
         {
             List<byte> outData = new List<byte>();
 
-            outData.AddRange(BitConverter.GetBytes(isPacketEncrypted));
-
             outData.AddRange(BitConverter.GetBytes((int)packetType));
             outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
             outData.AddRange(BitConverter.GetBytes(packetId));
             outData.AddRange(BitConverter.GetBytes(clientId));
 
-            if (isPacketEncrypted)
+            if (packetMetadata.HasFlag(PacketMetadata.Encrypted))
                 outData.AddRange(EncryptPayload(payload, secretSeed, randomSeed));
             else
                 outData.AddRange(payload);
@@ -125,8 +122,6 @@ namespace Network.Packets
 
             try
             {
-                bool isPacketEncrypted = BitConverter.ToBoolean(packet, index); //Packet Encrypted?
-                index += sizeof(bool);
                 PacketType packetType = (PacketType)BitConverter.ToInt32(packet, index); //Message Type
                 index += sizeof(int);
 
@@ -137,8 +132,6 @@ namespace Network.Packets
                 index += sizeof(uint);
                 int clientId = BitConverter.ToInt32(packet, index); //Client ID
                 index += sizeof(int);
-                //float timeStamp = BitConverter.ToSingle(packet, index); //Time Stamp
-                //index += sizeof(float);
 
                 int payloadStart = index;
                 int payloadEnd = packet.Length - CHECKSUM_SIZE;
@@ -155,7 +148,7 @@ namespace Network.Packets
                 index += sizeof(int);
                 int checkSum2 = BitConverter.ToInt32(packet, index); //Checksum 2
 
-                return new NetworkPacket(isPacketEncrypted, packetType, packetMetadata, packetId, clientId, //timeStamp,
+                return new NetworkPacket(packetType, packetMetadata, packetId, clientId, //timeStamp,
                     payload.ToArray(),
                     checkSum1, checkSum2);
             }
@@ -298,23 +291,19 @@ namespace Network.Packets
 
         public void Assign(params object[] parameters)
         {
-            this.isPacketEncrypted = (bool)parameters[0];
-            this.packetType = (PacketType)parameters[1];
-            this.packetMetadata = (PacketMetadata)parameters[2];
-            this.packetId = (uint)parameters[3];
-            this.clientId = (int)parameters[4];
-            //this.timeStamp = (float)parameters[5];
-            this.payload = (byte[])parameters[5];
+            this.packetType = (PacketType)parameters[0];
+            this.packetMetadata = (PacketMetadata)parameters[1];
+            this.packetId = (uint)parameters[2];
+            this.clientId = (int)parameters[3];
+            this.payload = (byte[])parameters[4];
         }
 
         public void Reset()
         {
-            this.isPacketEncrypted = false;
             this.packetType = default;
             this.packetMetadata = default;
             this.packetId = 0;
             this.clientId = 0;
-            //this.timeStamp = 0;
             this.payload = null;
             this.checksum1 = 0;
             this.checksum2 = 0;

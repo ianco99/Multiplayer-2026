@@ -21,7 +21,7 @@ namespace Network.Packets
         public ImportantSortablePacketHandler()
         {
             EventBus.Subscribe<ReceivedImportantSortablePacketEvent>(HandleReceive);
-            EventBus.Subscribe<AcknowledgeImportantSortablePacketEvent>(HandleReceiveAcknowledge);
+            EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(HandleReceiveAcknowledge);
             EventBus.Subscribe<SentImportantSortablePacketEvent>(HandleSend);
         }
 
@@ -47,17 +47,17 @@ namespace Network.Packets
             }
         }
 
-        private void HandleReceiveAcknowledge(in AcknowledgeImportantSortablePacketEvent acknowledgeImportantSortablePacket)
+        private void HandleReceiveAcknowledge(in SendAcknowledgeImportantSortablePacketEvent sendAcknowledgeImportantSortablePacket)
         {
             Debug.Log("Handling acknowledgement packet");
-            PacketType receivedPacketType = acknowledgeImportantSortablePacket.packetType;
+            PacketType receivedPacketType = sendAcknowledgeImportantSortablePacket.packetType;
 
             if (sentPackets.ContainsKey(receivedPacketType))
             {
-                if (sentPackets[receivedPacketType].ContainsKey(acknowledgeImportantSortablePacket.packetID))
+                if (sentPackets[receivedPacketType].ContainsKey(sendAcknowledgeImportantSortablePacket.packetID))
                 {
                     Debug.Log("Deleted saved important sortable packet");
-                    sentPackets[receivedPacketType].Remove(acknowledgeImportantSortablePacket.packetID);
+                    sentPackets[receivedPacketType].Remove(sendAcknowledgeImportantSortablePacket.packetID);
                 }
             }
         }
@@ -106,7 +106,7 @@ namespace Network.Packets
 
             if (acknowledgeFlag)
             {
-                EventBus.Raise<AcknowledgeImportantSortablePacketEvent>(receivedImportantSortablePacket.netPacket.packetType, receivedImportantSortablePacket.netPacket.packetId, receivedImportantSortablePacket.netPacket.clientId);
+                EventBus.Raise<SendAcknowledgeImportantSortablePacketEvent>(receivedImportantSortablePacket.netPacket.packetType, receivedImportantSortablePacket.netPacket.packetId, receivedImportantSortablePacket.netPacket.clientId);
             }
             if (executeFlag)
             {

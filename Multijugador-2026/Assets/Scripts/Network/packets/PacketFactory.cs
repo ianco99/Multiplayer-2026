@@ -19,12 +19,12 @@ namespace Network.Packets
             return _packetPool.Get<NetworkPacket>(args);
         }
 
-        public NetworkPacket GetCustomPacket(bool isPacketEncrypted, PacketType packetType,
+        public NetworkPacket GetCustomPacket(PacketType packetType,
             PacketMetadata packetMetadata, uint packetId, int clientId,
             /*float timeStamp,*/
             byte[] payload)
         {
-            return _packetPool.Get<NetworkPacket>(isPacketEncrypted, packetType, packetMetadata, packetId, clientId, /*timeStamp,*/
+            return _packetPool.Get<NetworkPacket>(packetType, packetMetadata, packetId, clientId,
                 payload);
         }
 
@@ -32,38 +32,38 @@ namespace Network.Packets
         {
             byte[] nameData = Encoding.UTF8.GetBytes(clientName);
 
-            return _packetPool.Get<NetworkPacket>(true, PacketType.HandshakeClient, PacketMetadata.Critical, default(uint),
+            return _packetPool.Get<NetworkPacket>(PacketType.HandshakeClient, PacketMetadata.CriticalEncrypted, default(uint),
                 0, nameData);
         }
 
         public NetworkPacket BuildHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId)
         {
             byte[] payload = NetHandshakeAcknowledge.Serialize(clients, acknowledgeId);
-            return _packetPool.Get<NetworkPacket>(true, PacketType.HandshakeServer, PacketMetadata.Critical, default(uint), 0,
+            return _packetPool.Get<NetworkPacket>(PacketType.HandshakeServer, PacketMetadata.CriticalEncrypted, default(uint), 0,
                 payload);
         }
 
         public NetworkPacket BuildPingClient()
         {
-            return _packetPool.Get<NetworkPacket>(false, PacketType.Ping, PacketMetadata.Important, 0, 0,
+            return _packetPool.Get<NetworkPacket>(PacketType.Ping, PacketMetadata.Important, 0, 0,
                 Array.Empty<byte>());
         }
 
         public NetworkPacket BuildImportantAcknowledge(PacketType packetType, uint packetId, int clientId)
         {
-            return _packetPool.Get<NetworkPacket>(false, packetType, PacketMetadata.AcknowledgeImportant, packetId, clientId,
+            return _packetPool.Get<NetworkPacket>(packetType, PacketMetadata.AcknowledgeImportant, packetId, clientId,
                 BitConverter.GetBytes((int)packetType));
         }
 
         public NetworkPacket BuildImportantSortableAcknowledge(PacketType packetType, uint packetId, int clientId)
         {
-            return _packetPool.Get<NetworkPacket>(false, packetType, PacketMetadata.AcknowledgeImportantSortable, packetId, clientId,
+            return _packetPool.Get<NetworkPacket>(packetType, PacketMetadata.AcknowledgeImportantSortable, packetId, clientId,
                 BitConverter.GetBytes((int)packetType));
         }
 
         public NetworkPacket BuildCriticalAcknowledge(PacketType packetType, uint packetId, int clientId)
         {
-            return _packetPool.Get<NetworkPacket>(false, packetType, PacketMetadata.AcknowledgeCritical, packetId, clientId, BitConverter.GetBytes((int)packetType));
+            return _packetPool.Get<NetworkPacket>(packetType, PacketMetadata.AcknowledgeCritical, packetId, clientId, BitConverter.GetBytes((int)packetType));
         }
     }
 }

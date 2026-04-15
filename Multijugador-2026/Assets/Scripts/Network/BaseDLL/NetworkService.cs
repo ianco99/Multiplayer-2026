@@ -109,12 +109,12 @@ namespace Network.BaseDLL
 			EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
 
 			EventBus.Subscribe<ExecuteImportantSortablePacketEvent>(ExecutePacket);
-			EventBus.Subscribe<AcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
+			EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
 
 			EventBus.Subscribe<ExecuteCriticalPacketEvent>(ExecutePacket);
-			EventBus.Subscribe<AcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
+			EventBus.Subscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
 
-			EventBus.Subscribe<AcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
+			EventBus.Subscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
 			EventBus.Subscribe<ExecuteFirstCriticalPacketEvent>(ExecuteFirstPacket);
 		}
 
@@ -126,6 +126,52 @@ namespace Network.BaseDLL
 				_connection.FlushReceiveData();
 				CheckLatency();
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
+				
+				PacketMetadata data;
+				if (Input.GetKeyDown(KeyCode.Alpha1))
+				{
+					data = PacketMetadata.CriticalEncrypted;
+					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
+						ClientManager.MyID,
+						new byte[0]);
+
+					SendToServer(packet);
+				}
+
+				if (Input.GetKeyDown(KeyCode.Alpha2))
+				{
+					data = PacketMetadata.CriticalEncrypted;
+					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 1, ClientManager.MyID,
+						new byte[0]);
+
+					SendToServer(packet);
+				}
+
+				if (Input.GetKeyDown(KeyCode.Alpha3))
+				{
+					data = PacketMetadata.Critical;
+					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 2, ClientManager.MyID,
+						new byte[0]);
+					SendToServer(packet);
+				}
+
+				if (Input.GetKeyDown(KeyCode.Alpha4))
+				{
+					data = PacketMetadata.ImportantSortable;
+					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
+						data,
+						packetId: 3, ClientManager.MyID, new byte[0]);
+					
+					SendToServer(packet);
+				}
+
+				if (Input.GetKeyDown(KeyCode.Alpha5))
+				{
+					data = PacketMetadata.Sortable;
+					NetworkPacket packet =
+						PacketFactory.GetCustomPacket(PacketType.Ping, data, 10, ClientManager.MyID, new byte[0]);
+					SendToServer(packet);
+				}
 			}
 		}
 
@@ -150,7 +196,7 @@ namespace Network.BaseDLL
 		}
 
 		private void AcknowledgeFirstCriticalPacket(
-			in AcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
+			in SendAcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
 		{
 			Debug.Log(
 				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeFirstCriticalPacketEvent.netPacket.packetType} WITH ID {acknowledgeFirstCriticalPacketEvent.netPacket.packetId}");
@@ -166,28 +212,28 @@ namespace Network.BaseDLL
 				SendToServer(netPacket);
 		}
 
-		private void AcknowledgeCriticalPacket(in AcknowledgeCriticalPacketEvent acknowledgeCriticalPacketEvent)
+		private void AcknowledgeCriticalPacket(in SendAcknowledgeCriticalPacketEvent sendAcknowledgeCriticalPacketEvent)
 		{
 			Debug.Log(
-				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeCriticalPacketEvent.packetType} WITH ID {acknowledgeCriticalPacketEvent.packetID}");
+				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeCriticalPacketEvent.netPacket.packetType} WITH ID {sendAcknowledgeCriticalPacketEvent.netPacket.packetId}");
 
-			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(acknowledgeCriticalPacketEvent.packetType,
-				acknowledgeCriticalPacketEvent.packetID, acknowledgeCriticalPacketEvent.clientId);
+			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
+				sendAcknowledgeCriticalPacketEvent.netPacket.packetId, sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
 
-			SendToConnection(netPacket, _connections[acknowledgeCriticalPacketEvent.clientId].ipEndPoint);
+			SendToConnection(netPacket, _connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
 		}
 
 		private void AcknowledgeImportantSortablePacket(
-			in AcknowledgeImportantSortablePacketEvent acknowledgeImportantSortablePacketEvent)
+			in SendAcknowledgeImportantSortablePacketEvent sendAcknowledgeImportantSortablePacketEvent)
 		{
 			Debug.Log(
-				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeImportantSortablePacketEvent.packetType} WITH ID {acknowledgeImportantSortablePacketEvent.packetID}");
+				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeImportantSortablePacketEvent.packetType} WITH ID {sendAcknowledgeImportantSortablePacketEvent.packetID}");
 
 			NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
-				acknowledgeImportantSortablePacketEvent.packetType, acknowledgeImportantSortablePacketEvent.packetID,
-				acknowledgeImportantSortablePacketEvent.clientId);
+				sendAcknowledgeImportantSortablePacketEvent.packetType, sendAcknowledgeImportantSortablePacketEvent.packetID,
+				sendAcknowledgeImportantSortablePacketEvent.clientId);
 
-			SendToConnection(netPacket, _connections[acknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
+			SendToConnection(netPacket, _connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
 		}
 
 
@@ -377,7 +423,7 @@ namespace Network.BaseDLL
 				_idToObj.Clear();
 				_connections.Clear();
 				_connection?.Close();
-				_connection = null;
+				_connection = null;	
 			}
 		}
 
@@ -410,7 +456,7 @@ namespace Network.BaseDLL
 				if (!isServer)
 				{
 					int MyID = ClientManager.MyID;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.DisconnectNotify,
+					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
 						PacketMetadata.Simple, 0,
 						MyID, Array.Empty<byte>());
 
@@ -420,7 +466,7 @@ namespace Network.BaseDLL
 				{
 					int MyID = 0;
 
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.DisconnectNotify,
+					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
 						PacketMetadata.Critical, 0,
 						MyID, Array.Empty<byte>());
 

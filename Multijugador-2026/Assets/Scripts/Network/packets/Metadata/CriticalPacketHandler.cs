@@ -23,7 +23,7 @@ namespace Network.Packets
         {
             EventBus.Subscribe<ReceivedFirstCriticalPacketEvent>(HandleFirstReceive);
             EventBus.Subscribe<ReceivedCriticalPacketEvent>(HandleReceive);
-            EventBus.Subscribe<AcknowledgeCriticalPacketEvent>(HandleReceiveAcknowledge);
+            EventBus.Subscribe<ReceivedAcknowledgeCriticalPacketEvent>(HandleReceiveAcknowledge);
             EventBus.Subscribe<SentCriticalPacketEvent>(HandleSend);
         }
 
@@ -68,7 +68,7 @@ namespace Network.Packets
                 }
             }
 
-            EventBus.Raise<AcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
+            EventBus.Raise<SendAcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
 
             if (executeFlag)
             {
@@ -101,17 +101,17 @@ namespace Network.Packets
             }
         }
 
-        private void HandleReceiveAcknowledge(in AcknowledgeCriticalPacketEvent acknowledgeCriticalPacketEvent)
+        private void HandleReceiveAcknowledge(in ReceivedAcknowledgeCriticalPacketEvent receivedAcknowledgeCriticalPacketEvent)
         {
             Debug.Log("Handling acknowledgement packet");
-            PacketType receivedPacketType = acknowledgeCriticalPacketEvent.packetType;
+            PacketType receivedPacketType = receivedAcknowledgeCriticalPacketEvent.packetType;
 
             if (sentPackets.ContainsKey(receivedPacketType))
             {
-                if (sentPackets[receivedPacketType].ContainsKey(acknowledgeCriticalPacketEvent.packetID))
+                if (sentPackets[receivedPacketType].ContainsKey(receivedAcknowledgeCriticalPacketEvent.packetID))
                 {
                     Debug.Log("Deleted saved important sortable packet");
-                    sentPackets[receivedPacketType].Remove(acknowledgeCriticalPacketEvent.packetID);
+                    sentPackets[receivedPacketType].Remove(receivedAcknowledgeCriticalPacketEvent.packetID);
                 }
             }
         }
@@ -157,7 +157,7 @@ namespace Network.Packets
                 }
             }
 
-            EventBus.Raise<AcknowledgeCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket.packetType, receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket.clientId);
+            EventBus.Raise<SendAcknowledgeCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket);
 
             if (executeFlag)
             {

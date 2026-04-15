@@ -72,52 +72,6 @@ namespace Network
 			{
 				_connection.FlushReceiveData();
 
-				PacketMetadata data;
-				if (Input.GetKeyDown(KeyCode.Alpha1))
-				{
-					data = PacketMetadata.Critical;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 0,
-						MyID,
-						new byte[0]);
-
-					SendToServer(packet);
-				}
-
-				if (Input.GetKeyDown(KeyCode.Alpha2))
-				{
-					data = PacketMetadata.Critical;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 1, MyID,
-						new byte[0]);
-
-					SendToServer(packet);
-				}
-
-				if (Input.GetKeyDown(KeyCode.Alpha3))
-				{
-					data = PacketMetadata.Critical;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 2, MyID,
-						new byte[0]);
-					SendToServer(packet);
-				}
-
-				if (Input.GetKeyDown(KeyCode.Alpha4))
-				{
-					data = PacketMetadata.ImportantSortable;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(isPacketEncrypted: false, PacketType.Ping,
-						data,
-						packetId: 3, MyID, new byte[0]);
-					
-					SendToServer(packet);
-				}
-
-				if (Input.GetKeyDown(KeyCode.Alpha5))
-				{
-					data = PacketMetadata.Sortable;
-					NetworkPacket packet =
-						PacketFactory.GetCustomPacket(false, PacketType.Ping, data, 10, MyID, new byte[0]);
-					SendToServer(packet);
-				}
-
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
 			}
 		}
