@@ -65,9 +65,8 @@ namespace Network.BaseDLL
 
 			RandSeed = DateTime.UtcNow.Millisecond;
 			
-			ServiceProvider.Instance.GetService<NetworkNumberGenerator>().SetKeys(RandSeed, 0);
-			
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
+			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry(RandSeed));
 
 			InitializeConnection();
 
@@ -411,7 +410,6 @@ namespace Network.BaseDLL
 			ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
-			ServiceProvider.Instance.AddService<NetworkNumberGenerator>(new NetworkNumberGenerator());
 		}
 
 		public void LateInit()

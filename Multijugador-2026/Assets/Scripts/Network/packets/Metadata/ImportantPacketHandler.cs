@@ -10,7 +10,7 @@ using UnityEngine;
 namespace Network.Packets
 {
     //TODO: adapt this for multiple clients. This assumes there are only 2 clients in the game
-    public class ImportantPacketHandler : MetadataHandler
+    internal class ImportantPacketHandler : MetadataHandler
     {
         Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets =
             new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();

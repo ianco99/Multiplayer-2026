@@ -6,6 +6,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network.BaseDLL;
+using Network.BaseDLL.Events.Metadata;
 using Network.Events;
 using Network.interfaces;
 using Network.Messages;
@@ -32,11 +33,6 @@ namespace Network
 
 		private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
 
-		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
-			new Dictionary<PacketType, IMessageHandler>();
-
-		private readonly Dictionary<PacketMetadata, MetadataHandler> _metadataHandlers =
-			new Dictionary<PacketMetadata, MetadataHandler>();
 
 		public int MyID = -1;
 		private string MyName = null;
@@ -51,7 +47,6 @@ namespace Network
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-		NetworkNumberGenerator NetworkNumberGenerator => ServiceProvider.Instance.GetService<NetworkNumberGenerator>();
 
 		private NetworkPacket packetToRead;
 		
@@ -62,7 +57,7 @@ namespace Network
 			
 			NetworkService.RandSeed = randSeed;
 			
-			NetworkNumberGenerator.SetKeys(randSeed, 0);
+			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry(randSeed));
 		}
 
 		public void SendToServer(NetworkPacket netPacket)

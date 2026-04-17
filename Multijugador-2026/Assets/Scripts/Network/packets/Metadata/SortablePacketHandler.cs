@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Network.Packets
 {
-    public class SortablePacketHandler : MetadataHandler
+    internal class SortablePacketHandler : MetadataHandler
     {
         Dictionary<int, Client> _clients => ServiceProvider.Instance.GetService<NetworkService>()._connections;
 

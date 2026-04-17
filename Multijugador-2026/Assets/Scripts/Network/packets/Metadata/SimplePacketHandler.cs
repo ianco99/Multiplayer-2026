@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace Network.Packets
 {
-    public class SimplePacketHandler : MetadataHandler
+    internal class SimplePacketHandler : MetadataHandler
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
