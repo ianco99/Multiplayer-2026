@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Security.Cryptography;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network.Events;
-using Network.interfaces;
 using Network.Messages.Handlers;
 using Network.Packets;
 using UnityEngine;
@@ -23,7 +23,8 @@ namespace Network.BaseDLL
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
 
-		public bool isServer = false;
+		public bool IsServer = false;
+		public long RandSeed = 0;
 
 		private UdpConnection _connection;
 
@@ -41,13 +42,12 @@ namespace Network.BaseDLL
 		private NetworkPacket packetToRead;
 		private int _clientId = 0; // This id should be generated during first handshake
 
-
 		//TODO: Last ping for each client
 		public DateTime lastPing;
 
 		public void StartClient(IPAddress ip, int port, string name)
 		{
-			isServer = false;
+			IsServer = false;
 			_connection = new UdpConnection(ip, port, this);
 
 			ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
@@ -60,9 +60,13 @@ namespace Network.BaseDLL
 
 		public void StartServer(int port)
 		{
-			isServer = true;
+			IsServer = true;
 			_connection = new UdpConnection(port, this);
 
+			RandSeed = DateTime.UtcNow.Millisecond;
+			
+			ServiceProvider.Instance.GetService<NetworkNumberGenerator>().SetKeys(RandSeed, 0);
+			
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
 
 			InitializeConnection();
@@ -72,25 +76,9 @@ namespace Network.BaseDLL
 
 		private void InitializeConnection()
 		{
-			InitializeMessageHandlers();
-
 			InitializeMetadataHandlers();
 		}
-
-		private void InitializeMessageHandlers()
-		{
-			//Server
-			_messageHandlers.Add(PacketType.HandshakeClient, new HandShakeHandler());
-			_messageHandlers.Add(PacketType.Ping, new PingHandler());
-			_messageHandlers.Add(PacketType.DisconnectNotify, new DisconnectNotifyHandler());
-
-			//Client
-			_messageHandlers.Add(PacketType.HandshakeServer,
-				new HandShakeAcknowledgeHandler(ref _connections));
-			_messageHandlers.Add(PacketType.AddClient, new AddClientHandler());
-			_messageHandlers.Add(PacketType.Pong, new PongHandler());
-		}
-
+		
 		private void InitializeMetadataHandlers()
 		{
 			EventBus.Subscribe<ExecuteSimplePacketEvent>(ExecutePacket);
@@ -197,7 +185,7 @@ namespace Network.BaseDLL
 				acknowledgeFirstCriticalPacketEvent.netPacket.packetId,
 				acknowledgeFirstCriticalPacketEvent.netPacket.clientId);
 
-			if (isServer)
+			if (IsServer)
 				SendToConnection(netPacket, acknowledgeFirstCriticalPacketEvent.ipEndPoint);
 			else
 				SendToServer(netPacket);
@@ -385,13 +373,13 @@ namespace Network.BaseDLL
 
 		private void AcknowledgeHandshake(IPEndPoint ip, int id)
 		{
-			NetworkPacket packet = PacketFactory.BuildHandshakeServer(_connections, id);
+			NetworkPacket packet = PacketFactory.BuildHandshakeServer(_connections, id, RandSeed);
 			SendToConnection(packet, ip);
 		}
 
 		public void RemoveClient(IPEndPoint ip, bool voluntarily = true)
 		{
-			if (isServer)
+			if (IsServer)
 			{
 				if (_ipToId.ContainsKey(ip))
 				{
@@ -423,6 +411,7 @@ namespace Network.BaseDLL
 			ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
+			ServiceProvider.Instance.AddService<NetworkNumberGenerator>(new NetworkNumberGenerator());
 		}
 
 		public void LateInit()
@@ -444,7 +433,7 @@ namespace Network.BaseDLL
 		{
 			if (_connection != null)
 			{
-				if (!isServer)
+				if (!IsServer)
 				{
 					int MyID = ClientManager.MyID;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,

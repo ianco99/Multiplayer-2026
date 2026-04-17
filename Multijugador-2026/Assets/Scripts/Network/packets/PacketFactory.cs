@@ -30,15 +30,16 @@ namespace Network.Packets
 
         public NetworkPacket BuildHandshakeClient(string clientName)
         {
+            
             byte[] nameData = Encoding.UTF8.GetBytes(clientName);
 
             return _packetPool.Get<NetworkPacket>(PacketType.HandshakeClient, PacketMetadata.CriticalEncrypted, default(uint),
                 0, nameData);
         }
 
-        public NetworkPacket BuildHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId)
+        public NetworkPacket BuildHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId, long randSeed)
         {
-            byte[] payload = NetHandshakeAcknowledge.Serialize(clients, acknowledgeId);
+            byte[] payload = NetHandshakeAcknowledge.Serialize(clients, acknowledgeId, randSeed);
             return _packetPool.Get<NetworkPacket>(PacketType.HandshakeServer, PacketMetadata.CriticalEncrypted, default(uint), 0,
                 payload);
         }

@@ -5,6 +5,7 @@ using System.Text;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
+using Network.BaseDLL;
 using Network.Events;
 using Network.interfaces;
 using Network.Messages;
@@ -49,13 +50,19 @@ namespace Network
 		TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
+		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+		NetworkNumberGenerator NetworkNumberGenerator => ServiceProvider.Instance.GetService<NetworkNumberGenerator>();
 
 		private NetworkPacket packetToRead;
 		
-		public void SetClientData(int clientId, string clientName)
+		public void SetClientData(int clientId, string clientName, long randSeed)
 		{
 			MyID = clientId;
 			MyName = clientName;
+			
+			NetworkService.RandSeed = randSeed;
+			
+			NetworkNumberGenerator.SetKeys(randSeed, 0);
 		}
 
 		public void SendToServer(NetworkPacket netPacket)

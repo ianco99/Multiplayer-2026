@@ -11,6 +11,7 @@ namespace Network.Messages
 		public Dictionary<int, Client> clients;
 		public int acknowledgeId;
 		public Client acknowledgeClient;
+		public long randSeed;
 
 		public NetHandshakeAcknowledge(Dictionary<int, Client> clients, int acknowledgeId)
 		{
@@ -51,10 +52,12 @@ namespace Network.Messages
 			serializedData.AddRange(BitConverter.GetBytes(acknowledgeClient.name.Length));
 			serializedData.AddRange(Encoding.UTF8.GetBytes(acknowledgeClient.name));
 
+			serializedData.AddRange(BitConverter.GetBytes(randSeed));
+			
 			return serializedData.ToArray();
 		}
 
-		public static byte[] Serialize(Dictionary<int, Client> clients, int acknowledgeId)
+		public static byte[] Serialize(Dictionary<int, Client> clients, int acknowledgeId, long randSeed)
 		{
 			List<byte> serializedData = new List<byte>();
 
@@ -72,6 +75,8 @@ namespace Network.Messages
 			serializedData.AddRange(BitConverter.GetBytes(acknowledgeId));
 			serializedData.AddRange(BitConverter.GetBytes(acknowledgeClient.name.Length));
 			serializedData.AddRange(Encoding.UTF8.GetBytes(acknowledgeClient.name));
+			
+			serializedData.AddRange(BitConverter.GetBytes(randSeed));
 
 			return serializedData.ToArray();
 		}
@@ -83,7 +88,7 @@ namespace Network.Messages
 
 			int index = 0;
 
-			while (index < message.Length)
+			while (index < message.Length - sizeof(float))
 			{
 				nameData.Clear();
 
@@ -113,6 +118,10 @@ namespace Network.Messages
 					acknowledgeId = id;
 				}
 			}
+			
+			index += sizeof(float);
+			
+			randSeed = BitConverter.ToInt64(message, index);
 		}
 
 		public void LogData()

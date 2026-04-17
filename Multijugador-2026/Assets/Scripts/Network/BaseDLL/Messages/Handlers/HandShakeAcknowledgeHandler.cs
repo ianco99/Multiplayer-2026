@@ -28,7 +28,7 @@ namespace Network.Messages.Handlers
             }
 
             //TODO: Change to eventbus
-            ClientManager.SetClientData(acknowledge.acknowledgeId, acknowledge.acknowledgeClient.name);
+            ClientManager.SetClientData(acknowledge.acknowledgeId, acknowledge.acknowledgeClient.name, acknowledge.randSeed);
         }
     }
 }
