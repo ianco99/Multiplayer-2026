@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace Network.Packets
 {
-    internal class CriticalPacketHandler : IMetadataHandler
+    internal class CriticalPacketHandler : MetadataHandler
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets = new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();

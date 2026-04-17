@@ -35,8 +35,8 @@ namespace Network
 		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
 			new Dictionary<PacketType, IMessageHandler>();
 
-		private readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers =
-			new Dictionary<PacketMetadata, IMetadataHandler>();
+		private readonly Dictionary<PacketMetadata, MetadataHandler> _metadataHandlers =
+			new Dictionary<PacketMetadata, MetadataHandler>();
 
 		public int MyID = -1;
 		private string MyName = null;

@@ -21,7 +21,6 @@ namespace Network.Packets
 
         public NetworkPacket GetCustomPacket(PacketType packetType,
             PacketMetadata packetMetadata, uint packetId, int clientId,
-            /*float timeStamp,*/
             byte[] payload)
         {
             return _packetPool.Get<NetworkPacket>(packetType, packetMetadata, packetId, clientId,

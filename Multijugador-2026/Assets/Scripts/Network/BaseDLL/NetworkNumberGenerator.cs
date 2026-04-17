@@ -6,22 +6,18 @@ using Network.Packets;
 
 namespace Network.BaseDLL
 {
-	public class NetworkNumberGenerator : RandomNumberGenerator, IService
+	public class NetworkNumberGenerator : RandomNumberGenerator
 	{
-		public bool IsPersistance => true;
+		private long _currentState;
 
-		private long _publicKey; //iv
-		private long _privateKey; //key
+		private const long Multiplier = 1103515245; // a
+		private const long Increment = 12345; // c
+		private const long Modulus = 2147483648; // m (2^31)
 
-		private const long _increment = 12345;
-		private const long _modulus = 2147483648;
 
-		
-		public void SetKeys(long privateKey, long publicKey)
+		public NetworkNumberGenerator(long seed)
 		{
-			_privateKey = privateKey | 1;
-
-			_publicKey = publicKey;
+			_currentState = seed;
 		}
 
 		public override void GetBytes(byte[] data)
@@ -35,15 +31,17 @@ namespace Network.BaseDLL
 		{
 			for (int i = 0; i < data.Length; i++)
 			{
-				_publicKey = (_privateKey * _publicKey + _increment) % _modulus;
+				// The simple equation: X_{n+1} = (a * X_n + c) % m			Linear Congruential Generator (LCG)
+				_currentState = (Multiplier * _currentState + Increment) % Modulus;
 
-				data[i] = (byte)(_publicKey >> 16);
+				// Shift right by 16 bits to grab the "most chaotic" part of the number,
+				// and cast it to a byte (0-255).
+				data[i] = (byte)(_currentState >> 16);
 			}
 		}
 
 		public void Decrypt(byte[] data, long key)
 		{
-			
 		}
 	}
 }

@@ -33,7 +33,7 @@ namespace Network
 			{ PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
 		};
 
-		private static readonly Dictionary<PacketMetadata, IMetadataHandler> _metadataHandlers = new()
+		private static readonly Dictionary<PacketMetadata, MetadataHandler> _metadataHandlers = new()
 		{
 			{ PacketMetadata.Critical, new CriticalPacketHandler() },
 			{ PacketMetadata.Important, new ImportantPacketHandler() },
