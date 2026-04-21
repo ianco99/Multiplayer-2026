@@ -4,26 +4,21 @@ using System.Text;
 using Network.Packets;
 using UnityEngine;
 
-public class NetHandShake : IMessage
+public class NetHandShake : BaseMessage
 {
     public string clientName;
 
-    public NetHandShake(string b)
+    public NetHandShake(string b) : base(PacketType.HandshakeClient)
     {
         clientName = b;
     }
 
-    public NetHandShake()
+    public NetHandShake() : base(PacketType.HandshakeClient)
     {
         clientName = null;
     }
 
-    public PacketType GetMessageType()
-    {
-        return PacketType.HandshakeClient;
-    }
-
-    public byte[] Serialize()
+    public override byte[] Serialize()
     {
         List<byte> outData = new List<byte>();
 
@@ -32,7 +27,7 @@ public class NetHandShake : IMessage
         return outData.ToArray();
     }
 
-    public void LoadData(byte[] message)
+    public override void LoadData(byte[] message)
     {
         List<byte> outData = new List<byte>();
         
@@ -45,7 +40,7 @@ public class NetHandShake : IMessage
         clientName = nameData;
     }
 
-    public void LogData()
+    public override void LogData()
     {
         Debug.Log($"NETHANDSHAKE: {clientName}");
     }

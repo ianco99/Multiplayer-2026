@@ -5,63 +5,90 @@ using Network.BaseDLL;
 
 namespace Network.Packets
 {
-	internal sealed class NetworkRandomRegistry : IService
-	{
-		public bool IsPersistance => true;
+    internal sealed class NetworkMessageSecurity
+    {
+        public long key;
+        public NetworkRandomNumberGenerator ivGenerator;
+    }
 
-		private Dictionary<int, NetworkNumberGenerator> clientToRNG = new Dictionary<int, NetworkNumberGenerator>();
+    internal sealed class NetworkRandomRegistry : IService
+    {
+        public bool IsPersistance => true;
 
-		private Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>> networkNumberGenerators =
-			new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>>();
+        private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToSecurity = new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
 
-		private long _seed;
+        private Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>> networkNumberGenerators =
+            new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>>();
 
-		private byte[] byteBuffer;
-		private long randResult;
+        private long _seed;
 
-
-		internal NetworkRandomRegistry(long seed)
-		{
-			_seed = seed;
-		}
-
-		public long GetRandomNumber(int clientid, PacketType packetType, uint packetId)
-		{
-			if (!clientToRNG.ContainsKey(clientid))
-			{
-				clientToRNG.Add(clientid, new NetworkNumberGenerator(_seed));
-			}
-
-			if (!networkNumberGenerators.ContainsKey(clientid))
-			{
-				networkNumberGenerators.Add(clientid, new Dictionary<PacketType, SortedDictionary<uint, long>>());
-			}
+        private byte[] byteBuffer = new byte[8];
+        private long _longBuffer = 0;
 
 
-			return GetFromRegistry(clientid, packetType, packetId);
-		}
+        private NetworkRandomNumberGenerator randomGenerator;
 
-		private long GetFromRegistry(int clientId, PacketType packetType, uint packetId)
-		{
-			if (!networkNumberGenerators[clientId].ContainsKey(packetType))
-			{
-				networkNumberGenerators[clientId].Add(packetType, new SortedDictionary<uint, long>());
-			}
 
-			if (!networkNumberGenerators[clientId][packetType].ContainsKey(packetId))
-			{
-				for (uint i = (uint)networkNumberGenerators[clientId][packetType].Count; i <= packetId; i++)
-				{
-					if (networkNumberGenerators[clientId][packetType].ContainsKey(i))
-						continue;
+        internal NetworkRandomRegistry(long seed)
+        {
+            _seed = seed;
 
-					clientToRNG[clientId].GetBytes(byteBuffer);
-					randResult = BitConverter.ToInt64(byteBuffer, 0);
-					networkNumberGenerators[clientId][packetType].Add(i, randResult);
-				}
-			}
+            randomGenerator = new NetworkRandomNumberGenerator(seed);
+        }
 
-			return networkNumberGenerators[clientId][packetType][packetId];
-		}
-	}
+        public long GetRandomNumber(int clientid, PacketType packetType, uint packetId)
+        {
+            if(!clientToSecurity.ContainsKey(clientid))
+            {
+                GenerateSecurity(clientid, packetType);
+            }
+
+
+
+            //if (!clientToRNG.ContainsKey(clientid))
+            //{
+            //    clientToRNG.Add(clientid, new NetworkRandomNumberGenerator(_seed));
+            //}
+
+            //if (!networkNumberGenerators.ContainsKey(clientid))
+            //{
+            //    networkNumberGenerators.Add(clientid, new Dictionary<PacketType, SortedDictionary<uint, long>>());
+            //}
+
+
+            return GetFromRegistry(clientid, packetType, packetId);
+        }
+
+        private void GenerateSecurity(int clientid, PacketType packetType)
+        {
+
+            clientToSecurity.Add(clientid, new Dictionary<PacketType, NetworkMessageSecurity>());
+            clientToSecurity[clientid].Add(packetType, new NetworkMessageSecurity());
+
+
+        }
+
+        private long GetFromRegistry(int clientId, PacketType packetType, uint packetId)
+        {
+            //if (!networkNumberGenerators[clientId].ContainsKey(packetType))
+            //{
+            //    networkNumberGenerators[clientId].Add(packetType, new SortedDictionary<uint, long>());
+            //}
+
+            //if (!networkNumberGenerators[clientId][packetType].ContainsKey(packetId))
+            //{
+            //    for (uint i = (uint)networkNumberGenerators[clientId][packetType].Count; i <= packetId; i++)
+            //    {
+            //        if (networkNumberGenerators[clientId][packetType].ContainsKey(i))
+            //            continue;
+
+            //        clientToRNG[clientId].GetBytes(byteBuffer);
+            //        randResult = BitConverter.ToInt64(byteBuffer, 0);
+            //        networkNumberGenerators[clientId][packetType].Add(i, randResult);
+            //    }
+            //}
+
+            //return networkNumberGenerators[clientId][packetType][packetId];
+        }
+    }
 }

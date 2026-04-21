@@ -6,14 +6,14 @@ using UnityEngine;
 
 namespace Network.Messages
 {
-	public class NetHandshakeAcknowledge : IMessage
+	public class NetHandshakeAcknowledge : BaseMessage
 	{
 		public Dictionary<int, Client> clients;
 		public int acknowledgeId;
 		public Client acknowledgeClient;
 		public long randSeed;
 
-		public NetHandshakeAcknowledge(Dictionary<int, Client> clients, int acknowledgeId)
+		public NetHandshakeAcknowledge(Dictionary<int, Client> clients, int acknowledgeId) : base(PacketType.HandshakeServer)
 		{
 			this.clients = new Dictionary<int, Client>(clients);
 
