@@ -5,30 +5,25 @@ using UnityEngine;
 
 namespace Network.Messages
 {
-    public class NetPong : IMessage
+    public class NetPong : BaseMessage
     {
         private long _ticks;
-        public NetPong(long ticks)
+        public NetPong(long ticks) : base(PacketType.Pong)
         {
             _ticks = ticks;
         }
         
-        public NetPong()
+        public NetPong() : base(PacketType.Pong)
         {
             
         }
         
-        public void LoadData(byte[] message)
+        public override void LoadData(byte[] message)
         {
             _ticks = BitConverter.ToInt64(message, 4);
         }
 
-        public PacketType GetMessageType()
-        {
-            return PacketType.Pong;
-        }
-
-        public byte[] Serialize()
+        public override byte[] Serialize()
         {
             List<byte> outData = new List<byte>();
 
@@ -39,7 +34,7 @@ namespace Network.Messages
             return outData.ToArray();
         }
 
-        public void LogData()
+        public override void LogData()
         {
             Debug.Log($"NET PONG: {_ticks}");
         }

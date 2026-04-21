@@ -5,30 +5,25 @@ using UnityEngine;
 
 namespace Network.Messages
 {
-    public class NetPing : IMessage
+    public class NetPing : BaseMessage
     {
         public long Ticks;
-        public NetPing(long ticks)
+        public NetPing(long ticks) : base(PacketType.Ping)
         {
             Ticks = ticks;
         }
         
-        public NetPing()
+        public NetPing() : base(PacketType.Ping)
         {
             
         }
         
-        public void LoadData(byte[] message)
+        public override void LoadData(byte[] message)
         {
             
         }
 
-        public PacketType GetMessageType()
-        {
-            return PacketType.Ping;
-        }
-
-        public byte[] Serialize()
+        public override byte[] Serialize()
         {
             List<byte> outData = new List<byte>();
 
@@ -39,7 +34,7 @@ namespace Network.Messages
             return outData.ToArray();
         }
 
-        public void LogData()
+        public override void LogData()
         {
             Debug.Log($"NET PING:");
         }

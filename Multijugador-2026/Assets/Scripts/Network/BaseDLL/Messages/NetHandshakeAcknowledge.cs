@@ -23,17 +23,12 @@ namespace Network.Messages
 			this.clients.Remove(acknowledgeId);
 		}
 
-		public NetHandshakeAcknowledge()
+		public NetHandshakeAcknowledge() : base(PacketType.HandshakeServer)
 		{
 			clients = null;
 		}
 
-		public PacketType GetMessageType()
-		{
-			return PacketType.HandshakeServer;
-		}
-
-		public byte[] Serialize()
+		public override byte[] Serialize()
 		{
 			List<byte> serializedData = new List<byte>();
 
@@ -81,7 +76,7 @@ namespace Network.Messages
 			return serializedData.ToArray();
 		}
 
-		public void LoadData(byte[] message)
+		public override void LoadData(byte[] message)
 		{
 			clients = new Dictionary<int, Client>();
 			List<byte> nameData = new List<byte>();
@@ -124,7 +119,7 @@ namespace Network.Messages
 			randSeed = BitConverter.ToInt64(message, index);
 		}
 
-		public void LogData()
+		public override void LogData()
 		{
 			Debug.Log($"ACKNOWLEDGED: {acknowledgeId} , {acknowledgeClient.name}");
 
