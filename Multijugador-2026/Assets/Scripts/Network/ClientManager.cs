@@ -57,7 +57,7 @@ namespace Network
 			
 			NetworkService.RandSeed = randSeed;
 			
-			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry(randSeed));
+			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 		}
 
 		public void SendToServer(NetworkPacket netPacket)

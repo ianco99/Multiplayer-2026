@@ -18,8 +18,8 @@ namespace Network.Messages.Handlers
             {
                 var diff = DateTime.UtcNow - NetworkService.lastPing;
                 int id = NetworkService._ipToId[ip];
-                NetworkService._connections[id].UpdatePing(DateTime.UtcNow);
-                NetworkService._connections[id].UpdatePingElapsed(0);
+                NetworkService.Connections[id].UpdatePing(DateTime.UtcNow);
+                NetworkService.Connections[id].UpdatePingElapsed(0);
                 Debug.Log("MS: " + diff.Milliseconds);
             }
             catch (Exception e)

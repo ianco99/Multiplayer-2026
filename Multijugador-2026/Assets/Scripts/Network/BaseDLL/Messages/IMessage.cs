@@ -2,6 +2,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.Events;
 using Network.Packets;
+using UnityEngine;
 
 public interface IMessage
 {

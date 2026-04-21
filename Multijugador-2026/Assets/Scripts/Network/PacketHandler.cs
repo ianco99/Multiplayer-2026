@@ -1,19 +1,17 @@
 ﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.Events;
+using Network.interfaces;
 using Network.Messages;
 using Network.Packets;
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Net;
 using System.Security.Cryptography;
-using Network.BaseDLL.Events.Metadata;
-using Network.interfaces;
 
 namespace Network
 {
-	public static class PacketHandler
+    public static class PacketHandler
 	{
 		private static EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
@@ -24,15 +22,7 @@ namespace Network
 		private static int seed;
 
 
-		private static readonly Dictionary<PacketType, Func<IMessage>> _handlers = new()
-		{
-			{ PacketType.HandshakeClient, () => new NetHandShake() },
-			{ PacketType.HandshakeServer, () => new NetHandshakeAcknowledge() },
-			{ PacketType.AddClient, () => new NetAddClient() },
-			{ PacketType.Ping, () => new NetPing() },
-			{ PacketType.Pong, () => new NetPong() },
-			{ PacketType.DisconnectNotify, () => new NetDisconnectNotify() }
-		};
+		private static Dictionary<PacketType, IMessage> _handlers;
 
 		private static readonly Dictionary<PacketMetadata, MetadataHandler> _metadataHandlers = new()
 		{
@@ -42,6 +32,19 @@ namespace Network
 			{ PacketMetadata.Simple, new SimplePacketHandler() },
 			{ PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler() },
 		};
+
+		public static void Init()
+        {
+			_handlers = new()
+			{
+				{ PacketType.HandshakeClient, new NetHandShake() },
+				{ PacketType.HandshakeServer, new NetHandshakeAcknowledge() },
+				{ PacketType.AddClient, new NetAddClient() },
+				{ PacketType.Ping, new NetPing() },
+				{ PacketType.Pong, new NetPong() },
+				{ PacketType.DisconnectNotify, new NetDisconnectNotify() }
+			};
+		}
 
 		public static void HandlePacket(NetworkPacket netPacket)
 		{
@@ -135,7 +138,7 @@ namespace Network
 
 		public static IMessage GetMessage(PacketType packetType, byte[] payload)
 		{
-			IMessage message = _handlers[packetType].Invoke();
+			IMessage message = _handlers[packetType];
 
 			message.LoadData(payload);
 
