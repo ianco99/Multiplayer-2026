@@ -26,7 +26,7 @@ namespace Network.Packets
         private Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>> networkNumberGenerators =
             new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>>();
 
-        private List<PacketType> packetTypesToSecure;
+        private List<PacketType> packetTypesToSecure = new List<PacketType>();
 
         private long _seed;
 
@@ -41,24 +41,30 @@ namespace Network.Packets
             EventBus.Subscribe<CreatedPacketTypeClassEvent>(HandlePacketTypeClassCreated);
         }
 
-        public void SetSeed(long seed)
+        public void SetSeed(long seed, int clientid)
         {
             _seed = seed;
+            Debug.Log("set seed");
 
             foreach (KeyValuePair<int, Client> item in NetworkService.Connections)
             {
-                //TODO: Check if client already existed and troubleshoot it
-                randomGenerator.Add(item.Key, new NetworkRandomNumberGenerator(_seed));
-
-                for (int i = 0; i < packetTypesToSecure.Count; i++)
+                if (clientid == item.Key)
                 {
-                    GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
+                    //TODO: Check if client already existed and troubleshoot it
+                    randomGenerator.Add(item.Key, new NetworkRandomNumberGenerator(_seed));
+
+                    for (int i = 0; i < packetTypesToSecure.Count; i++)
+                    {
+                        GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
+                    }
                 }
             }
         }
 
         private void HandlePacketTypeClassCreated(in CreatedPacketTypeClassEvent createdPacketTypeClassEvent)
         {
+            Debug.Log("packet type created");
+
             packetTypesToSecure.Add(createdPacketTypeClassEvent.PacketType);
         }
 
@@ -66,6 +72,7 @@ namespace Network.Packets
 
         private void GenerateEncryptionSecurity(int clientid, PacketType packetType)
         {
+            Debug.Log($"waoskers{packetType}");
             NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
 
             clientToSecurity.Add(clientid, new Dictionary<PacketType, NetworkMessageSecurity>());

@@ -114,9 +114,9 @@ namespace Network.Messages
 				}
 			}
 			
-			index += sizeof(float);
+			//index += sizeof(float);
 			
-			randSeed = BitConverter.ToInt64(message, index);
+			//randSeed = BitConverter.ToInt64(message, index);
 		}
 
 		public override void LogData()

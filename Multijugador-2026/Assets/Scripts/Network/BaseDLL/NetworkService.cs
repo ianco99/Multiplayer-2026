@@ -19,6 +19,7 @@ namespace Network.BaseDLL
 	{
 		public bool IsPersistance => true;
 
+		NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
@@ -34,8 +35,15 @@ namespace Network.BaseDLL
 		public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
 		private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
-		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
-			new Dictionary<PacketType, IMessageHandler>();
+		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers = new()
+		{
+			{ PacketType.AddClient, new AddClientHandler() },
+			{ PacketType.HandshakeClient, new HandShakeHandler() },
+			{ PacketType.HandshakeServer, new HandShakeAcknowledgeHandler() },
+			{ PacketType.Ping, new PingHandler() },
+			{ PacketType.Pong, new PongHandler() },
+			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
+		};
 
  		private List<Client> _clientsToRemove = new List<Client>();
 
@@ -76,7 +84,7 @@ namespace Network.BaseDLL
 		private void InitializeConnection()
 		{
 			PacketHandler.Init();
-
+			
 			InitializeMetadataHandlers();
 		}
 		
@@ -346,6 +354,9 @@ namespace Network.BaseDLL
 
 		public void AddClient(string clientName, IPEndPoint ip)
 		{
+			if (!IsServer)
+				return;
+			
 			if (!_ipToId.ContainsKey(ip))
 			{
 				Debug.Log("Adding client: " + clientName);
@@ -355,6 +366,8 @@ namespace Network.BaseDLL
 
 				Connections.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
 
+				//NetworkRandomRegistry.SetSeed(RandSeed, id);
+				
 				_clientId++;
 
 				AcknowledgeHandshake(ip, id);
