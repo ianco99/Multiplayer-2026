@@ -32,6 +32,7 @@ namespace Network
 		private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
 		private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
+		private Dictionary<int, string> _clientNames = new Dictionary<int, string>();
 
 
 		public int MyID = -1;
@@ -61,12 +62,12 @@ namespace Network
 			NetworkRandomRegistry.SetSeed(randSeed, clientId);
 		}
 
-		public void AddClientToList(int clientId, Client client)
+		public void AddClientToList(int clientId, string clientName)
 		{
-			if (!_clients.ContainsKey(clientId))
+			if (!_clientNames.ContainsKey(clientId))
 			{
 				Debug.Log("added client to list");
-				_clients.Add(clientId, client);
+				_clientNames.Add(clientId, clientName);
 			}
 		}
 

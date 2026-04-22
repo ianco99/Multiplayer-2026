@@ -20,6 +20,7 @@ namespace Network.BaseDLL
 		public bool IsPersistance => true;
 
 		NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
+		ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
@@ -48,7 +49,6 @@ namespace Network.BaseDLL
  		private List<Client> _clientsToRemove = new List<Client>();
 
 		private NetworkPacket packetToRead;
-		private int _clientId = 0; // This id should be generated during first handshake
 
 		//TODO: Last ping for each client
 		public DateTime lastPing;
@@ -354,42 +354,9 @@ namespace Network.BaseDLL
 			}
 		}
 
-		public void AddClient(string clientName, IPEndPoint ip)
+		public void AcknowledgeHandshake(IPEndPoint ip, int id)
 		{
-			if (IsServer)
-			{
-				if (!_ipToId.ContainsKey(ip))
-				{
-					Debug.Log("Adding client: " + clientName);
-
-					int id = _clientId;
-					_ipToId.Add(ip, _clientId);
-
-					Connections.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
-
-					//NetworkRandomRegistry.SetSeed(RandSeed, id);
-				
-					_clientId++;
-
-					AcknowledgeHandshake(ip, id);
-
-					//GameObject go = Instantiate(playerObject, null);
-					//go.transform.position = Vector3.zero;
-					//_idToObj.Add(id, go);
-
-					Debug.Log($"CLIENT LIST:");
-
-					foreach (Client client in Connections.Values)
-					{
-						Debug.Log($"{client.id} , {client.name}");
-					}
-				}
-			}
-		}
-
-		private void AcknowledgeHandshake(IPEndPoint ip, int id)
-		{
-			NetworkPacket packet = PacketFactory.BuildHandshakeServer(Connections, id, RandSeed);
+			NetworkPacket packet = PacketFactory.BuildHandshakeServer(ServerManager.Clients, id, RandSeed);
 			SendToConnection(packet, ip);
 		}
 

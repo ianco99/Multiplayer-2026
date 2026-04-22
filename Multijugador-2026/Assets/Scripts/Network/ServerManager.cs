@@ -12,26 +12,42 @@ using UnityEngine;
 internal class ServerManager : IService
 {
 	public bool IsPersistance => true;
-	EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-	PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
+
 	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+	
+	private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
+	public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
+	private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
+	public Dictionary<int, Client> Clients => _clients;
+	
+	private int _currentClientId = 0; // This id should be generated during first handshake
+	
+	public void AddClient(string clientName, IPEndPoint ip)
+	{
+		if (!_ipToId.ContainsKey(ip))
+		{
+			Debug.Log("Adding client: " + clientName);
 
-	[SerializeField] private GameObject playerObject;
+			int id = _currentClientId;
+			_ipToId.Add(ip, _currentClientId);
 
-	public IPAddress IPAddress { get; private set; }
+			_clients.Add(_currentClientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
 
-	public int Port { get; private set; }
+			_currentClientId++;
 
-	public bool initialized = false;
+			NetworkService.AcknowledgeHandshake(ip, id);
 
-	public int timeOut = 30;
+			//GameObject go = Instantiate(playerObject, null);
+			//go.transform.position = Vector3.zero;
+			//_idToObj.Add(id, go);
 
-	public Action<byte[], IPEndPoint> OnReceiveEvent;
+			Debug.Log($"CLIENT LIST:");
 
-	//TODO: Last ping for each client
-	public DateTime lastPing;
-
-	private UdpConnection _connection;
-
+			foreach (Client client in NetworkService.Connections.Values)
+			{
+				Debug.Log($"{client.id} , {client.name}");
+			}
+		}
+	}
 }

@@ -8,7 +8,7 @@ namespace Network.Messages.Handlers
 {
     public class HandShakeHandler : IMessageHandler
     {
-        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
@@ -16,8 +16,7 @@ namespace Network.Messages.Handlers
             {
                 if (message is NetHandShake handShake)
                 {
-                    Debug.Log("waoskers");
-                    NetworkService.AddClient(handShake.clientName, ip);
+                    ServerManager.AddClient(handShake.clientName, ip);
                 }
             }
             catch (Exception e)
