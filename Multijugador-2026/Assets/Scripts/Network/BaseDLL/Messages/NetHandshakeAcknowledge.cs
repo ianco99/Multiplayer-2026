@@ -83,7 +83,7 @@ namespace Network.Messages
 
 			int index = 0;
 
-			while (index < message.Length - sizeof(float))
+			while (index < message.Length - sizeof(long))
 			{
 				nameData.Clear();
 
@@ -114,9 +114,7 @@ namespace Network.Messages
 				}
 			}
 			
-			//index += sizeof(float);
-			
-			//randSeed = BitConverter.ToInt64(message, index);
+			randSeed = BitConverter.ToInt64(message, index);
 		}
 
 		public override void LogData()
@@ -129,6 +127,8 @@ namespace Network.Messages
 			{
 				Debug.Log($"{client.id} , {client.name}");
 			}
+			
+			Debug.Log($"SEED:" + randSeed);
 		}
 	}
 }

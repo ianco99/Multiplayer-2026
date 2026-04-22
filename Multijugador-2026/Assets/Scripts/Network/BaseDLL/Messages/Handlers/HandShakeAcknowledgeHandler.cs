@@ -24,7 +24,7 @@ namespace Network.Messages.Handlers
 
             foreach (Client client in acknowledge.clients.Values)
             {
-                NetworkService.AddClient(client.name, client.ipEndPoint);
+                ClientManager.AddClientToList(client.id, client);
             }
 
             //TODO: Change to eventbus

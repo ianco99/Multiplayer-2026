@@ -72,6 +72,7 @@ namespace Network.BaseDLL
 			_connection = new UdpConnection(port, this);
 
 			RandSeed = DateTime.UtcNow.Millisecond;
+			Debug.LogError(RandSeed);
 			
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
 			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
@@ -354,33 +355,33 @@ namespace Network.BaseDLL
 
 		public void AddClient(string clientName, IPEndPoint ip)
 		{
-			if (!IsServer)
-				return;
-			
-			if (!_ipToId.ContainsKey(ip))
+			if (IsServer)
 			{
-				Debug.Log("Adding client: " + clientName);
-
-				int id = _clientId;
-				_ipToId.Add(ip, _clientId);
-
-				Connections.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
-
-				//NetworkRandomRegistry.SetSeed(RandSeed, id);
-				
-				_clientId++;
-
-				AcknowledgeHandshake(ip, id);
-
-				//GameObject go = Instantiate(playerObject, null);
-				//go.transform.position = Vector3.zero;
-				//_idToObj.Add(id, go);
-
-				Debug.Log($"CLIENT LIST:");
-
-				foreach (Client client in Connections.Values)
+				if (!_ipToId.ContainsKey(ip))
 				{
-					Debug.Log($"{client.id} , {client.name}");
+					Debug.Log("Adding client: " + clientName);
+
+					int id = _clientId;
+					_ipToId.Add(ip, _clientId);
+
+					Connections.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
+
+					//NetworkRandomRegistry.SetSeed(RandSeed, id);
+				
+					_clientId++;
+
+					AcknowledgeHandshake(ip, id);
+
+					//GameObject go = Instantiate(playerObject, null);
+					//go.transform.position = Vector3.zero;
+					//_idToObj.Add(id, go);
+
+					Debug.Log($"CLIENT LIST:");
+
+					foreach (Client client in Connections.Values)
+					{
+						Debug.Log($"{client.id} , {client.name}");
+					}
 				}
 			}
 		}

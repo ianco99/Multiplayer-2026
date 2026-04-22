@@ -27,7 +27,7 @@ namespace Network
 		private const string OwnConnectionMessageData = "Your connection";
 
 		private const float TIME_BETWEEN_PINGS = 1000;
-		
+
 		private readonly byte[] _connectionMessage = Encoding.UTF8.GetBytes("Client connection");
 		private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
@@ -49,19 +49,28 @@ namespace Network
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
 		private NetworkPacket packetToRead;
-		
+
 		public void SetClientData(int clientId, string clientName, long randSeed)
 		{
 			MyID = clientId;
 			MyName = clientName;
-			
+
 			NetworkService.RandSeed = randSeed;
+		}
+
+		public void AddClientToList(int clientId, Client client)
+		{
+			if (!_clients.ContainsKey(clientId))
+			{
+				Debug.Log("added client to list");
+				_clients.Add(clientId, client);
+			}
 		}
 
 		public void SendToServer(NetworkPacket netPacket)
 		{
 			PacketHandler.RegisterPacketToSend(netPacket);
-			
+
 			_connection.Send(netPacket.SerializePacket());
 		}
 
@@ -75,7 +84,7 @@ namespace Network
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
 			}
 		}
-		
+
 		private void PingCallback()
 		{
 			NetworkPacket packet = PacketFactory.BuildPingClient();
@@ -83,6 +92,5 @@ namespace Network
 
 			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
 		}
-		
 	}
 }
