@@ -41,7 +41,7 @@ namespace Network.Packets
 		{
 			byte[] payload = NetHandshakeAcknowledge.Serialize(clients, acknowledgeId, randSeed);
 			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeServer, PacketMetadata.CriticalEncrypted,
-				default(uint), 0,
+				default(uint), -1,
 				payload);
 		}
 

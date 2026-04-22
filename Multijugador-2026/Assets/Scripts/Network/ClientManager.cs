@@ -47,6 +47,7 @@ namespace Network
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+		NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
 
 		private NetworkPacket packetToRead;
 
@@ -56,6 +57,8 @@ namespace Network
 			MyName = clientName;
 
 			NetworkService.RandSeed = randSeed;
+			NetworkRandomRegistry.SetSeed(randSeed, -1);
+			NetworkRandomRegistry.SetSeed(randSeed, clientId);
 		}
 
 		public void AddClientToList(int clientId, Client client)

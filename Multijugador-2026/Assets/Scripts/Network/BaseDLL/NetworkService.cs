@@ -75,7 +75,6 @@ namespace Network.BaseDLL
 			Debug.LogError(RandSeed);
 			
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
-			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 
 			InitializeConnection();
 
@@ -84,8 +83,10 @@ namespace Network.BaseDLL
 
 		private void InitializeConnection()
 		{
-			PacketHandler.Init();
+			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 			
+			PacketHandler.Init();
+
 			InitializeMetadataHandlers();
 		}
 		
