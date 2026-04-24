@@ -58,12 +58,12 @@ namespace Network
 			MyName = clientName;
 
 			NetworkService.RandSeed = randSeed;
-			
+          
 			NetworkService.Connections.Add(clientId, new Client(clientId, clientName));
-			
-			NetworkRandomRegistry.SetSeed(randSeed, -1);
-			NetworkRandomRegistry.SetSeed(randSeed, clientId);
-			
+          
+			// Pass 'false' for isServer
+			NetworkRandomRegistry.SetSeed(randSeed, -1, false); 
+			NetworkRandomRegistry.SetSeed(randSeed, clientId, false); 
 		}
 
 		public void AddClientToList(int clientId, string clientName)

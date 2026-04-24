@@ -133,10 +133,21 @@ namespace Network
 			// 	throw new Exception($"Can't handle encryption for {packetMetadata} metadata");
 			// }
 
+			Debug.LogError("Encrypted length: " + netPacket.payload.Length);
+
+			for (int i = 0; i < netPacket.payload.Length; i++)
+			{
+				Debug.LogError("ENCRYPTED: " + netPacket.payload[i]);
+			}
 
 			byte[] soso = NetworkRandomRegistry.DecryptPayload(netPacket);
 
-			Debug.LogError(soso);
+			Debug.LogError("Decrypted length: " + soso.Length);
+			for (int i = 0; i < soso.Length; i++)
+			{
+				Debug.LogError("DECRYPTED: " + soso[i]);
+			}
+
 			return soso;
 
 			//return payload;

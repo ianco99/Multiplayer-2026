@@ -77,7 +77,9 @@ namespace Network.BaseDLL
 			RandSeed = DateTime.UtcNow.Millisecond;
 			Debug.LogError(RandSeed);
 
+			
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
+			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 
 			InitializeConnection();
 

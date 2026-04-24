@@ -14,6 +14,7 @@ internal class ServerManager : IService
 	public bool IsPersistance => true;
 
 	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+	NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
 	
 	private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
 	public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
@@ -40,6 +41,10 @@ internal class ServerManager : IService
 			NetworkService.Connections.Add(id, newCLient);
 			NetworkService.AcknowledgeHandshake(ip, id);
 
+			// Pass 'true' for isServer
+			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, -1, true);
+			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, id, true);
+			
 			//GameObject go = Instantiate(playerObject, null);
 			//go.transform.position = Vector3.zero;
 			//_idToObj.Add(id, go);

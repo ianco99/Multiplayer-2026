@@ -48,7 +48,7 @@ namespace Network.Packets
 			EventBus.Subscribe<CreatedPacketTypeClassEvent>(HandlePacketTypeClassCreated);
 		}
 
-		public void SetSeed(long seed, int clientid)
+		public void SetSeed(long seed, int clientid, bool isServer) // ADDED isServer
 		{
 			_seed = seed;
 			Debug.Log("set seed: " + seed + "for client id: " + clientid);
@@ -64,8 +64,19 @@ namespace Network.Packets
 
 					for (int i = 0; i < packetTypesToSecure.Count; i++)
 					{
-						GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
-						GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
+						if (isServer)
+						{
+							// Server generates Encryption first (Value 1), then Decryption (Value 2)
+							GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
+							GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
+						}
+						else
+						{
+							// Client generates Decryption first (Value 1) to match Server's Encryption
+							// Then generates Encryption (Value 2) to match Server's Decryption
+							GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
+							GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
+						}
 					}
 				}
 			}
@@ -102,91 +113,86 @@ namespace Network.Packets
 		}
 
 
-		public byte[] DecryptPayload(NetworkPacket networkPacket)
-		{
-			return Decrypt(networkPacket);
-		}
+public byte[] DecryptPayload(NetworkPacket networkPacket)
+       {
+          return Decrypt(networkPacket);
+       }
 
-		private byte[] Decrypt(NetworkPacket networkPacket)
-		{
-			// 1. Get the 8-byte base arrays
-			byte[] baseKey = BitConverter.GetBytes(clientToDecryption[networkPacket.clientId][networkPacket.packetType].key);
+       private byte[] Decrypt(NetworkPacket networkPacket)
+       {
+          // 1. Get the 8-byte base arrays
+          byte[] baseKey = BitConverter.GetBytes(clientToDecryption[networkPacket.clientId][networkPacket.packetType].key);
           
-			// Generate the next long for this packet's IV and convert to bytes
-			clientToDecryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
-			byte[] baseIV = BitConverter.GetBytes(_longBuffer);
+          // FIX: Capture the newly generated long for the IV!
+          long newIvLong = clientToDecryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
+          byte[] baseIV = BitConverter.GetBytes(newIvLong);
           
-			// 2. Expand them to fit AES requirements
-			byte[] Key = ExpandTo32Bytes(baseKey);
-			byte[] IV = ExpandTo16Bytes(baseIV);
+          // 2. Expand them to fit AES requirements
+          byte[] Key = ExpandTo32Bytes(baseKey);
+          byte[] IV = ExpandTo16Bytes(baseIV);
 
-			// Create an Aes object with the specified key and IV.
-			using (Aes aesAlg = Aes.Create())
-			{
-				aesAlg.Key = Key;
-				aesAlg.IV = IV;
+          // Create an Aes object with the specified key and IV.
+          using (Aes aesAlg = Aes.Create())
+          {
+             aesAlg.Key = Key;
+             aesAlg.IV = IV;
 
-				ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
+             ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
 
-				using (MemoryStream msDecrypt = new(networkPacket.payload))
-				{
-					using (CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read))
-					{
-						using (MemoryStream msPlain = new MemoryStream())
-						{
-							csDecrypt.CopyTo(msPlain);
-							return msPlain.ToArray();
-						}
-					}
-				}
-			}
-		}
+             using (MemoryStream msDecrypt = new(networkPacket.payload))
+             {
+                using (CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read))
+                {
+                   using (MemoryStream msPlain = new MemoryStream())
+                   {
+                      csDecrypt.CopyTo(msPlain);
+                      return msPlain.ToArray();
+                   }
+                }
+             }
+          }
+       }
 
-		public byte[] EncryptPayload(NetworkPacket networkPacket)
-		{
-			return Encrypt(networkPacket);
-		}
+       public byte[] EncryptPayload(NetworkPacket networkPacket)
+       {
+          return Encrypt(networkPacket);
+       }
 
-		private byte[] Encrypt(NetworkPacket networkPacket)
-		{
-			// 1. Get the 8-byte base arrays
-			byte[] baseKey = BitConverter.GetBytes(clientToEncryption[networkPacket.clientId][networkPacket.packetType].key);
+       private byte[] Encrypt(NetworkPacket networkPacket)
+       {
+          // 1. Get the 8-byte base arrays
+          byte[] baseKey = BitConverter.GetBytes(clientToEncryption[networkPacket.clientId][networkPacket.packetType].key);
           
-			// Generate the next long for this packet's IV and convert to bytes
-			clientToEncryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
-			byte[] baseIV = BitConverter.GetBytes(_longBuffer);
+          // FIX: Capture the newly generated long for the IV!
+          long newIvLong = clientToEncryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
+          byte[] baseIV = BitConverter.GetBytes(newIvLong);
 
-			// 2. Expand them to fit AES requirements
-			byte[] Key = ExpandTo32Bytes(baseKey);
-			byte[] IV = ExpandTo16Bytes(baseIV);
+          // 2. Expand them to fit AES requirements
+          byte[] Key = ExpandTo32Bytes(baseKey);
+          byte[] IV = ExpandTo16Bytes(baseIV);
 
-			byte[] encrypted;
+          byte[] encrypted;
 
-			using (Aes aesAlg = Aes.Create())
-			{
-				aesAlg.Key = Key;
-				aesAlg.IV = IV;
+          using (Aes aesAlg = Aes.Create())
+          {
+             aesAlg.Key = Key;
+             aesAlg.IV = IV;
 
-				ICryptoTransform encryptor = aesAlg.CreateEncryptor(aesAlg.Key, aesAlg.IV);
+             ICryptoTransform encryptor = aesAlg.CreateEncryptor(aesAlg.Key, aesAlg.IV);
 
-				using (MemoryStream msEncrypt = new MemoryStream())
-				{
-					using (CryptoStream csEncrypt = new CryptoStream(msEncrypt, encryptor, CryptoStreamMode.Write))
-					{
-						// Note: StreamWriter is used here assuming networkPacket.payload is a byte[] that you are writing. 
-						// If payload is a byte[], use csEncrypt.Write() directly instead of StreamWriter.
-						using (StreamWriter swEncrypt = new StreamWriter(csEncrypt))
-						{
-							swEncrypt.Write(networkPacket.payload);
-						}
+             using (MemoryStream msEncrypt = new MemoryStream())
+             {
+                using (CryptoStream csEncrypt = new CryptoStream(msEncrypt, encryptor, CryptoStreamMode.Write))
+                {
+                   // FIX: Removed StreamWriter! Write the raw bytes directly to the CryptoStream.
+                   csEncrypt.Write(networkPacket.payload, 0, networkPacket.payload.Length);
+                }
+                encrypted = msEncrypt.ToArray();
+             }
+          }
 
-						encrypted = msEncrypt.ToArray();
-					}
-				}
-			}
-
-			return encrypted;
-		}
+          return encrypted;
+       }
 		
 		/// <summary>
 		/// Quadruplicates an 8-byte array to create a 32-byte array (256-bit).
