@@ -2,8 +2,11 @@ using ianco99.ToolBox.Pool;
 using MathNet.Numerics.Random;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.Design;
 using System.IO;
 using System.Security.Cryptography;
+using ianco99.ToolBox.Services;
+using UnityEngine;
 
 namespace Network.Packets
 {
@@ -49,6 +52,8 @@ namespace Network.Packets
 
     public struct NetworkPacket : IResettable
     {
+        NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
+        
         public const int CHECKSUM_SIZE = 8;
 
         public PacketType packetType; //LO ASIGNO YO
@@ -80,7 +85,15 @@ namespace Network.Packets
             outData.AddRange(BitConverter.GetBytes(packetId));
             outData.AddRange(BitConverter.GetBytes(clientId));
 
-            outData.AddRange(payload);
+            if (packetMetadata.HasFlag(PacketMetadata.Encrypted))
+            {
+                byte[] sasa = NetworkRandomRegistry.EncryptPayload(this);
+                outData.AddRange(sasa);
+                Debug.LogError(sasa);<
+            }
+            else
+                outData.AddRange(payload);
+
 
             checksum1 = ProcessChecksum(outData.ToArray());
 
@@ -102,7 +115,11 @@ namespace Network.Packets
             outData.AddRange(BitConverter.GetBytes(clientId));
 
             if (packetMetadata.HasFlag(PacketMetadata.Encrypted))
-                outData.AddRange(EncryptPayload(payload, secretSeed, randomSeed));
+            {
+                byte[] sasa = NetworkRandomRegistry.EncryptPayload(this);
+                outData.AddRange(sasa);
+                Debug.LogError(sasa);
+            }
             else
                 outData.AddRange(payload);
 
@@ -159,8 +176,9 @@ namespace Network.Packets
             }
         }
 
-        private static byte[] EncryptPayload(byte[] payload, int secretSeed, int randomSeed)
+        public static byte[] EncryptPayload(byte[] payload, int secretSeed, int randomSeed)
         {
+            //NetworkRandomRegistry
             Aes.Create();
 
             byte[] parsedKey = BitConverter.GetBytes(secretSeed);

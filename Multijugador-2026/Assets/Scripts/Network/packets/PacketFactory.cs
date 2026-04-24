@@ -32,7 +32,7 @@ namespace Network.Packets
 		{
 			byte[] nameData = Encoding.UTF8.GetBytes(clientName);
 
-			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeClient, PacketMetadata.CriticalEncrypted,
+			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeClient, PacketMetadata.Critical,
 				default(uint),
 				0, nameData);
 		}
@@ -40,7 +40,7 @@ namespace Network.Packets
 		public NetworkPacket BuildHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId, long randSeed)
 		{
 			byte[] payload = NetHandshakeAcknowledge.Serialize(clients, acknowledgeId, randSeed);
-			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeServer, PacketMetadata.CriticalEncrypted,
+			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeServer, PacketMetadata.Critical,
 				default(uint), -1,
 				payload);
 		}

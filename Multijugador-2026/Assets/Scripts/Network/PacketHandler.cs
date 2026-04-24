@@ -8,14 +8,17 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Security.Cryptography;
+using UnityEngine;
 
 namespace Network
 {
-    public static class PacketHandler
+	public static class PacketHandler
 	{
 		private static EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-		private static Aes encryptAES;
+		private static NetworkRandomRegistry NetworkRandomRegistry =>
+			ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
+
 		private static Aes decryptAES;
 
 		private static int randomSeed;
@@ -34,7 +37,7 @@ namespace Network
 		};
 
 		public static void Init()
-        {
+		{
 			_handlers = new()
 			{
 				{ PacketType.HandshakeClient, new NetHandShake() },
@@ -50,7 +53,7 @@ namespace Network
 		{
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Encrypted))
 			{
-				netPacket.payload = DecryptPayload(netPacket.payload, netPacket.packetMetadata);
+				netPacket.payload = DecryptPayload(netPacket);
 			}
 
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
@@ -67,6 +70,10 @@ namespace Network
 				else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
 				{
 					EventBus.Raise<ReceivedImportantAcknowledgePacketEvent>(netPacket);
+				}
+				else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
+				{
+					EventBus.Raise<ReceivedAcknowledgeCriticalPacketEvent>(netPacket);
 				}
 			}
 			else
@@ -96,43 +103,43 @@ namespace Network
 
 		public static void HandleFirstPacket(NetworkPacket netPacket, IPEndPoint ipEndPoint)
 		{
-			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Encrypted))
+			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
 			{
-				netPacket.payload = DecryptPayload(netPacket.payload, netPacket.packetMetadata);
-
-				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
-				{
-					EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint);
-				}
+				EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint);
 			}
 		}
 
 
-		private static byte[] DecryptPayload(byte[] payload, PacketMetadata packetMetadata)
+		private static byte[] DecryptPayload(NetworkPacket netPacket)
 		{
-			if (packetMetadata.HasFlag(PacketMetadata.Critical))
-			{
-			}
-			else if (packetMetadata.HasFlag(PacketMetadata.Important) &&
-			         packetMetadata.HasFlag(PacketMetadata.Sortable))
-			{
-			}
-			else if (packetMetadata.HasFlag(PacketMetadata.Important))
-			{
-			}
-			else if (packetMetadata.HasFlag(PacketMetadata.Sortable))
-			{
-			}
-			else if (packetMetadata.HasFlag(PacketMetadata.Simple))
-			{
-			}
-			else
-			{
-				throw new Exception($"Can't handle encryption for {packetMetadata} metadata");
-			}
+			// if (packetMetadata.HasFlag(PacketMetadata.Critical))
+			// {
+			// }
+			// else if (packetMetadata.HasFlag(PacketMetadata.Important) &&
+			//          packetMetadata.HasFlag(PacketMetadata.Sortable))
+			// {
+			// }
+			// else if (packetMetadata.HasFlag(PacketMetadata.Important))
+			// {
+			// }
+			// else if (packetMetadata.HasFlag(PacketMetadata.Sortable))
+			// {
+			// }
+			// else if (packetMetadata.HasFlag(PacketMetadata.Simple))
+			// {
+			// }
+			// else
+			// {
+			// 	throw new Exception($"Can't handle encryption for {packetMetadata} metadata");
+			// }
 
-			//return NetworkPacket.DecryptBytes(payload);
-			return payload;
+
+			byte[] soso = NetworkRandomRegistry.DecryptPayload(netPacket);
+
+			Debug.LogError(soso);
+			return soso;
+
+			//return payload;
 		}
 
 

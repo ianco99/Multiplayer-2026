@@ -27,15 +27,17 @@ internal class ServerManager : IService
 	{
 		if (!_ipToId.ContainsKey(ip))
 		{
-			Debug.Log("Adding client: " + clientName);
+			Debug.LogError("Adding client: " + clientName);
 
 			int id = _currentClientId;
 			_ipToId.Add(ip, _currentClientId);
 
-			_clients.Add(_currentClientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
+			Client newCLient = new Client(ip, id, Time.realtimeSinceStartup, clientName);
+			_clients.Add(_currentClientId, newCLient);
 
 			_currentClientId++;
 
+			NetworkService.Connections.Add(id, newCLient);
 			NetworkService.AcknowledgeHandshake(ip, id);
 
 			//GameObject go = Instantiate(playerObject, null);
@@ -44,7 +46,7 @@ internal class ServerManager : IService
 
 			Debug.Log($"CLIENT LIST:");
 
-			foreach (Client client in NetworkService.Connections.Values)
+			foreach (Client client in _clients.Values)
 			{
 				Debug.Log($"{client.id} , {client.name}");
 			}

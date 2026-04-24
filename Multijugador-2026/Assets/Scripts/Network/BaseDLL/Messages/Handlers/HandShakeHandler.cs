@@ -9,6 +9,7 @@ namespace Network.Messages.Handlers
     public class HandShakeHandler : IMessageHandler
     {
         ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
@@ -16,6 +17,7 @@ namespace Network.Messages.Handlers
             {
                 if (message is NetHandShake handShake)
                 {
+                    Debug.LogError("we need to add the client now");
                     ServerManager.AddClient(handShake.clientName, ip);
                 }
             }

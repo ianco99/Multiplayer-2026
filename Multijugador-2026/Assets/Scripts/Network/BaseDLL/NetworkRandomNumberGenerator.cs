@@ -48,9 +48,25 @@ namespace Network.BaseDLL
 				data[i] = (byte)(_currentState >> 16);
 			}
 		}
-
-		public void Decrypt(byte[] data, long key)
+		
+		/// <summary>
+		/// Generates a 32-byte (256-bit) array for an AES Key.
+		/// </summary>
+		public byte[] GetKey()
 		{
+			byte[] keyData = new byte[32];
+			GetBytes(keyData);
+			return keyData;
+		}
+
+		/// <summary>
+		/// Generates a 16-byte (128-bit) array for an AES IV.
+		/// </summary>
+		public byte[] GetIV()
+		{
+			byte[] ivData = new byte[16];
+			GetBytes(ivData);
+			return ivData;
 		}
 	}
 }

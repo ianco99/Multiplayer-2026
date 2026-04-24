@@ -1,5 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Security.Cryptography;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.BaseDLL;
@@ -8,86 +10,206 @@ using UnityEngine;
 
 namespace Network.Packets
 {
-    internal sealed class NetworkMessageSecurity
-    {
-        public long key;
-        public NetworkRandomNumberGenerator ivGenerator;
-    }
+	internal sealed class NetworkMessageSecurity
+	{
+		public long key;
+		public NetworkRandomNumberGenerator ivGenerator;
+	}
 
-    internal sealed class NetworkRandomRegistry : IService
-    {
-        public bool IsPersistance => true;
+	internal sealed class NetworkRandomRegistry : IService
+	{
+		public bool IsPersistance => true;
 
-        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
-        private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToSecurity = new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
+		private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToEncryption =
+			new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
 
-        private Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>> networkNumberGenerators =
-            new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>>();
+		private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToDecryption =
+			new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
 
-        private List<PacketType> packetTypesToSecure = new List<PacketType>();
+		private Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>> networkNumberGenerators =
+			new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>>();
 
-        private long _seed;
+		private List<PacketType> packetTypesToSecure = new List<PacketType>();
 
-        private byte[] byteBuffer = new byte[8];
-        private long _longBuffer = 0;
+		private long _seed;
 
-        private Dictionary<int, NetworkRandomNumberGenerator> randomGenerator = new Dictionary<int, NetworkRandomNumberGenerator>();
+		private byte[] byteBuffer = new byte[8];
+		private long _longBuffer = 0;
+
+		private Dictionary<int, NetworkRandomNumberGenerator> randomGenerator =
+			new Dictionary<int, NetworkRandomNumberGenerator>();
 
 
-        internal NetworkRandomRegistry()
-        {
-            EventBus.Subscribe<CreatedPacketTypeClassEvent>(HandlePacketTypeClassCreated);
-        }
+		internal NetworkRandomRegistry()
+		{
+			EventBus.Subscribe<CreatedPacketTypeClassEvent>(HandlePacketTypeClassCreated);
+		}
 
-        public void SetSeed(long seed, int clientid)
-        {
-            _seed = seed;
-            Debug.Log("set seed");
+		public void SetSeed(long seed, int clientid)
+		{
+			_seed = seed;
+			Debug.Log("set seed: " + seed + "for client id: " + clientid);
 
-            foreach (KeyValuePair<int, Client> item in NetworkService.Connections)
-            {
-                if (clientid == item.Key)
-                {
-                    //TODO: Check if client already existed and troubleshoot it
-                    randomGenerator.Add(item.Key, new NetworkRandomNumberGenerator(_seed));
+			foreach (KeyValuePair<int, Client> item in NetworkService.Connections)
+			{
+				if (clientid == item.Key)
+				{
+					//TODO: Check if client already existed and troubleshoot it
+					randomGenerator.Add(item.Key, new NetworkRandomNumberGenerator(_seed));
+					clientToEncryption.Add(clientid, new Dictionary<PacketType, NetworkMessageSecurity>());
+					clientToDecryption.Add(clientid, new Dictionary<PacketType, NetworkMessageSecurity>());
 
-                    for (int i = 0; i < packetTypesToSecure.Count; i++)
-                    {
-                        GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
-                    }
-                }
-            }
-        }
+					for (int i = 0; i < packetTypesToSecure.Count; i++)
+					{
+						GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
+						GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
+					}
+				}
+			}
+		}
 
-        private void HandlePacketTypeClassCreated(in CreatedPacketTypeClassEvent createdPacketTypeClassEvent)
-        {
-            Debug.Log("packet type created");
+		private void HandlePacketTypeClassCreated(in CreatedPacketTypeClassEvent createdPacketTypeClassEvent)
+		{
+			packetTypesToSecure.Add(createdPacketTypeClassEvent.PacketType);
+		}
 
-            packetTypesToSecure.Add(createdPacketTypeClassEvent.PacketType);
-        }
 
-        
+		private void GenerateEncryptionSecurity(int clientid, PacketType packetType)
+		{
+			NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
 
-        private void GenerateEncryptionSecurity(int clientid, PacketType packetType)
-        {
-            Debug.Log($"waoskers{packetType}");
-            NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
+			clientToEncryption[clientid].Add(packetType, new NetworkMessageSecurity());
 
-            clientToSecurity.Add(clientid, new Dictionary<PacketType, NetworkMessageSecurity>());
-            clientToSecurity[clientid].Add(packetType, new NetworkMessageSecurity());
+			_longBuffer = randomGen.GetLong(byteBuffer);
 
-            _longBuffer = randomGen.GetLong(byteBuffer);
+			clientToEncryption[clientid][packetType].key = _longBuffer;
+			clientToEncryption[clientid][packetType].ivGenerator = new NetworkRandomNumberGenerator(_longBuffer);
+		}
 
-            clientToSecurity[clientid][packetType].key = _longBuffer;
-            clientToSecurity[clientid][packetType].ivGenerator = new NetworkRandomNumberGenerator(_longBuffer);
-        }
+		private void GenerateDecryptionSecurity(int clientid, PacketType packetType)
+		{
+			NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
 
-        private void GenerateDecryptionSecurity(int clientid, PacketType packetType)
-        {
+			clientToDecryption[clientid].Add(packetType, new NetworkMessageSecurity());
 
-        }
+			_longBuffer = randomGen.GetLong(byteBuffer);
 
-    }
+			clientToDecryption[clientid][packetType].key = _longBuffer;
+			clientToDecryption[clientid][packetType].ivGenerator = new NetworkRandomNumberGenerator(_longBuffer);
+		}
+
+
+		public byte[] DecryptPayload(NetworkPacket networkPacket)
+		{
+			return Decrypt(networkPacket);
+		}
+
+		private byte[] Decrypt(NetworkPacket networkPacket)
+		{
+			// 1. Get the 8-byte base arrays
+			byte[] baseKey = BitConverter.GetBytes(clientToDecryption[networkPacket.clientId][networkPacket.packetType].key);
+          
+			// Generate the next long for this packet's IV and convert to bytes
+			clientToDecryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
+			byte[] baseIV = BitConverter.GetBytes(_longBuffer);
+          
+			// 2. Expand them to fit AES requirements
+			byte[] Key = ExpandTo32Bytes(baseKey);
+			byte[] IV = ExpandTo16Bytes(baseIV);
+
+			// Create an Aes object with the specified key and IV.
+			using (Aes aesAlg = Aes.Create())
+			{
+				aesAlg.Key = Key;
+				aesAlg.IV = IV;
+
+				ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
+
+				using (MemoryStream msDecrypt = new(networkPacket.payload))
+				{
+					using (CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read))
+					{
+						using (MemoryStream msPlain = new MemoryStream())
+						{
+							csDecrypt.CopyTo(msPlain);
+							return msPlain.ToArray();
+						}
+					}
+				}
+			}
+		}
+
+		public byte[] EncryptPayload(NetworkPacket networkPacket)
+		{
+			return Encrypt(networkPacket);
+		}
+
+		private byte[] Encrypt(NetworkPacket networkPacket)
+		{
+			// 1. Get the 8-byte base arrays
+			byte[] baseKey = BitConverter.GetBytes(clientToEncryption[networkPacket.clientId][networkPacket.packetType].key);
+          
+			// Generate the next long for this packet's IV and convert to bytes
+			clientToEncryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
+			byte[] baseIV = BitConverter.GetBytes(_longBuffer);
+
+			// 2. Expand them to fit AES requirements
+			byte[] Key = ExpandTo32Bytes(baseKey);
+			byte[] IV = ExpandTo16Bytes(baseIV);
+
+			byte[] encrypted;
+
+			using (Aes aesAlg = Aes.Create())
+			{
+				aesAlg.Key = Key;
+				aesAlg.IV = IV;
+
+				ICryptoTransform encryptor = aesAlg.CreateEncryptor(aesAlg.Key, aesAlg.IV);
+
+				using (MemoryStream msEncrypt = new MemoryStream())
+				{
+					using (CryptoStream csEncrypt = new CryptoStream(msEncrypt, encryptor, CryptoStreamMode.Write))
+					{
+						// Note: StreamWriter is used here assuming networkPacket.payload is a byte[] that you are writing. 
+						// If payload is a byte[], use csEncrypt.Write() directly instead of StreamWriter.
+						using (StreamWriter swEncrypt = new StreamWriter(csEncrypt))
+						{
+							swEncrypt.Write(networkPacket.payload);
+						}
+
+						encrypted = msEncrypt.ToArray();
+					}
+				}
+			}
+
+			return encrypted;
+		}
+		
+		/// <summary>
+		/// Quadruplicates an 8-byte array to create a 32-byte array (256-bit).
+		/// </summary>
+		private byte[] ExpandTo32Bytes(byte[] eightByteArray)
+		{
+			byte[] expanded = new byte[32];
+			Buffer.BlockCopy(eightByteArray, 0, expanded, 0, 8);
+			Buffer.BlockCopy(eightByteArray, 0, expanded, 8, 8);
+			Buffer.BlockCopy(eightByteArray, 0, expanded, 16, 8);
+			Buffer.BlockCopy(eightByteArray, 0, expanded, 24, 8);
+			return expanded;
+		}
+
+		/// <summary>
+		/// Duplicates an 8-byte array to create a 16-byte array (128-bit).
+		/// </summary>
+		private byte[] ExpandTo16Bytes(byte[] eightByteArray)
+		{
+			byte[] expanded = new byte[16];
+			Buffer.BlockCopy(eightByteArray, 0, expanded, 0, 8);
+			Buffer.BlockCopy(eightByteArray, 0, expanded, 8, 8);
+			return expanded;
+		}
+	}
 }

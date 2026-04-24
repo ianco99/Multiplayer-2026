@@ -7,9 +7,12 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network.Events;
+using Network.Messages;
 using Network.Messages.Handlers;
 using Network.Packets;
+using NPOI.SS.Formula.Functions;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Network.BaseDLL
 {
@@ -46,7 +49,7 @@ namespace Network.BaseDLL
 			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
 		};
 
- 		private List<Client> _clientsToRemove = new List<Client>();
+		private List<Client> _clientsToRemove = new List<Client>();
 
 		private NetworkPacket packetToRead;
 
@@ -73,7 +76,7 @@ namespace Network.BaseDLL
 
 			RandSeed = DateTime.UtcNow.Millisecond;
 			Debug.LogError(RandSeed);
-			
+
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
 
 			InitializeConnection();
@@ -84,12 +87,12 @@ namespace Network.BaseDLL
 		private void InitializeConnection()
 		{
 			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
-			
+
 			PacketHandler.Init();
 
 			InitializeMetadataHandlers();
 		}
-		
+
 		private void InitializeMetadataHandlers()
 		{
 			EventBus.Subscribe<ExecuteSimplePacketEvent>(ExecutePacket);
@@ -116,14 +119,14 @@ namespace Network.BaseDLL
 				_connection.FlushReceiveData();
 				CheckLatency();
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
-				
+
 				PacketMetadata data;
 				if (Input.GetKeyDown(KeyCode.Alpha1))
 				{
 					data = PacketMetadata.CriticalEncrypted;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
 						ClientManager.MyID,
-						new byte[0]);
+						BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
 
 					SendToServer(packet);
 				}
@@ -151,7 +154,7 @@ namespace Network.BaseDLL
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
 						data,
 						packetId: 3, ClientManager.MyID, new byte[0]);
-					
+
 					SendToServer(packet);
 				}
 
@@ -207,8 +210,10 @@ namespace Network.BaseDLL
 			Debug.Log(
 				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeCriticalPacketEvent.netPacket.packetType} WITH ID {sendAcknowledgeCriticalPacketEvent.netPacket.packetId}");
 
-			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
-				sendAcknowledgeCriticalPacketEvent.netPacket.packetId, sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
+			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
+				sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
+				sendAcknowledgeCriticalPacketEvent.netPacket.packetId,
+				sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
 
 			SendToConnection(netPacket, Connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
 		}
@@ -220,7 +225,8 @@ namespace Network.BaseDLL
 				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeImportantSortablePacketEvent.packetType} WITH ID {sendAcknowledgeImportantSortablePacketEvent.packetID}");
 
 			NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
-				sendAcknowledgeImportantSortablePacketEvent.packetType, sendAcknowledgeImportantSortablePacketEvent.packetID,
+				sendAcknowledgeImportantSortablePacketEvent.packetType,
+				sendAcknowledgeImportantSortablePacketEvent.packetID,
 				sendAcknowledgeImportantSortablePacketEvent.clientId);
 
 			SendToConnection(netPacket, Connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
@@ -344,14 +350,15 @@ namespace Network.BaseDLL
 		{
 			packetToRead = NetworkPacket.DeserializePacket(data);
 
-			if (!Connections.ContainsKey(packetToRead.clientId))
-			{
-				PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
-			}
-			else
-			{
-				PacketHandler.HandlePacket(packetToRead);
-			}
+				if (!Connections.ContainsKey(packetToRead.clientId))
+				{
+					PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
+				}
+				else
+				{
+					PacketHandler.HandlePacket(packetToRead);
+				}
+			
 		}
 
 		public void AcknowledgeHandshake(IPEndPoint ip, int id)
@@ -385,7 +392,7 @@ namespace Network.BaseDLL
 				_idToObj.Clear();
 				Connections.Clear();
 				_connection?.Close();
-				_connection = null;	
+				_connection = null;
 			}
 		}
 
@@ -403,7 +410,7 @@ namespace Network.BaseDLL
 		public void Dispose()
 		{
 			SendDisconnectNotify();
-			
+
 			_ipToId.Clear();
 			_idToObj.Clear();
 			Connections.Clear();
