@@ -112,27 +112,6 @@ namespace Network
 
 		private static byte[] DecryptPayload(NetworkPacket netPacket)
 		{
-			// if (packetMetadata.HasFlag(PacketMetadata.Critical))
-			// {
-			// }
-			// else if (packetMetadata.HasFlag(PacketMetadata.Important) &&
-			//          packetMetadata.HasFlag(PacketMetadata.Sortable))
-			// {
-			// }
-			// else if (packetMetadata.HasFlag(PacketMetadata.Important))
-			// {
-			// }
-			// else if (packetMetadata.HasFlag(PacketMetadata.Sortable))
-			// {
-			// }
-			// else if (packetMetadata.HasFlag(PacketMetadata.Simple))
-			// {
-			// }
-			// else
-			// {
-			// 	throw new Exception($"Can't handle encryption for {packetMetadata} metadata");
-			// }
-
 			Debug.LogError("Encrypted length: " + netPacket.payload.Length);
 
 			for (int i = 0; i < netPacket.payload.Length; i++)
@@ -149,8 +128,6 @@ namespace Network
 			}
 
 			return soso;
-
-			//return payload;
 		}
 
 
