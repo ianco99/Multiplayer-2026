@@ -14,7 +14,12 @@ TODO-List:
   
 
 Requirements:
+
+DONE:
 * Encryptation
+
+
+LEFT:
 * Encrypted Checksums
 * Checksums verification and declines
 * Assembly separation
