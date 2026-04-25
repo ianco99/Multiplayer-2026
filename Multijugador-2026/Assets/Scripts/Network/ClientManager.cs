@@ -59,6 +59,7 @@ namespace Network
 
 			NetworkService.RandSeed = randSeed;
           
+			NetworkService.Connections.Add(-1, new Client(-1, "Server"));
 			NetworkService.Connections.Add(clientId, new Client(clientId, clientName));
           
 			// Pass 'false' for isServer

@@ -91,11 +91,15 @@ namespace Network.Packets
 
 				for (int i = 0; i < payload.Length; i++)
 				{
-					Debug.LogError("ENCRYPTED: " + payload[i]);
+					Debug.LogError("ORIGINAL: " + payload[i]);
 				}
 
 				byte[] sasa = NetworkRandomRegistry.EncryptPayload(this);
 				Debug.LogError("Encrypted length: " + sasa.Length);
+				for (int i = 0; i < payload.Length; i++)
+				{
+					Debug.LogError("ENCRYPTED: " + sasa[i]);
+				}
 
 				outData.AddRange(sasa);
 			}

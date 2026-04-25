@@ -38,6 +38,7 @@ internal class ServerManager : IService
 
 			_currentClientId++;
 
+			NetworkService.Connections.Add(-1, new Client(-1, "Server"));
 			NetworkService.Connections.Add(id, newCLient);
 			NetworkService.AcknowledgeHandshake(ip, id);
 

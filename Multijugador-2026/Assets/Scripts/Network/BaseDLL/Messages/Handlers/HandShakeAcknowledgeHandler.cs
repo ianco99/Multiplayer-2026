@@ -29,7 +29,6 @@ namespace Network.Messages.Handlers
 				ClientManager.AddClientToList(client.id, client.name);
 			}
 
-			NetworkService.Connections.Add(-1, new Client(-1, "Server"));
 
 			//TODO: Change to eventbus
 			ClientManager.SetClientData(acknowledge.acknowledgeId, acknowledge.acknowledgeClient.name,

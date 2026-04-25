@@ -77,7 +77,7 @@ namespace Network.BaseDLL
 			RandSeed = DateTime.UtcNow.Millisecond;
 			Debug.LogError(RandSeed);
 
-			
+
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
 			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 
@@ -127,10 +127,13 @@ namespace Network.BaseDLL
 				{
 					data = PacketMetadata.CriticalEncrypted;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-						ClientManager.MyID,
+						-1,
 						BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
 
-					SendToServer(packet);
+					if (!IsServer)
+						SendToServer(packet);
+					else
+						SendToConnection(packet, Connections[0].ipEndPoint);
 				}
 
 				if (Input.GetKeyDown(KeyCode.Alpha2))
@@ -352,15 +355,14 @@ namespace Network.BaseDLL
 		{
 			packetToRead = NetworkPacket.DeserializePacket(data);
 
-				if (!Connections.ContainsKey(packetToRead.clientId))
-				{
-					PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
-				}
-				else
-				{
-					PacketHandler.HandlePacket(packetToRead);
-				}
-			
+			if (!Connections.ContainsKey(packetToRead.clientId))
+			{
+				PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
+			}
+			else
+			{
+				PacketHandler.HandlePacket(packetToRead);
+			}
 		}
 
 		public void AcknowledgeHandshake(IPEndPoint ip, int id)
