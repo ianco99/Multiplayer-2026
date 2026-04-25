@@ -1,34 +1,34 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Text;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using Network.Events;
 using Network.Packets;
 using UnityEngine;
 
 namespace Network.Messages
 {
-    public class NetAddClient : IMessage
+    public class NetAddClient : BaseMessage
     {
         public int IDToAdd;
         public string NameToAdd;
 
-        public NetAddClient(int idToAdd, string nameToAdd)
+
+        public NetAddClient(int idToAdd, string nameToAdd) : base(PacketType.AddClient)
         {
             IDToAdd = idToAdd;
             NameToAdd = nameToAdd;
         }
         
-        public NetAddClient()
+        public NetAddClient() : base(PacketType.AddClient)
         {
             IDToAdd = 0;
             NameToAdd = null;
         }
         
-        public PacketType GetMessageType()
-        {
-            return PacketType.AddClient;
-        }
 
-        public byte[] Serialize()
+        public override byte[] Serialize()
         {
             List<byte> outData = new List<byte>();
             
@@ -40,7 +40,7 @@ namespace Network.Messages
             return outData.ToArray();
         }
 
-        public void LoadData(byte[] message)
+        public override void LoadData(byte[] message)
         {
             List<byte> outData = new List<byte>();
         
@@ -57,7 +57,7 @@ namespace Network.Messages
             NameToAdd = nameData;
         }
 
-        public void LogData()
+        public override void LogData()
         {
             Debug.Log($"NETADDCLIENT: {NameToAdd} , {IDToAdd}");
         }

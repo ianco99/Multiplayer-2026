@@ -12,26 +12,50 @@ using UnityEngine;
 internal class ServerManager : IService
 {
 	public bool IsPersistance => true;
-	EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-	PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
+
 	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+	NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
+	
+	private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
+	public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
+	private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
+	public Dictionary<int, Client> Clients => _clients;
+	
+	private int _currentClientId = 0; // This id should be generated during first handshake
+	
+	public void AddClient(string clientName, IPEndPoint ip)
+	{
+		if (!_ipToId.ContainsKey(ip))
+		{
+			Debug.LogError("Adding client: " + clientName);
 
-	[SerializeField] private GameObject playerObject;
+			int id = _currentClientId;
+			_ipToId.Add(ip, _currentClientId);
 
-	public IPAddress IPAddress { get; private set; }
+			Client newCLient = new Client(ip, id, Time.realtimeSinceStartup, clientName);
+			_clients.Add(_currentClientId, newCLient);
 
-	public int Port { get; private set; }
+			_currentClientId++;
 
-	public bool initialized = false;
+			NetworkService.Connections.Add(-1, new Client(-1, "Server"));
+			NetworkService.Connections.Add(id, newCLient);
+			NetworkService.AcknowledgeHandshake(ip, id);
 
-	public int timeOut = 30;
+			// Pass 'true' for isServer
+			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, -1, true);
+			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, id, true);
+			
+			//GameObject go = Instantiate(playerObject, null);
+			//go.transform.position = Vector3.zero;
+			//_idToObj.Add(id, go);
 
-	public Action<byte[], IPEndPoint> OnReceiveEvent;
+			Debug.Log($"CLIENT LIST:");
 
-	//TODO: Last ping for each client
-	public DateTime lastPing;
-
-	private UdpConnection _connection;
-
+			foreach (Client client in _clients.Values)
+			{
+				Debug.Log($"{client.id} , {client.name}");
+			}
+		}
+	}
 }

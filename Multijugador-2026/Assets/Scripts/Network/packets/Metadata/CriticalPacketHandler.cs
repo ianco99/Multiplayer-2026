@@ -29,7 +29,7 @@ namespace Network.Packets
 
         private void HandleFirstReceive(in ReceivedFirstCriticalPacketEvent receivedCriticalPacketEvent)
         {
-            Debug.Log("Handling critical packet");
+            Debug.LogError("Handling critical packet");
 
             bool newEntry = false;
             bool executeFlag = false;
@@ -68,7 +68,7 @@ namespace Network.Packets
                 }
             }
 
-            EventBus.Raise<SendAcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
+            //EventBus.Raise<SendAcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
 
             if (executeFlag)
             {
@@ -157,7 +157,7 @@ namespace Network.Packets
                 }
             }
 
-            EventBus.Raise<SendAcknowledgeCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket);
+            //EventBus.Raise<SendAcknowledgeCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket);
 
             if (executeFlag)
             {

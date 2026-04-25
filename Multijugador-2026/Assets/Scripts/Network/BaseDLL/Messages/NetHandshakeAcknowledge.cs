@@ -6,14 +6,14 @@ using UnityEngine;
 
 namespace Network.Messages
 {
-	public class NetHandshakeAcknowledge : IMessage
+	public class NetHandshakeAcknowledge : BaseMessage
 	{
 		public Dictionary<int, Client> clients;
 		public int acknowledgeId;
 		public Client acknowledgeClient;
 		public long randSeed;
 
-		public NetHandshakeAcknowledge(Dictionary<int, Client> clients, int acknowledgeId)
+		public NetHandshakeAcknowledge(Dictionary<int, Client> clients, int acknowledgeId) : base(PacketType.HandshakeServer)
 		{
 			this.clients = new Dictionary<int, Client>(clients);
 
@@ -23,17 +23,12 @@ namespace Network.Messages
 			this.clients.Remove(acknowledgeId);
 		}
 
-		public NetHandshakeAcknowledge()
+		public NetHandshakeAcknowledge() : base(PacketType.HandshakeServer)
 		{
 			clients = null;
 		}
 
-		public PacketType GetMessageType()
-		{
-			return PacketType.HandshakeServer;
-		}
-
-		public byte[] Serialize()
+		public override byte[] Serialize()
 		{
 			List<byte> serializedData = new List<byte>();
 
@@ -81,14 +76,14 @@ namespace Network.Messages
 			return serializedData.ToArray();
 		}
 
-		public void LoadData(byte[] message)
+		public override void LoadData(byte[] message)
 		{
 			clients = new Dictionary<int, Client>();
 			List<byte> nameData = new List<byte>();
 
 			int index = 0;
 
-			while (index < message.Length - sizeof(float))
+			while (index < message.Length - sizeof(long))
 			{
 				nameData.Clear();
 
@@ -119,12 +114,10 @@ namespace Network.Messages
 				}
 			}
 			
-			index += sizeof(float);
-			
 			randSeed = BitConverter.ToInt64(message, index);
 		}
 
-		public void LogData()
+		public override void LogData()
 		{
 			Debug.Log($"ACKNOWLEDGED: {acknowledgeId} , {acknowledgeClient.name}");
 
@@ -134,6 +127,8 @@ namespace Network.Messages
 			{
 				Debug.Log($"{client.id} , {client.name}");
 			}
+			
+			Debug.Log($"SEED:" + randSeed);
 		}
 	}
 }

@@ -7,9 +7,12 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using Network.Events;
+using Network.Messages;
 using Network.Messages.Handlers;
 using Network.Packets;
+using NPOI.SS.Formula.Functions;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace Network.BaseDLL
 {
@@ -19,6 +22,8 @@ namespace Network.BaseDLL
 	{
 		public bool IsPersistance => true;
 
+		NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
+		ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
@@ -30,17 +35,23 @@ namespace Network.BaseDLL
 
 		private const float MAX_TIMEOUT_SECONDS = 3000f; //in seconds
 
-		public Dictionary<int, Client> _connections = new Dictionary<int, Client>();
+		public Dictionary<int, Client> Connections = new Dictionary<int, Client>();
 		public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
 		private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
-		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers =
-			new Dictionary<PacketType, IMessageHandler>();
+		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers = new()
+		{
+			{ PacketType.AddClient, new AddClientHandler() },
+			{ PacketType.HandshakeClient, new HandShakeHandler() },
+			{ PacketType.HandshakeServer, new HandShakeAcknowledgeHandler() },
+			{ PacketType.Ping, new PingHandler() },
+			{ PacketType.Pong, new PongHandler() },
+			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
+		};
 
- 		private List<Client> _clientsToRemove = new List<Client>();
+		private List<Client> _clientsToRemove = new List<Client>();
 
 		private NetworkPacket packetToRead;
-		private int _clientId = 0; // This id should be generated during first handshake
 
 		//TODO: Last ping for each client
 		public DateTime lastPing;
@@ -64,9 +75,11 @@ namespace Network.BaseDLL
 			_connection = new UdpConnection(port, this);
 
 			RandSeed = DateTime.UtcNow.Millisecond;
-			
+			Debug.LogError(RandSeed);
+
+
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
-			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry(RandSeed));
+			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 
 			InitializeConnection();
 
@@ -75,9 +88,13 @@ namespace Network.BaseDLL
 
 		private void InitializeConnection()
 		{
+			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
+
+			PacketHandler.Init();
+
 			InitializeMetadataHandlers();
 		}
-		
+
 		private void InitializeMetadataHandlers()
 		{
 			EventBus.Subscribe<ExecuteSimplePacketEvent>(ExecutePacket);
@@ -104,16 +121,19 @@ namespace Network.BaseDLL
 				_connection.FlushReceiveData();
 				CheckLatency();
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
-				
+
 				PacketMetadata data;
 				if (Input.GetKeyDown(KeyCode.Alpha1))
 				{
 					data = PacketMetadata.CriticalEncrypted;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-						ClientManager.MyID,
-						new byte[0]);
+						-1,
+						BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
 
-					SendToServer(packet);
+					if (!IsServer)
+						SendToServer(packet);
+					else
+						SendToConnection(packet, Connections[0].ipEndPoint);
 				}
 
 				if (Input.GetKeyDown(KeyCode.Alpha2))
@@ -139,7 +159,7 @@ namespace Network.BaseDLL
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
 						data,
 						packetId: 3, ClientManager.MyID, new byte[0]);
-					
+
 					SendToServer(packet);
 				}
 
@@ -156,13 +176,13 @@ namespace Network.BaseDLL
 
 		private void CheckLatency()
 		{
-			foreach (Client client in _connections.Values)
+			foreach (Client client in Connections.Values)
 			{
-				_connections[client.id].UpdatePingElapsed(Time.deltaTime);
+				Connections[client.id].UpdatePingElapsed(Time.deltaTime);
 
-				if (_connections[client.id].lastPingElapsed > MAX_TIMEOUT_SECONDS)
+				if (Connections[client.id].lastPingElapsed > MAX_TIMEOUT_SECONDS)
 				{
-					_clientsToRemove.Add(_connections[client.id]);
+					_clientsToRemove.Add(Connections[client.id]);
 				}
 			}
 
@@ -195,10 +215,12 @@ namespace Network.BaseDLL
 			Debug.Log(
 				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeCriticalPacketEvent.netPacket.packetType} WITH ID {sendAcknowledgeCriticalPacketEvent.netPacket.packetId}");
 
-			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
-				sendAcknowledgeCriticalPacketEvent.netPacket.packetId, sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
+			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
+				sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
+				sendAcknowledgeCriticalPacketEvent.netPacket.packetId,
+				sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
 
-			SendToConnection(netPacket, _connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
+			SendToConnection(netPacket, Connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
 		}
 
 		private void AcknowledgeImportantSortablePacket(
@@ -208,10 +230,11 @@ namespace Network.BaseDLL
 				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeImportantSortablePacketEvent.packetType} WITH ID {sendAcknowledgeImportantSortablePacketEvent.packetID}");
 
 			NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
-				sendAcknowledgeImportantSortablePacketEvent.packetType, sendAcknowledgeImportantSortablePacketEvent.packetID,
+				sendAcknowledgeImportantSortablePacketEvent.packetType,
+				sendAcknowledgeImportantSortablePacketEvent.packetID,
 				sendAcknowledgeImportantSortablePacketEvent.clientId);
 
-			SendToConnection(netPacket, _connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
+			SendToConnection(netPacket, Connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
 		}
 
 
@@ -221,7 +244,7 @@ namespace Network.BaseDLL
 				acknowledgeImportantPacketEvent.packetType, acknowledgeImportantPacketEvent.packetID,
 				acknowledgeImportantPacketEvent.clientId);
 
-			SendToConnection(netPacket, _connections[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
+			SendToConnection(netPacket, Connections[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
 
 			Debug.Log("ACKNOWLEDGE PACKET");
 		}
@@ -234,7 +257,7 @@ namespace Network.BaseDLL
 			message.LogData();
 
 			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, _connections[packetEvent.netPacket.clientId].ipEndPoint);
+				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
 			Debug.Log("EXECUTED PACKET");
 		}
@@ -247,7 +270,7 @@ namespace Network.BaseDLL
 			message.LogData();
 
 			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, _connections[packetEvent.netPacket.clientId].ipEndPoint);
+				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
 			Debug.Log("EXECUTED PACKET");
 		}
@@ -260,7 +283,7 @@ namespace Network.BaseDLL
 			message.LogData();
 
 			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, _connections[packetEvent.netPacket.clientId].ipEndPoint);
+				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
 			Debug.Log("EXECUTED PACKET");
 		}
@@ -276,7 +299,7 @@ namespace Network.BaseDLL
 			message.LogData();
 
 			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, _connections[packetEvent.netPacket.clientId].ipEndPoint);
+				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 		}
 
 		private void ExecuteFirstPacket(in ExecuteFirstCriticalPacketEvent packetEvent)
@@ -302,7 +325,7 @@ namespace Network.BaseDLL
 			message.LogData();
 
 			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, _connections[packetEvent.netPacket.clientId].ipEndPoint);
+				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
 			Debug.Log("EXECUTED PACKET");
 		}
@@ -319,7 +342,7 @@ namespace Network.BaseDLL
 
 		public void Broadcast(NetworkPacket packet)
 		{
-			using (var iterator = _connections.GetEnumerator())
+			using (var iterator = Connections.GetEnumerator())
 			{
 				while (iterator.MoveNext())
 				{
@@ -332,7 +355,7 @@ namespace Network.BaseDLL
 		{
 			packetToRead = NetworkPacket.DeserializePacket(data);
 
-			if (!_connections.ContainsKey(packetToRead.clientId))
+			if (!Connections.ContainsKey(packetToRead.clientId))
 			{
 				PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
 			}
@@ -342,37 +365,9 @@ namespace Network.BaseDLL
 			}
 		}
 
-		public void AddClient(string clientName, IPEndPoint ip)
+		public void AcknowledgeHandshake(IPEndPoint ip, int id)
 		{
-			if (!_ipToId.ContainsKey(ip))
-			{
-				Debug.Log("Adding client: " + clientName);
-
-				int id = _clientId;
-				_ipToId.Add(ip, _clientId);
-
-				_connections.Add(_clientId, new Client(ip, id, Time.realtimeSinceStartup, clientName));
-
-				_clientId++;
-
-				AcknowledgeHandshake(ip, id);
-
-				//GameObject go = Instantiate(playerObject, null);
-				//go.transform.position = Vector3.zero;
-				//_idToObj.Add(id, go);
-
-				Debug.Log($"CLIENT LIST:");
-
-				foreach (Client client in _connections.Values)
-				{
-					Debug.Log($"{client.id} , {client.name}");
-				}
-			}
-		}
-
-		private void AcknowledgeHandshake(IPEndPoint ip, int id)
-		{
-			NetworkPacket packet = PacketFactory.BuildHandshakeServer(_connections, id, RandSeed);
+			NetworkPacket packet = PacketFactory.BuildHandshakeServer(ServerManager.Clients, id, RandSeed);
 			SendToConnection(packet, ip);
 		}
 
@@ -384,7 +379,7 @@ namespace Network.BaseDLL
 				{
 					int id = _ipToId[ip];
 					_ipToId.Remove(ip);
-					_connections.Remove(id);
+					Connections.Remove(id);
 
 					//var gameObject = _idToObj[id];
 
@@ -399,9 +394,9 @@ namespace Network.BaseDLL
 			{
 				_ipToId.Clear();
 				_idToObj.Clear();
-				_connections.Clear();
+				Connections.Clear();
 				_connection?.Close();
-				_connection = null;	
+				_connection = null;
 			}
 		}
 
@@ -419,10 +414,10 @@ namespace Network.BaseDLL
 		public void Dispose()
 		{
 			SendDisconnectNotify();
-			
+
 			_ipToId.Clear();
 			_idToObj.Clear();
-			_connections.Clear();
+			Connections.Clear();
 			_connection?.Close();
 			_connection = null;
 		}

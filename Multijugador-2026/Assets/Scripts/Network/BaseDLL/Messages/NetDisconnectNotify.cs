@@ -4,24 +4,24 @@ using UnityEngine;
 
 namespace Network.Messages
 {
-    public class NetDisconnectNotify : IMessage
+    public class NetDisconnectNotify : BaseMessage
     {
-        public void LoadData(byte[] message)
+        public NetDisconnectNotify() : base(PacketType.DisconnectNotify)
+        {
+
+        }
+
+        public override void LoadData(byte[] message)
         {
             
         }
 
-        public PacketType GetMessageType()
-        {
-            return PacketType.DisconnectNotify;
-        }
-
-        public byte[] Serialize()
+        public override byte[] Serialize()
         {
             return BitConverter.GetBytes((int)PacketType.DisconnectNotify);
         }
 
-        public void LogData()
+        public override void LogData()
         {
             Debug.Log($"Net disconnect notify");
         }

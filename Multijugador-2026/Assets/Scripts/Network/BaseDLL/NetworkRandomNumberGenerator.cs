@@ -6,7 +6,7 @@ using Network.Packets;
 
 namespace Network.BaseDLL
 {
-	public class NetworkNumberGenerator : RandomNumberGenerator
+	public class NetworkRandomNumberGenerator : RandomNumberGenerator
 	{
 		private long _currentState;
 
@@ -15,9 +15,18 @@ namespace Network.BaseDLL
 		private const long Modulus = 2147483648; // m (2^31)
 
 
-		public NetworkNumberGenerator(long seed)
+		public NetworkRandomNumberGenerator(long seed)
 		{
 			_currentState = seed;
+		}
+
+		public long GetLong(byte[] data)
+        {
+			if (data == null) throw new ArgumentNullException(nameof(data));
+
+			GetBytes(data.AsSpan());
+
+			return BitConverter.ToInt64(data);
 		}
 
 		public override void GetBytes(byte[] data)
@@ -39,9 +48,25 @@ namespace Network.BaseDLL
 				data[i] = (byte)(_currentState >> 16);
 			}
 		}
-
-		public void Decrypt(byte[] data, long key)
+		
+		/// <summary>
+		/// Generates a 32-byte (256-bit) array for an AES Key.
+		/// </summary>
+		public byte[] GetKey()
 		{
+			byte[] keyData = new byte[32];
+			GetBytes(keyData);
+			return keyData;
+		}
+
+		/// <summary>
+		/// Generates a 16-byte (128-bit) array for an AES IV.
+		/// </summary>
+		public byte[] GetIV()
+		{
+			byte[] ivData = new byte[16];
+			GetBytes(ivData);
+			return ivData;
 		}
 	}
 }

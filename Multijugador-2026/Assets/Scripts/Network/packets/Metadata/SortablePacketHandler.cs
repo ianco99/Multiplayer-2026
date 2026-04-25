@@ -11,7 +11,7 @@ namespace Network.Packets
 {
     internal class SortablePacketHandler : MetadataHandler
     {
-        Dictionary<int, Client> _clients => ServiceProvider.Instance.GetService<NetworkService>()._connections;
+        Dictionary<int, Client> _clients => ServiceProvider.Instance.GetService<NetworkService>().Connections;
 
         Dictionary<int, Dictionary<PacketType, uint>> _receivedTypesIds =
             new Dictionary<int, Dictionary<PacketType, uint>>();

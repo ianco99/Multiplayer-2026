@@ -27,11 +27,12 @@ namespace Network
 		private const string OwnConnectionMessageData = "Your connection";
 
 		private const float TIME_BETWEEN_PINGS = 1000;
-		
+
 		private readonly byte[] _connectionMessage = Encoding.UTF8.GetBytes("Client connection");
 		private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
 		private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
+		private Dictionary<int, string> _clientNames = new Dictionary<int, string>();
 
 
 		public int MyID = -1;
@@ -47,23 +48,38 @@ namespace Network
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+		NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
 
 		private NetworkPacket packetToRead;
-		
+
 		public void SetClientData(int clientId, string clientName, long randSeed)
 		{
 			MyID = clientId;
 			MyName = clientName;
-			
+
 			NetworkService.RandSeed = randSeed;
-			
-			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry(randSeed));
+          
+			NetworkService.Connections.Add(-1, new Client(-1, "Server"));
+			NetworkService.Connections.Add(clientId, new Client(clientId, clientName));
+          
+			// Pass 'false' for isServer
+			NetworkRandomRegistry.SetSeed(randSeed, -1, false); 
+			NetworkRandomRegistry.SetSeed(randSeed, clientId, false); 
+		}
+
+		public void AddClientToList(int clientId, string clientName)
+		{
+			if (!_clientNames.ContainsKey(clientId))
+			{
+				Debug.Log("added client to list");
+				_clientNames.Add(clientId, clientName);
+			}
 		}
 
 		public void SendToServer(NetworkPacket netPacket)
 		{
 			PacketHandler.RegisterPacketToSend(netPacket);
-			
+
 			_connection.Send(netPacket.SerializePacket());
 		}
 
@@ -77,7 +93,7 @@ namespace Network
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
 			}
 		}
-		
+
 		private void PingCallback()
 		{
 			NetworkPacket packet = PacketFactory.BuildPingClient();
@@ -85,6 +101,5 @@ namespace Network
 
 			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
 		}
-		
 	}
 }
