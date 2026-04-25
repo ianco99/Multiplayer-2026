@@ -11,7 +11,7 @@ TODO-List:
 * Unify first and critical packets by always sending IPEndPOint. Be it server's or client's. If it's server's, the server replaces the client's ip when replicating packets to other clients.
 * Critical Packets NEVER delete. Right now they get deleted when acknowledged.
 * Encryptation and Decryptation only works for one client and one server
-  
+* THERE IS NO SAVED IV'S REGISTRY
 
 Requirements:
 
