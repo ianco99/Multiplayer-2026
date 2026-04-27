@@ -17,12 +17,11 @@ Requirements:
 
 DONE:
 * Encryptation
-
+* Encrypted Checksums
+* Assembly separation
 
 LEFT:
-* Encrypted Checksums
 * Checksums verification and declines
-* Assembly separation
 * Matchmaking
 * Matchmaking ELO
 * Server Instantiation
