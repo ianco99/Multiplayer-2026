@@ -1,6 +1,6 @@
-﻿using System;
+﻿using NetBanana.Logs;
 using Network.Packets;
-using UnityEngine;
+using System;
 
 namespace Network.Messages
 {
@@ -23,7 +23,7 @@ namespace Network.Messages
 
         public override void LogData()
         {
-            Debug.Log($"Net disconnect notify");
+            NetBananaConsole.Log($"Net disconnect notify");
         }
     }
 }

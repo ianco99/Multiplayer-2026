@@ -1,20 +1,19 @@
-﻿using System;
-using ianco99.ToolBox.Services;
-using UnityEngine;
+﻿using ianco99.ToolBox.Services;
 
 namespace Network.BaseDLL.Object
 {
-	public class NetworkObject : MonoBehaviour
-	{
-		private NetworkObjectRegistry NetworkObjectRegistry =>
-			ServiceProvider.Instance.GetService<NetworkObjectRegistry>();
-		
-		public static uint UNASSIGNED_OBJECT_ID = 0;
-		public uint ID;
+	public class NetworkObject
+    {
+        private NetworkObjectRegistry NetworkObjectRegistry =>
+            ServiceProvider.Instance.GetService<NetworkObjectRegistry>();
 
-		private void OnDestroy()
-		{
-			NetworkObjectRegistry.Unregister(this);
-		}
-	}
+        public static uint UNASSIGNED_OBJECT_ID = 0;
+        public uint ID;
+        public string name;
+
+        private void OnDestroy()
+        {
+            NetworkObjectRegistry.Unregister(this);
+        }
+    }
 }

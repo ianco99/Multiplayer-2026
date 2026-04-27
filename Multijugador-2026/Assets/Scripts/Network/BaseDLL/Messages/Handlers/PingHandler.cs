@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Net;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.BaseDLL;
-using UnityEngine;
 
 namespace Network.Messages.Handlers
 {
@@ -20,7 +20,7 @@ namespace Network.Messages.Handlers
                 //int id = NetworkService._ipToId[ip];
                 //NetworkService.Connections[id].UpdatePing(DateTime.UtcNow);
                 //NetworkService.Connections[id].UpdatePingElapsed(0);
-                Debug.Log("MS: " + diff.Milliseconds);
+                NetBananaConsole.Log("MS: " + diff.Milliseconds);
             }
             catch (Exception e)
             {

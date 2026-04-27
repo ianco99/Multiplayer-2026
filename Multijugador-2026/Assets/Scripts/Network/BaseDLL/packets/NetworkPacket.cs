@@ -1,12 +1,12 @@
 using ianco99.ToolBox.Pool;
+using ianco99.ToolBox.Services;
 using MathNet.Numerics.Random;
+using NetBanana.Logs;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.IO;
 using System.Security.Cryptography;
-using ianco99.ToolBox.Services;
-using UnityEngine;
 
 namespace Network.Packets
 {
@@ -87,18 +87,18 @@ namespace Network.Packets
 
 			if (packetMetadata.HasFlag(PacketMetadata.Encrypted))
 			{
-				Debug.LogError("original length: " + payload.Length);
+                NetBananaConsole.Error("original length: " + payload.Length);
 
 				for (int i = 0; i < payload.Length; i++)
 				{
-					Debug.LogError("ORIGINAL: " + payload[i]);
+                    NetBananaConsole.Error("ORIGINAL: " + payload[i]);
 				}
 
 				byte[] sasa = NetworkRandomRegistry.EncryptPayload(this);
-				Debug.LogError("Encrypted length: " + sasa.Length);
+                NetBananaConsole.Error("Encrypted length: " + sasa.Length);
 				for (int i = 0; i < payload.Length; i++)
 				{
-					Debug.LogError("ENCRYPTED: " + sasa[i]);
+                    NetBananaConsole.Error("ENCRYPTED: " + sasa[i]);
 				}
 
 				outData.AddRange(sasa);
@@ -130,7 +130,7 @@ namespace Network.Packets
 			{
 				byte[] sasa = NetworkRandomRegistry.EncryptPayload(this);
 				outData.AddRange(sasa);
-				Debug.LogError(sasa);
+                NetBananaConsole.Error(sasa.ToString());
 			}
 			else
 				outData.AddRange(payload);

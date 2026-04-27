@@ -1,7 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using NetBanana.Logs;
 using Network.Packets;
-using UnityEngine;
+using System;
+using System.Collections.Generic;
 
 namespace Network.Messages
 {
@@ -36,7 +36,7 @@ namespace Network.Messages
 
         public override void LogData()
         {
-            Debug.Log($"NET PING:");
+            NetBananaConsole.Log($"NET PING:");
         }
     }
 }

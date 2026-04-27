@@ -3,7 +3,6 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.BaseDLL.Object;
 using Network.BaseDLL.Object.Events;
-using Object = UnityEngine.Object;
 
 namespace Network.Factory
 {
@@ -27,7 +26,7 @@ namespace Network.Factory
 
 		public void CreateObject()
 		{
-			NetworkObject go = Object.Instantiate(baseObject, null);
+			NetworkObject go = new NetworkObject();
 			
 			go.name = $"Network: {go.ID}";
 			

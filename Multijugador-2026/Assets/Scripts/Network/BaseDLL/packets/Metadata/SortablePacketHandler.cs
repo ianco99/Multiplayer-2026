@@ -1,11 +1,12 @@
-﻿using System.Collections.Generic;
-using ianco99.ToolBox.Events;
+﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.BaseDLL;
 using Network.Events;
 using Network.interfaces;
 using Network.Packets;
-using UnityEngine;
+using System.Collections.Generic;
+using System.Data;
 
 namespace Network.Packets
 {
@@ -25,7 +26,7 @@ namespace Network.Packets
 
         public void Handle(in ReceivedSortablePacketEvent receivePacketEvent)
         {
-            Debug.Log("Handling sortable packet");
+            NetBananaConsole.Log("Handling sortable packet");
             
             uint packetId = receivePacketEvent.NetworkPacket.packetId;
             PacketType packetType = receivePacketEvent.NetworkPacket.packetType;
@@ -46,7 +47,7 @@ namespace Network.Packets
                             }
                             else
                             {
-                                Debug.Log("PACKET REJECTED. LAST MESSAGE ID: " +
+                                NetBananaConsole.Log("PACKET REJECTED. LAST MESSAGE ID: " +
                                           _receivedTypesIds[clientId][packetType] + " RECEIVED ID : " + packetId);
                             }
                         }
@@ -65,7 +66,7 @@ namespace Network.Packets
                 }
                 else
                 {
-                    throw new MissingComponentException("Client is not registered through Handshake!");
+                    throw new MissingPrimaryKeyException("Client is not registered through Handshake!");
                 }
             }
             catch (System.Exception)

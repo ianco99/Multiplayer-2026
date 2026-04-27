@@ -1,8 +1,8 @@
-﻿using System;
+﻿using NetBanana.Logs;
+using Network.Packets;
+using System;
 using System.Collections.Generic;
 using System.Text;
-using Network.Packets;
-using UnityEngine;
 
 namespace Network.Messages
 {
@@ -119,16 +119,16 @@ namespace Network.Messages
 
 		public override void LogData()
 		{
-			Debug.Log($"ACKNOWLEDGED: {acknowledgeId} , {acknowledgeClient.name}");
+            NetBananaConsole.Log($"ACKNOWLEDGED: {acknowledgeId} , {acknowledgeClient.name}");
 
-			Debug.Log($"CLIENT LIST:");
+            NetBananaConsole.Log($"CLIENT LIST:");
 
 			foreach (Client client in clients.Values)
 			{
-				Debug.Log($"{client.id} , {client.name}");
+				NetBananaConsole.Log($"{client.id} , {client.name}");
 			}
 			
-			Debug.Log($"SEED:" + randSeed);
+			NetBananaConsole.Log($"SEED:" + randSeed);
 		}
 	}
 }

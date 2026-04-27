@@ -2,8 +2,8 @@
 using System.Collections.Generic;
 using System.Net;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.BaseDLL;
-using UnityEngine;
 
 namespace Network.Messages.Handlers
 {
@@ -22,7 +22,7 @@ namespace Network.Messages.Handlers
 		public void Handle(IMessage message, IPEndPoint ip)
 		{
 			NetHandshakeAcknowledge acknowledge = (NetHandshakeAcknowledge)message;
-			Debug.LogError("Received handshake acknowledge");
+			NetBananaConsole.Error("Received handshake acknowledge");
 			
 			foreach (Client client in acknowledge.clients.Values)
 			{

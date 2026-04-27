@@ -1,8 +1,8 @@
 ﻿using System;
 using System.Net;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.BaseDLL;
-using UnityEngine;
 
 namespace Network.Messages.Handlers
 {
@@ -17,7 +17,7 @@ namespace Network.Messages.Handlers
             {
                 if (message is NetHandShake handShake)
                 {
-                    Debug.LogError("we need to add the client now");
+                    NetBananaConsole.Error("we need to add the client now");
                     ServerManager.AddClient(handShake.clientName, ip);
                 }
             }

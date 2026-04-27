@@ -1,3 +1,4 @@
+using NetBanana.Logs;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -83,8 +84,8 @@ public class UdpConnection
 		}
 		catch (SocketException e)
 		{
-			// This happens when a client disconnects, as we fail to send to that port.
-			UnityEngine.Debug.LogError("[UdpConnection] " + e.Message);
+            // This happens when a client disconnects, as we fail to send to that port.
+            NetBananaConsole.Error("[UdpConnection] " + e.Message);
 		}
 
 		connection.BeginReceive(OnReceive, null);

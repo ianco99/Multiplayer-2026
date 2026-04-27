@@ -1,7 +1,7 @@
-﻿using System;
+﻿using ianco99.ToolBox.Services;
+using NetBanana.Logs;
+using System;
 using System.Net;
-using ianco99.ToolBox.Services;
-using UnityEngine;
 
 namespace Network.Messages.Handlers
 {
@@ -14,7 +14,7 @@ namespace Network.Messages.Handlers
             TimeSpan diff = DateTime.UtcNow - ClientManager.lastPong;
             ClientManager.lastPong = DateTime.UtcNow;
 
-            Debug.Log("MS: " + diff.Milliseconds);
+            NetBananaConsole.Log("MS: " + diff.Milliseconds);
         }
     }
 }

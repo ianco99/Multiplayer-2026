@@ -1,5 +1,6 @@
 ﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.Events;
 using Network.interfaces;
 using Network.Messages;
@@ -8,7 +9,6 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Security.Cryptography;
-using UnityEngine;
 
 namespace Network
 {
@@ -112,19 +112,19 @@ namespace Network
 
 		private static byte[] DecryptPayload(NetworkPacket netPacket)
 		{
-			Debug.LogError("Encrypted length: " + netPacket.payload.Length);
+			NetBananaConsole.Error("Encrypted length: " + netPacket.payload.Length);
 
 			for (int i = 0; i < netPacket.payload.Length; i++)
 			{
-				Debug.LogError("ENCRYPTED: " + netPacket.payload[i]);
+                NetBananaConsole.Error("ENCRYPTED: " + netPacket.payload[i]);
 			}
 
 			byte[] soso = NetworkRandomRegistry.DecryptPayload(netPacket);
 
-			Debug.LogError("Decrypted length: " + soso.Length);
+            NetBananaConsole.Error("Decrypted length: " + soso.Length);
 			for (int i = 0; i < soso.Length; i++)
 			{
-				Debug.LogError("DECRYPTED: " + soso[i]);
+				NetBananaConsole.Error("DECRYPTED: " + soso[i]);
 			}
 
 			return soso;

@@ -1,10 +1,10 @@
 ﻿using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network;
 using Network.BaseDLL;
 using Network.Packets;
 using System.Collections.Generic;
 using System.Net;
-using UnityEngine;
 
 public partial class ServerManager : IService
 {
@@ -15,7 +15,6 @@ public partial class ServerManager : IService
 	
 	private Dictionary<int, Client> _clients = new Dictionary<int, Client>();
 	public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
-	private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
 	public Dictionary<int, Client> Clients => _clients;
 	
@@ -25,12 +24,12 @@ public partial class ServerManager : IService
 	{
 		if (!_ipToId.ContainsKey(ip))
 		{
-			Debug.LogError("Adding client: " + clientName);
+			NetBananaConsole.Error("Adding client: " + clientName);
 
 			int id = _currentClientId;
 			_ipToId.Add(ip, _currentClientId);
 
-			Client newCLient = new Client(ip, id, Time.realtimeSinceStartup, clientName);
+			Client newCLient = new Client(ip, id, 0f, clientName);
 			_clients.Add(_currentClientId, newCLient);
 
 			_currentClientId++;
@@ -43,15 +42,12 @@ public partial class ServerManager : IService
 			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, -1, true);
 			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, id, true);
 			
-			//GameObject go = Instantiate(playerObject, null);
-			//go.transform.position = Vector3.zero;
-			//_idToObj.Add(id, go);
 
-			Debug.Log($"CLIENT LIST:");
+			NetBananaConsole.Log($"CLIENT LIST:");
 
 			foreach (Client client in _clients.Values)
 			{
-				Debug.Log($"{client.id} , {client.name}");
+                NetBananaConsole.Log($"{client.id} , {client.name}");
 			}
 		}
 	}

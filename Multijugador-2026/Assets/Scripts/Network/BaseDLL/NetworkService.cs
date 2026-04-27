@@ -1,18 +1,14 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Net;
-using System.Security.Cryptography;
-using ianco99.ToolBox.DataFlow;
+﻿using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.Events;
-using Network.Messages;
 using Network.Messages.Handlers;
 using Network.Packets;
-using NPOI.SS.Formula.Functions;
-using UnityEngine;
-using Random = UnityEngine.Random;
+using System;
+using System.Collections.Generic;
+using System.Net;
 
 namespace Network.BaseDLL
 {
@@ -37,7 +33,6 @@ namespace Network.BaseDLL
 
 		public Dictionary<int, Client> Connections = new Dictionary<int, Client>();
 		public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
-		private readonly Dictionary<int, GameObject> _idToObj = new Dictionary<int, GameObject>();
 
 		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers = new()
 		{
@@ -75,7 +70,7 @@ namespace Network.BaseDLL
 			_connection = new UdpConnection(port, this);
 
 			RandSeed = DateTime.UtcNow.Millisecond;
-			Debug.LogError(RandSeed);
+			NetBananaConsole.Error(RandSeed.ToString());
 
 
 			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
@@ -119,66 +114,66 @@ namespace Network.BaseDLL
 			if (_connection != null)
 			{
 				_connection.FlushReceiveData();
-				CheckLatency();
-				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(Time.deltaTime);
+				CheckLatency(deltaTime);
+				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(deltaTime);
 
-				PacketMetadata data;
-				if (Input.GetKeyDown(KeyCode.Alpha1))
-				{
-					data = PacketMetadata.CriticalEncrypted;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-						-1,
-						BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
+				//PacketMetadata data;
+				//if (Input.GetKeyDown(KeyCode.Alpha1))
+				//{
+				//	data = PacketMetadata.CriticalEncrypted;
+				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
+				//		-1,
+				//		BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
 
-					if (!IsServer)
-						SendToServer(packet);
-					else
-						SendToConnection(packet, Connections[0].ipEndPoint);
-				}
+				//	if (!IsServer)
+				//		SendToServer(packet);
+				//	else
+				//		SendToConnection(packet, Connections[0].ipEndPoint);
+				//}
 
-				if (Input.GetKeyDown(KeyCode.Alpha2))
-				{
-					data = PacketMetadata.CriticalEncrypted;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 1, ClientManager.MyID,
-						new byte[0]);
+				//if (Input.GetKeyDown(KeyCode.Alpha2))
+				//{
+				//	data = PacketMetadata.CriticalEncrypted;
+				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 1, ClientManager.MyID,
+				//		new byte[0]);
 
-					SendToServer(packet);
-				}
+				//	SendToServer(packet);
+				//}
 
-				if (Input.GetKeyDown(KeyCode.Alpha3))
-				{
-					data = PacketMetadata.Critical;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 2, ClientManager.MyID,
-						new byte[0]);
-					SendToServer(packet);
-				}
+				//if (Input.GetKeyDown(KeyCode.Alpha3))
+				//{
+				//	data = PacketMetadata.Critical;
+				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 2, ClientManager.MyID,
+				//		new byte[0]);
+				//	SendToServer(packet);
+				//}
 
-				if (Input.GetKeyDown(KeyCode.Alpha4))
-				{
-					data = PacketMetadata.ImportantSortable;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
-						data,
-						packetId: 3, ClientManager.MyID, new byte[0]);
+				//if (Input.GetKeyDown(KeyCode.Alpha4))
+				//{
+				//	data = PacketMetadata.ImportantSortable;
+				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
+				//		data,
+				//		packetId: 3, ClientManager.MyID, new byte[0]);
 
-					SendToServer(packet);
-				}
+				//	SendToServer(packet);
+				//}
 
-				if (Input.GetKeyDown(KeyCode.Alpha5))
-				{
-					data = PacketMetadata.Sortable;
-					NetworkPacket packet =
-						PacketFactory.GetCustomPacket(PacketType.Ping, data, 10, ClientManager.MyID, new byte[0]);
-					SendToServer(packet);
-				}
+				//if (Input.GetKeyDown(KeyCode.Alpha5))
+				//{
+				//	data = PacketMetadata.Sortable;
+				//	NetworkPacket packet =
+				//		PacketFactory.GetCustomPacket(PacketType.Ping, data, 10, ClientManager.MyID, new byte[0]);
+				//	SendToServer(packet);
+				//}
 			}
 		}
 
 
-		private void CheckLatency()
+		private void CheckLatency(float deltaTime)
 		{
 			foreach (Client client in Connections.Values)
 			{
-				Connections[client.id].UpdatePingElapsed(Time.deltaTime);
+				Connections[client.id].UpdatePingElapsed(deltaTime);
 
 				if (Connections[client.id].lastPingElapsed > MAX_TIMEOUT_SECONDS)
 				{
@@ -196,7 +191,7 @@ namespace Network.BaseDLL
 		private void AcknowledgeFirstCriticalPacket(
 			in SendAcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
 		{
-			Debug.Log(
+			NetBananaConsole.Log(
 				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeFirstCriticalPacketEvent.netPacket.packetType} WITH ID {acknowledgeFirstCriticalPacketEvent.netPacket.packetId}");
 
 			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
@@ -212,7 +207,7 @@ namespace Network.BaseDLL
 
 		private void AcknowledgeCriticalPacket(in SendAcknowledgeCriticalPacketEvent sendAcknowledgeCriticalPacketEvent)
 		{
-			Debug.Log(
+            NetBananaConsole.Log(
 				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeCriticalPacketEvent.netPacket.packetType} WITH ID {sendAcknowledgeCriticalPacketEvent.netPacket.packetId}");
 
 			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
@@ -226,7 +221,7 @@ namespace Network.BaseDLL
 		private void AcknowledgeImportantSortablePacket(
 			in SendAcknowledgeImportantSortablePacketEvent sendAcknowledgeImportantSortablePacketEvent)
 		{
-			Debug.Log(
+            NetBananaConsole.Log(
 				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeImportantSortablePacketEvent.packetType} WITH ID {sendAcknowledgeImportantSortablePacketEvent.packetID}");
 
 			NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
@@ -246,7 +241,7 @@ namespace Network.BaseDLL
 
 			SendToConnection(netPacket, Connections[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
 
-			Debug.Log("ACKNOWLEDGE PACKET");
+            NetBananaConsole.Log("ACKNOWLEDGE PACKET");
 		}
 
 		private void ExecutePacket(in ExecuteSimplePacketEvent packetEvent)
@@ -259,7 +254,7 @@ namespace Network.BaseDLL
 			_messageHandlers[packetEvent.netPacket.packetType]
 				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
-			Debug.Log("EXECUTED PACKET");
+            NetBananaConsole.Log("EXECUTED PACKET");
 		}
 
 		private void ExecutePacket(in ExecuteSortablePacketEvent packetEvent)
@@ -272,7 +267,7 @@ namespace Network.BaseDLL
 			_messageHandlers[packetEvent.netPacket.packetType]
 				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
-			Debug.Log("EXECUTED PACKET");
+            NetBananaConsole.Log("EXECUTED PACKET");
 		}
 
 		private void ExecutePacket(in ExecuteImportantPacketEvent packetEvent)
@@ -285,12 +280,12 @@ namespace Network.BaseDLL
 			_messageHandlers[packetEvent.netPacket.packetType]
 				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
-			Debug.Log("EXECUTED PACKET");
+            NetBananaConsole.Log("EXECUTED PACKET");
 		}
 
 		private void ExecutePacket(in ExecuteImportantSortablePacketEvent packetEvent)
 		{
-			Debug.Log(
+            NetBananaConsole.Log(
 				$"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
 
 			IMessage message =
@@ -311,12 +306,12 @@ namespace Network.BaseDLL
 
 			_messageHandlers[packetEvent.netPacket.packetType].Handle(message, packetEvent.IPEndPoint);
 
-			Debug.Log("EXECUTED PACKET");
+			NetBananaConsole.Log("EXECUTED PACKET");
 		}
 
 		private void ExecutePacket(in ExecuteCriticalPacketEvent packetEvent)
 		{
-			Debug.Log(
+			NetBananaConsole.Log(
 				$"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
 
 			IMessage message =
@@ -327,7 +322,7 @@ namespace Network.BaseDLL
 			_messageHandlers[packetEvent.netPacket.packetType]
 				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
 
-			Debug.Log("EXECUTED PACKET");
+			NetBananaConsole.Log("EXECUTED PACKET");
 		}
 
 		public void SendToConnection(NetworkPacket packet, IPEndPoint ip)
@@ -385,15 +380,12 @@ namespace Network.BaseDLL
 
 					//Destroy(gameObject);
 
-					_idToObj.Remove(id);
-
-					Debug.LogWarning($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
+					NetBananaConsole.Warning($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
 				}
 			}
 			else
 			{
 				_ipToId.Clear();
-				_idToObj.Clear();
 				Connections.Clear();
 				_connection?.Close();
 				_connection = null;
@@ -416,7 +408,6 @@ namespace Network.BaseDLL
 			SendDisconnectNotify();
 
 			_ipToId.Clear();
-			_idToObj.Clear();
 			Connections.Clear();
 			_connection?.Close();
 			_connection = null;

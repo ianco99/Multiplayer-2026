@@ -1,8 +1,7 @@
-﻿using System;
+﻿using NetBanana.Logs;
+using Network.Packets;
 using System.Collections.Generic;
 using System.Text;
-using Network.Packets;
-using UnityEngine;
 
 public class NetHandShake : BaseMessage
 {
@@ -42,6 +41,6 @@ public class NetHandShake : BaseMessage
 
     public override void LogData()
     {
-        Debug.Log($"NETHANDSHAKE: {clientName}");
+        NetBananaConsole.Log($"NETHANDSHAKE: {clientName}");
     }
 }

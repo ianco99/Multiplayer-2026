@@ -1,10 +1,10 @@
 ﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.Events;
 using Network.interfaces;
 using Network.Packets;
 using System.Collections.Generic;
-using UnityEngine;
 
 namespace Network.Packets
 {
@@ -33,7 +33,7 @@ namespace Network.Packets
             {
                 if (sentPackets[packetType].ContainsKey(sentImportantSortablePacket.netPacket.packetId))
                 {
-                    Debug.Log("Sending already saved packet. Are you sure whatever it is that you are sending is worth it?");
+                    NetBananaConsole.Log("Sending already saved packet. Are you sure whatever it is that you are sending is worth it?");
                 }
                 else
                 {
@@ -49,14 +49,14 @@ namespace Network.Packets
 
         private void HandleReceiveAcknowledge(in SendAcknowledgeImportantSortablePacketEvent sendAcknowledgeImportantSortablePacket)
         {
-            Debug.Log("Handling acknowledgement packet");
+            NetBananaConsole.Log("Handling acknowledgement packet");
             PacketType receivedPacketType = sendAcknowledgeImportantSortablePacket.packetType;
 
             if (sentPackets.ContainsKey(receivedPacketType))
             {
                 if (sentPackets[receivedPacketType].ContainsKey(sendAcknowledgeImportantSortablePacket.packetID))
                 {
-                    Debug.Log("Deleted saved important sortable packet");
+                    NetBananaConsole.Log("Deleted saved important sortable packet");
                     sentPackets[receivedPacketType].Remove(sendAcknowledgeImportantSortablePacket.packetID);
                 }
             }
@@ -64,7 +64,7 @@ namespace Network.Packets
 
         public void HandleReceive(in ReceivedImportantSortablePacketEvent receivedImportantSortablePacket)
         {
-            Debug.Log("Handling important-sortable packet");
+            NetBananaConsole.Log("Handling important-sortable packet");
 
             bool newEntry = false;
             bool acknowledgeFlag = false;
@@ -95,7 +95,7 @@ namespace Network.Packets
 
                     if (toExecutePackets[packetType].ContainsKey(receivedImportantSortablePacket.netPacket.packetId))
                     {
-                        Debug.Log("This packet was already saved");
+                        NetBananaConsole.Log("This packet was already saved");
                     }
                     else
                     {

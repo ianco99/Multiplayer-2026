@@ -1,12 +1,12 @@
-﻿using System;
+﻿using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana.Logs;
+using Network.BaseDLL;
+using Network.Events;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
-using ianco99.ToolBox.Events;
-using ianco99.ToolBox.Services;
-using Network.BaseDLL;
-using Network.Events;
-using UnityEngine;
 
 namespace Network.Packets
 {
@@ -51,7 +51,7 @@ namespace Network.Packets
 		public void SetSeed(long seed, int clientid, bool isServer) // ADDED isServer
 		{
 			_seed = seed;
-			Debug.Log("set seed: " + seed + "for client id: " + clientid);
+            NetBananaConsole.Log("set seed: " + seed + "for client id: " + clientid);
 
 			foreach (KeyValuePair<int, Client> item in NetworkService.Connections)
 			{

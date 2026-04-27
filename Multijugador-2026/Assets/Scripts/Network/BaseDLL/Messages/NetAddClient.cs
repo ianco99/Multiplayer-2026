@@ -1,11 +1,8 @@
-﻿using System;
+﻿using NetBanana.Logs;
+using Network.Packets;
+using System;
 using System.Collections.Generic;
 using System.Text;
-using ianco99.ToolBox.Events;
-using ianco99.ToolBox.Services;
-using Network.Events;
-using Network.Packets;
-using UnityEngine;
 
 namespace Network.Messages
 {
@@ -59,7 +56,7 @@ namespace Network.Messages
 
         public override void LogData()
         {
-            Debug.Log($"NETADDCLIENT: {NameToAdd} , {IDToAdd}");
+            NetBananaConsole.Log($"NETADDCLIENT: {NameToAdd} , {IDToAdd}");
         }
     }
 }

@@ -1,11 +1,11 @@
-﻿using System.Collections.Generic;
-using ianco99.ToolBox.Events;
+﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.Events;
 using Network.interfaces;
 using Network.Packets;
-using UnityEngine;
+using System.Collections.Generic;
 
 namespace Network.Packets
 {
@@ -29,7 +29,7 @@ namespace Network.Packets
 
         public void HandleReceive(in ReceivedImportantPacketEvent receivePacketEvent)
         {
-            Debug.Log("Handling important packet");
+            NetBananaConsole.Log("Handling important packet");
             uint receivedPacketId = receivePacketEvent.netPacket.packetId;
             PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
 
@@ -39,11 +39,11 @@ namespace Network.Packets
             {
                 if (receivedPackets[receivedPacketType].Contains(receivedPacketId))
                 {
-                    Debug.Log("Already received packet");
+                    NetBananaConsole.Log("Already received packet");
                 }
                 else
                 {
-                    Debug.Log("Received new packet");
+                    NetBananaConsole.Log("Received new packet");
                     receivedPackets[receivedPacketType].Add(receivedPacketId);
                     executeFlag = true;
                 }
@@ -52,7 +52,7 @@ namespace Network.Packets
             {
                 receivedPackets.Add(receivedPacketType, new List<uint>() { receivedPacketId });
 
-                Debug.Log("Received new packet");
+                NetBananaConsole.Log("Received new packet");
                 executeFlag = true;
             }
 
@@ -66,14 +66,14 @@ namespace Network.Packets
 
         public void HandleReceiveAcknowledge(in ReceivedImportantAcknowledgePacketEvent receivePacketEvent)
         {
-            Debug.Log("Handling acknowledgement packet");
+            NetBananaConsole.Log("Handling acknowledgement packet");
             PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
 
             if (sentPackets.ContainsKey(receivedPacketType))
             {
                 if (sentPackets[receivedPacketType].ContainsKey(receivePacketEvent.netPacket.packetId))
                 {
-                    Debug.Log("Deleted saved important packet");
+                    NetBananaConsole.Log("Deleted saved important packet");
                     sentPackets[receivedPacketType].Remove(receivePacketEvent.netPacket.packetId);
                 }
             }
@@ -87,13 +87,13 @@ namespace Network.Packets
             {
                 if (sentPackets[sentPacketType].ContainsKey(sentPacketEvent.netPacket.packetId))
                 {
-                    Debug.Log(
+                    NetBananaConsole.Log(
                         $"ALREADY SENT PACKET WITH ID: {sentPacketEvent.netPacket.packetId}. ARE YOU SURE YOU WANT TO SEND THE SAME PACKET???");
                     sentPackets[sentPacketType][sentPacketEvent.netPacket.packetId] = sentPacketEvent.netPacket;
                 }
                 else
                 {
-                    Debug.Log("Sending packet");
+                    NetBananaConsole.Log("Sending packet");
                     sentPackets[sentPacketType].Add(sentPacketEvent.netPacket.packetId,
                         sentPacketEvent.netPacket);
                 }
