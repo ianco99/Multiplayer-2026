@@ -13,6 +13,7 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
         inputMessage.onEndEdit.AddListener(OnEndEdit);
 
         this.gameObject.SetActive(false);
+        
     }
 
     void OnReceiveDataEvent(byte[] data, IPEndPoint ep)

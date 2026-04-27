@@ -1,15 +1,12 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Net;
-using ianco99.ToolBox.Events;
-using ianco99.ToolBox.Services;
+﻿using ianco99.ToolBox.Services;
 using Network;
 using Network.BaseDLL;
-using Network.Messages;
 using Network.Packets;
+using System.Collections.Generic;
+using System.Net;
 using UnityEngine;
 
-internal class ServerManager : IService
+public partial class ServerManager : IService
 {
 	public bool IsPersistance => true;
 
