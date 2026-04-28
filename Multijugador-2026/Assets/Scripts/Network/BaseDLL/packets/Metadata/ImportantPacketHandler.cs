@@ -11,7 +11,6 @@ using System.Collections.Generic;
 
 namespace Network.Packets
 {
-    //TODO: adapt this for multiple clients. This assumes there are only 2 clients in the game
     internal class ImportantPacketHandler : MetadataHandler
     {
         Dictionary<int, Dictionary<PacketType, Dictionary<uint, NetworkPacket>>> sentPackets =
