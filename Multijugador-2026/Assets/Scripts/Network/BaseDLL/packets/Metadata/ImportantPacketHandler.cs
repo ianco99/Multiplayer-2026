@@ -14,8 +14,8 @@ namespace Network.Packets
     //TODO: adapt this for multiple clients. This assumes there are only 2 clients in the game
     internal class ImportantPacketHandler : MetadataHandler
     {
-        Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets =
-            new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
+        Dictionary<int, Dictionary<PacketType, Dictionary<uint, NetworkPacket>>> sentPackets =
+            new Dictionary<int, Dictionary<PacketType, Dictionary<uint, NetworkPacket>>>();
 
         Dictionary<PacketType, List<uint>> receivedPackets = new Dictionary<PacketType, List<uint>>();
 
@@ -71,53 +71,66 @@ namespace Network.Packets
         {
             NetBananaConsole.Log("Handling acknowledgement packet");
             PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
+            int receivedPacketClient = receivePacketEvent.netPacket.clientId;
 
-            if (sentPackets.ContainsKey(receivedPacketType))
+            if (sentPackets.ContainsKey(receivedPacketClient))
             {
-                if (sentPackets[receivedPacketType].ContainsKey(receivePacketEvent.netPacket.packetId))
+                if (sentPackets[receivedPacketClient].ContainsKey(receivedPacketType))
                 {
-                    NetBananaConsole.Log("Deleted saved important packet");
-                    sentPackets[receivedPacketType].Remove(receivePacketEvent.netPacket.packetId);
+                    if (sentPackets[receivedPacketClient][receivedPacketType].ContainsKey(receivePacketEvent.netPacket.packetId))
+                    {
+                        NetBananaConsole.Log("Deleted saved important packet");
+                        sentPackets[receivedPacketClient][receivedPacketType].Remove(receivePacketEvent.netPacket.packetId);
+                    }
                 }
+
             }
         }
 
         public void HandleSend(in SentImportantPacketEvent sentPacketEvent)
         {
-            PacketType sentPacketType = sentPacketEvent.netPacket.packetType;
+            PacketType packetType = sentPacketEvent.netPacket.packetType;
+            int packetClientId = sentPacketEvent.netPacket.clientId;
+            uint packetId = sentPacketEvent.netPacket.packetId;
 
-            if (sentPackets.ContainsKey(sentPacketType))
+            if (sentPackets.ContainsKey(packetClientId))
             {
-                if (sentPackets[sentPacketType].ContainsKey(sentPacketEvent.netPacket.packetId))
+                if (sentPackets[packetClientId].ContainsKey(packetType))
                 {
-                    NetBananaConsole.Log(
-                        $"ALREADY SENT PACKET WITH ID: {sentPacketEvent.netPacket.packetId}. ARE YOU SURE YOU WANT TO SEND THE SAME PACKET???");
-                    sentPackets[sentPacketType][sentPacketEvent.netPacket.packetId] = sentPacketEvent.netPacket;
-                }
-                else
-                {
-                    NetBananaConsole.Log("Sending packet");
-                    sentPackets[sentPacketType].Add(sentPacketEvent.netPacket.packetId,
-                        sentPacketEvent.netPacket);
+                    if (sentPackets[packetClientId][packetType].ContainsKey(sentPacketEvent.netPacket.packetId))
+                    {
+                        NetBananaConsole.Log(
+                            $"ALREADY SENT PACKET WITH ID: {sentPacketEvent.netPacket.packetId}. ARE YOU SURE YOU WANT TO SEND THE SAME PACKET???");
+                        sentPackets[packetClientId][packetType][sentPacketEvent.netPacket.packetId] = sentPacketEvent.netPacket;
+                    }
+                    else
+                    {
+                        NetBananaConsole.Log("Sending packet");
+                        sentPackets[packetClientId][packetType].Add(sentPacketEvent.netPacket.packetId,
+                            sentPacketEvent.netPacket);
+                    }
                 }
             }
             else
             {
-                sentPackets.Add(sentPacketType, new Dictionary<uint, NetworkPacket>() { { sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket } });
+                sentPackets.Add(packetClientId, new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>());
+                sentPackets[packetClientId].Add(packetType, new Dictionary<uint, NetworkPacket>());
+                sentPackets[packetClientId][packetType].Add(sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket);
             }
 
-            uint packetId = sentPacketEvent.netPacket.packetId;
-            PacketType packetType = sentPacketEvent.netPacket.packetType;
-            TaskScheduler.Schedule(() => DeletePacket(packetType, packetId), NetworkService.Connections[0].lastPingElapsed * 3);
+            TaskScheduler.Schedule(() => DeletePacket(packetClientId, packetType, packetId), NetworkService.Connections[packetClientId].lastPingElapsed * 3);
         }
 
-        private void DeletePacket(PacketType packetType, uint packetId)
+        private void DeletePacket(int clientId, PacketType packetType, uint packetId)
         {
-            if (sentPackets.ContainsKey(packetType))
+            if(sentPackets.ContainsKey(clientId))
             {
-                if (sentPackets[packetType].ContainsKey(packetId))
+                if (sentPackets[clientId].ContainsKey(packetType))
                 {
-                    sentPackets[packetType].Remove(packetId);
+                    if (sentPackets[clientId][packetType].ContainsKey(packetId))
+                    {
+                        sentPackets[clientId][packetType].Remove(packetId);
+                    }
                 }
             }
         }
