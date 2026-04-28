@@ -18,7 +18,6 @@ namespace Network.BaseDLL
 	{
 		public bool IsPersistance => true;
 
-		NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
 		ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();

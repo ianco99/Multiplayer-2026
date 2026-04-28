@@ -1,7 +1,9 @@
-﻿using ianco99.ToolBox.Events;
+﻿using ianco99.ToolBox.DataFlow;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
+using Network.BaseDLL;
 using Network.Events;
 using Network.interfaces;
 using Network.Packets;
@@ -19,6 +21,7 @@ namespace Network.Packets
 
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
         public ImportantPacketHandler()
         {
@@ -101,6 +104,21 @@ namespace Network.Packets
             else
             {
                 sentPackets.Add(sentPacketType, new Dictionary<uint, NetworkPacket>() { { sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket } });
+            }
+
+            uint packetId = sentPacketEvent.netPacket.packetId;
+            PacketType packetType = sentPacketEvent.netPacket.packetType;
+            TaskScheduler.Schedule(() => DeletePacket(packetType, packetId), NetworkService.Connections[0].lastPingElapsed * 3);
+        }
+
+        private void DeletePacket(PacketType packetType, uint packetId)
+        {
+            if (sentPackets.ContainsKey(packetType))
+            {
+                if (sentPackets[packetType].ContainsKey(packetId))
+                {
+                    sentPackets[packetType].Remove(packetId);
+                }
             }
         }
     }
