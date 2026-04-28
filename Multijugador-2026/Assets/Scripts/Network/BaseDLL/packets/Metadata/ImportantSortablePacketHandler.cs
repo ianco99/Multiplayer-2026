@@ -15,7 +15,7 @@ namespace Network.Packets
         Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets = new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
         Dictionary<int, Dictionary<PacketType, uint>> lastPacketIds = new Dictionary<int, Dictionary<PacketType, uint>>();
 
-        SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>> toExecutePackets = new SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>>();
+        Dictionary<int, SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>>> toExecutePackets = new Dictionary<int, SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>>>();
 
 
         public ImportantSortablePacketHandler()
@@ -71,40 +71,43 @@ namespace Network.Packets
             bool executeFlag = false;
 
             PacketType packetType = receivedImportantSortablePacket.netPacket.packetType;
-            int packetClient = receivedImportantSortablePacket.netPacket.clientId;
+            int packetClientId = receivedImportantSortablePacket.netPacket.clientId;
 
 
-            if (!lastPacketIds.ContainsKey(packetClient))
-                lastPacketIds.Add(packetClient, new Dictionary<PacketType, uint>());
+            if (!lastPacketIds.ContainsKey(packetClientId))
+                lastPacketIds.Add(packetClientId, new Dictionary<PacketType, uint>());
 
-            if (!lastPacketIds[packetClient].ContainsKey(packetType))
+            if (!lastPacketIds[packetClientId].ContainsKey(packetType))
             {
-                lastPacketIds[packetClient].Add(receivedImportantSortablePacket.netPacket.packetType, receivedImportantSortablePacket.netPacket.packetId);
+                lastPacketIds[packetClientId].Add(receivedImportantSortablePacket.netPacket.packetType, receivedImportantSortablePacket.netPacket.packetId);
                 newEntry = true;
             }
 
-            if (lastPacketIds[packetClient][packetType] < receivedImportantSortablePacket.netPacket.packetId || newEntry)
+            if (lastPacketIds[packetClientId][packetType] < receivedImportantSortablePacket.netPacket.packetId || newEntry)
             {
                 acknowledgeFlag = true;
 
-                if ((lastPacketIds[packetClient][packetType] + 1) == receivedImportantSortablePacket.netPacket.packetId || newEntry)
+                if ((lastPacketIds[packetClientId][packetType] + 1) == receivedImportantSortablePacket.netPacket.packetId || newEntry)
                 {
                     executeFlag = true;
                 }
                 else
                 {
-                    if (!toExecutePackets.ContainsKey(packetType))
+                    if (!toExecutePackets.ContainsKey(packetClientId))
+                        toExecutePackets.Add(packetClientId, new SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>>());
+
+                    if (!toExecutePackets[packetClientId].ContainsKey(packetType))
                     {
-                        toExecutePackets.Add(packetType, new SortedDictionary<uint, NetworkPacket>());
+                        toExecutePackets[packetClientId].Add(packetType, new SortedDictionary<uint, NetworkPacket>());
                     }
 
-                    if (toExecutePackets[packetType].ContainsKey(receivedImportantSortablePacket.netPacket.packetId))
+                    if (toExecutePackets[packetClientId][packetType].ContainsKey(receivedImportantSortablePacket.netPacket.packetId))
                     {
                         NetBananaConsole.Log("This packet was already saved");
                     }
                     else
                     {
-                        toExecutePackets[packetType].Add(receivedImportantSortablePacket.netPacket.packetId, receivedImportantSortablePacket.netPacket);
+                        toExecutePackets[packetClientId][packetType].Add(receivedImportantSortablePacket.netPacket.packetId, receivedImportantSortablePacket.netPacket);
                     }
                 }
             }
@@ -116,28 +119,31 @@ namespace Network.Packets
             if (executeFlag)
             {
                 EventBus.Raise<ExecuteImportantSortablePacketEvent>(receivedImportantSortablePacket.netPacket);
-                lastPacketIds[packetClient][packetType] = receivedImportantSortablePacket.netPacket.packetId;
-                ExecutePendingPackets(packetType);
+                lastPacketIds[packetClientId][packetType] = receivedImportantSortablePacket.netPacket.packetId;
+                ExecutePendingPackets(packetClientId, packetType);
             }
 
         }
 
-        private void ExecutePendingPackets(PacketType packetType)
+        private void ExecutePendingPackets(int packetClientId, PacketType packetType)
         {
-            if (toExecutePackets.ContainsKey(packetType))
+            if (toExecutePackets.ContainsKey(packetClientId))
             {
-
-                SortedDictionary<uint, NetworkPacket> dictionary = toExecutePackets[packetType];
-
-                foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
+                if (toExecutePackets[packetClientId].ContainsKey(packetType))
                 {
 
-                    EventBus.Raise<ExecuteImportantSortablePacketEvent>(item.Value);
-                    lastPacketIds[item.Value.clientId][packetType] = item.Key;
-                }
+                    SortedDictionary<uint, NetworkPacket> dictionary = toExecutePackets[packetClientId][packetType];
 
-                toExecutePackets[packetType].Clear();
-                toExecutePackets.Remove(packetType);
+                    foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
+                    {
+
+                        EventBus.Raise<ExecuteImportantSortablePacketEvent>(item.Value);
+                        lastPacketIds[item.Value.clientId][packetType] = item.Key;
+                    }
+
+                    toExecutePackets[packetClientId][packetType].Clear();
+                    toExecutePackets[packetClientId].Remove(packetType);
+                }
             }
         }
     }
