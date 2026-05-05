@@ -19,9 +19,9 @@ namespace Network.BaseDLL
 		public bool IsPersistance => true;
 
 		ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
+		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
 
 		public bool IsServer = false;
 		public long RandSeed = 0;
@@ -116,54 +116,14 @@ namespace Network.BaseDLL
 				CheckLatency(deltaTime);
 				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(deltaTime);
 
-				//PacketMetadata data;
-				//if (Input.GetKeyDown(KeyCode.Alpha1))
-				//{
-				//	data = PacketMetadata.CriticalEncrypted;
-				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-				//		-1,
-				//		BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
+				if (ServerManager != null)
+					ServerManager.Tick(deltaTime);
+				
+				if(ClientManager != null)
+					ClientManager.Tick(deltaTime);
 
-				//	if (!IsServer)
-				//		SendToServer(packet);
-				//	else
-				//		SendToConnection(packet, Connections[0].ipEndPoint);
-				//}
 
-				//if (Input.GetKeyDown(KeyCode.Alpha2))
-				//{
-				//	data = PacketMetadata.CriticalEncrypted;
-				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 1, ClientManager.MyID,
-				//		new byte[0]);
-
-				//	SendToServer(packet);
-				//}
-
-				//if (Input.GetKeyDown(KeyCode.Alpha3))
-				//{
-				//	data = PacketMetadata.Critical;
-				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 2, ClientManager.MyID,
-				//		new byte[0]);
-				//	SendToServer(packet);
-				//}
-
-				//if (Input.GetKeyDown(KeyCode.Alpha4))
-				//{
-				//	data = PacketMetadata.ImportantSortable;
-				//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
-				//		data,
-				//		packetId: 3, ClientManager.MyID, new byte[0]);
-
-				//	SendToServer(packet);
-				//}
-
-				//if (Input.GetKeyDown(KeyCode.Alpha5))
-				//{
-				//	data = PacketMetadata.Sortable;
-				//	NetworkPacket packet =
-				//		PacketFactory.GetCustomPacket(PacketType.Ping, data, 10, ClientManager.MyID, new byte[0]);
-				//	SendToServer(packet);
-				//}
+	
 			}
 		}
 

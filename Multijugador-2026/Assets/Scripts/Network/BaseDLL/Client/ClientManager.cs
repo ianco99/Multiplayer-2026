@@ -1,17 +1,18 @@
-﻿using ianco99.ToolBox.Events;
+﻿using System;
+using System.Collections.Generic;
+using System.Net;
+using System.Text;
+using ianco99.ToolBox.DataFlow;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using Network.BaseDLL;
 using Network.Packets;
-using System;
-using System.Collections.Generic;
-using System.Net;
-using System.Text;
 
 namespace Network
 {
-	internal sealed class ClientManager : IService
+	internal sealed class ClientManager : IService, ITickable
 	{
 		public bool IsPersistance => true;
 
@@ -82,6 +83,58 @@ namespace Network
 			_connection.Send(packet.SerializePacket());
 
 			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
+		}
+
+		public void Tick(float deltaTime)
+		{
+			// PacketMetadata data;
+			// if (Input.GetKeyDown(KeyCode.Alpha1))
+			// {
+			// 	data = PacketMetadata.CriticalEncrypted;
+			// 	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
+			// 		-1,
+			// 		BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
+			//
+			// 	if (!IsServer)
+			// 		SendToServer(packet);
+			// 	else
+			// 		SendToConnection(packet, Connections[0].ipEndPoint);
+			// }
+
+			//if (Input.GetKeyDown(KeyCode.Alpha2))
+			//{
+			//	data = PacketMetadata.CriticalEncrypted;
+			//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 1, ClientManager.MyID,
+			//		new byte[0]);
+
+			//	SendToServer(packet);
+			//}
+
+			//if (Input.GetKeyDown(KeyCode.Alpha3))
+			//{
+			//	data = PacketMetadata.Critical;
+			//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 2, ClientManager.MyID,
+			//		new byte[0]);
+			//	SendToServer(packet);
+			//}
+
+			//if (Input.GetKeyDown(KeyCode.Alpha4))
+			//{
+			//	data = PacketMetadata.ImportantSortable;
+			//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
+			//		data,
+			//		packetId: 3, ClientManager.MyID, new byte[0]);
+
+			//	SendToServer(packet);
+			//}
+
+			//if (Input.GetKeyDown(KeyCode.Alpha5))
+			//{
+			//	data = PacketMetadata.Sortable;
+			//	NetworkPacket packet =
+			//		PacketFactory.GetCustomPacket(PacketType.Ping, data, 10, ClientManager.MyID, new byte[0]);
+			//	SendToServer(packet);
+			//}
 		}
 	}
 }

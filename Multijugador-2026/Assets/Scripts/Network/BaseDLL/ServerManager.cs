@@ -5,8 +5,9 @@ using Network.BaseDLL;
 using Network.Packets;
 using System.Collections.Generic;
 using System.Net;
+using ianco99.ToolBox.DataFlow;
 
-public partial class ServerManager : IService
+public partial class ServerManager : IService, ITickable
 {
 	public bool IsPersistance => true;
 
@@ -50,5 +51,10 @@ public partial class ServerManager : IService
                 NetBananaConsole.Log($"{client.id} , {client.name}");
 			}
 		}
+	}
+
+	public void Tick(float deltaTime)
+	{
+		
 	}
 }

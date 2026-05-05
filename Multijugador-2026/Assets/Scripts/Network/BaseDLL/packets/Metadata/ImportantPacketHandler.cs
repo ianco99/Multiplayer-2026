@@ -13,6 +13,7 @@ namespace Network.Packets
 {
     internal class ImportantPacketHandler : MetadataHandler
     {
+        //<Client, <Packet, <id, data>>>
         Dictionary<int, Dictionary<PacketType, Dictionary<uint, NetworkPacket>>> sentPackets =
             new Dictionary<int, Dictionary<PacketType, Dictionary<uint, NetworkPacket>>>();
 
