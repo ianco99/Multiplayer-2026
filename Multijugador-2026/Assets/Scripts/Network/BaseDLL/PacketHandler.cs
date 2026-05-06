@@ -1,18 +1,17 @@
-﻿using ianco99.ToolBox.Events;
+﻿using System.Collections.Generic;
+using System.Net;
+using System.Security.Cryptography;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using Network.Events;
 using Network.interfaces;
 using Network.Messages;
 using Network.Packets;
-using System;
-using System.Collections.Generic;
-using System.Net;
-using System.Security.Cryptography;
 
 namespace Network
 {
-	public static class PacketHandler
+	internal static class PacketHandler
 	{
 		private static EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
@@ -24,21 +23,12 @@ namespace Network
 		private static int randomSeed;
 		private static int seed;
 
-
-		private static Dictionary<PacketType, IMessage> _handlers;
-
-		private static readonly Dictionary<PacketMetadata, MetadataHandler> _metadataHandlers = new()
-		{
-			{ PacketMetadata.Critical, new CriticalPacketHandler() },
-			{ PacketMetadata.Important, new ImportantPacketHandler() },
-			{ PacketMetadata.Sortable, new SortablePacketHandler() },
-			{ PacketMetadata.Simple, new SimplePacketHandler() },
-			{ PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler() },
-		};
+		private static Dictionary<PacketType, IMessage> _messageHandlers;
+		private static Dictionary<PacketMetadata, MetadataHandler> _metadataHandlers;
 
 		public static void Init()
 		{
-			_handlers = new()
+			_messageHandlers = new()
 			{
 				{ PacketType.HandshakeClient, new NetHandShake() },
 				{ PacketType.HandshakeServer, new NetHandshakeAcknowledge() },
@@ -46,6 +36,15 @@ namespace Network
 				{ PacketType.Ping, new NetPing() },
 				{ PacketType.Pong, new NetPong() },
 				{ PacketType.DisconnectNotify, new NetDisconnectNotify() }
+			};
+
+			_metadataHandlers = new()
+			{
+				{ PacketMetadata.Simple, new SimplePacketHandler()},
+				{ PacketMetadata.Sortable, new SortablePacketHandler()},
+				{ PacketMetadata.Important, new ImportantPacketHandler()},
+				{ PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler()},
+				{ PacketMetadata.Critical, new CriticalPacketHandler()},
 			};
 		}
 
@@ -133,7 +132,7 @@ namespace Network
 
 		public static IMessage GetMessage(PacketType packetType, byte[] payload)
 		{
-			IMessage message = _handlers[packetType];
+			IMessage message = _messageHandlers[packetType];
 
 			message.LoadData(payload);
 

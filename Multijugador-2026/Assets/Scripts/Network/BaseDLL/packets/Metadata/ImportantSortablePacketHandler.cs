@@ -1,11 +1,9 @@
-﻿using ianco99.ToolBox.Events;
+﻿using System.Collections.Generic;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
-using Mono.Cecil.Cil;
 using NetBanana.Logs;
 using Network.Events;
 using Network.interfaces;
-using Network.Packets;
-using System.Collections.Generic;
 
 namespace Network.Packets
 {

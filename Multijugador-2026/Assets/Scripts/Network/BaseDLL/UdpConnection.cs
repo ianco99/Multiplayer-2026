@@ -1,64 +1,64 @@
-using NetBanana.Logs;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading;
 
 public class UdpConnection
 {
 	private struct DataReceived
 	{
 		public byte[] data;
+
 		public IPEndPoint ipEndPoint;
 	}
 
-	internal readonly UdpClient connection;
-	private IReceiveData receiver = null;
-	private ConcurrentQueue<DataReceived> dataReceivedQueue = new ConcurrentQueue<DataReceived>();
+	private readonly UdpClient connection;
 
-	bool initialized = false;
-	
-	object handler = new object();
+	private IReceiveData receiver = null;
+
+	private bool isRunning = true;
+
+	private Queue<DataReceived> dataReceivedQueue = new Queue<DataReceived>();
+
+	private Thread recieveData;
 
 	public UdpConnection(int port, IReceiveData receiver = null)
 	{
 		connection = new UdpClient(port);
-
 		this.receiver = receiver;
-
-		connection.BeginReceive(OnReceive, null);
-		
-		initialized = true;
+		recieveData = new Thread(StartReceiveLoop);
+		recieveData.Start();
 	}
 
 	public UdpConnection(IPAddress ip, int port, IReceiveData receiver = null)
 	{
 		connection = new UdpClient();
-		connection.Connect(ip, port);
-
+		Connect(ip, port);
 		this.receiver = receiver;
+		recieveData = new Thread(StartReceiveLoop);
+		recieveData.Start();
+	}
 
-		connection.BeginReceive(OnReceive, null);
-
-		initialized = true;
+	private void Connect(IPAddress ip, int port)
+	{
+		connection.Connect(ip, port);
 	}
 
 	public void Close()
 	{
+		isRunning = false;
+		recieveData.Abort();
 		connection.Close();
-
-		initialized = false;
 	}
 
 	public void FlushReceiveData()
 	{
-		lock (handler)
+		lock (dataReceivedQueue)
 		{
 			while (dataReceivedQueue.Count > 0)
 			{
-				dataReceivedQueue.TryDequeue(out DataReceived dataReceived);
-
+				DataReceived dataReceived = dataReceivedQueue.Dequeue();
 				if (receiver != null)
 				{
 					receiver.OnReceiveData(dataReceived.data, dataReceived.ipEndPoint);
@@ -67,28 +67,32 @@ public class UdpConnection
 		}
 	}
 
-	void OnReceive(IAsyncResult ar)
+	public async void StartReceiveLoop()
 	{
-		if (!initialized)
-			return;
-		
-		try
+		while (isRunning)
 		{
-			DataReceived dataReceived = new DataReceived();
-			dataReceived.data = connection.EndReceive(ar, ref dataReceived.ipEndPoint);
-
-			lock (handler)
+			try
 			{
-				dataReceivedQueue.Enqueue(dataReceived);
+				UdpReceiveResult result = await connection.ReceiveAsync();
+
+				lock (dataReceivedQueue)
+				{
+					dataReceivedQueue.Enqueue(new DataReceived
+					{
+						data = result.Buffer,
+						ipEndPoint = result.RemoteEndPoint
+					});
+				}
+			}
+			catch (ObjectDisposedException)
+			{
+				break;
+			}
+			catch (Exception)
+			{
+				break;
 			}
 		}
-		catch (SocketException e)
-		{
-            // This happens when a client disconnects, as we fail to send to that port.
-            NetBananaConsole.Error("[UdpConnection] " + e.Message);
-		}
-
-		connection.BeginReceive(OnReceive, null);
 	}
 
 	public void Send(byte[] data)
@@ -96,8 +100,8 @@ public class UdpConnection
 		connection.Send(data, data.Length);
 	}
 
-	public void Send(byte[] data, IPEndPoint ipEndpoint)
+	public void Send(byte[] data, IPEndPoint ipEndPoint)
 	{
-		connection.Send(data, data.Length, ipEndpoint);
+		connection.Send(data, data.Length, ipEndPoint);
 	}
 }
