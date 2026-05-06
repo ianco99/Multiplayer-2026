@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Net;
 using System.Security.Cryptography;
 using ianco99.ToolBox.Events;
@@ -48,8 +48,9 @@ namespace Network
 			};
 		}
 
-		public static void HandlePacket(NetworkPacket netPacket)
+		public static void HandlePacket(NetworkPacket netPacket, IPEndPoint ipEndPoint)
 		{
+			
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Encrypted))
 			{
 				netPacket.payload = DecryptPayload(netPacket);
@@ -79,7 +80,7 @@ namespace Network
 			{
 				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
 				{
-					EventBus.Raise<ReceivedCriticalPacketEvent>(netPacket);
+					EventBus.Raise<ReceivedCriticalPacketEvent>(netPacket, ipEndPoint);
 				}
 				else
 				{

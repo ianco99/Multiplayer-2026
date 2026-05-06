@@ -1,4 +1,4 @@
-﻿using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using Network.BaseDLL;
@@ -14,6 +14,8 @@ namespace Network.Packets
 	{
 		public long key;
 		public NetworkRandomNumberGenerator ivGenerator;
+		public Dictionary<uint, long> generatedIvs = new Dictionary<uint, long>();
+		public uint nextExpectedPacketId = 0;
 	}
 
 	internal sealed class NetworkRandomRegistry : IService
@@ -28,9 +30,6 @@ namespace Network.Packets
 
 		private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToDecryption =
 			new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
-
-		private Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>> networkNumberGenerators =
-			new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, long>>>();
 
 		private List<PacketType> packetTypesToSecure = new List<PacketType>();
 
@@ -120,12 +119,26 @@ public byte[] DecryptPayload(NetworkPacket networkPacket)
 
        private byte[] Decrypt(NetworkPacket networkPacket)
        {
-          // 1. Get the 8-byte base arrays
-          byte[] baseKey = BitConverter.GetBytes(clientToDecryption[networkPacket.clientId][networkPacket.packetType].key);
+          NetworkMessageSecurity security = clientToDecryption[networkPacket.clientId][networkPacket.packetType];
+          byte[] baseKey = BitConverter.GetBytes(security.key);
           
-          // FIX: Capture the newly generated long for the IV!
-          long newIvLong = clientToDecryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
-          byte[] baseIV = BitConverter.GetBytes(newIvLong);
+          long ivLong;
+          if (security.generatedIvs.ContainsKey(networkPacket.packetId))
+          {
+              ivLong = security.generatedIvs[networkPacket.packetId];
+          }
+          else
+          {
+              while (security.nextExpectedPacketId <= networkPacket.packetId)
+              {
+                  long newIv = security.ivGenerator.GetLong(byteBuffer);
+                  security.generatedIvs.Add(security.nextExpectedPacketId, newIv);
+                  security.nextExpectedPacketId++;
+              }
+              ivLong = security.generatedIvs[networkPacket.packetId];
+          }
+
+          byte[] baseIV = BitConverter.GetBytes(ivLong);
           
           // 2. Expand them to fit AES requirements
           byte[] Key = ExpandTo32Bytes(baseKey);
@@ -160,12 +173,26 @@ public byte[] DecryptPayload(NetworkPacket networkPacket)
 
        private byte[] Encrypt(NetworkPacket networkPacket)
        {
-          // 1. Get the 8-byte base arrays
-          byte[] baseKey = BitConverter.GetBytes(clientToEncryption[networkPacket.clientId][networkPacket.packetType].key);
+          NetworkMessageSecurity security = clientToEncryption[networkPacket.clientId][networkPacket.packetType];
+          byte[] baseKey = BitConverter.GetBytes(security.key);
           
-          // FIX: Capture the newly generated long for the IV!
-          long newIvLong = clientToEncryption[networkPacket.clientId][networkPacket.packetType].ivGenerator.GetLong(byteBuffer);
-          byte[] baseIV = BitConverter.GetBytes(newIvLong);
+          long ivLong;
+          if (security.generatedIvs.ContainsKey(networkPacket.packetId))
+          {
+              ivLong = security.generatedIvs[networkPacket.packetId];
+          }
+          else
+          {
+              while (security.nextExpectedPacketId <= networkPacket.packetId)
+              {
+                  long newIv = security.ivGenerator.GetLong(byteBuffer);
+                  security.generatedIvs.Add(security.nextExpectedPacketId, newIv);
+                  security.nextExpectedPacketId++;
+              }
+              ivLong = security.generatedIvs[networkPacket.packetId];
+          }
+
+          byte[] baseIV = BitConverter.GetBytes(ivLong);
 
           // 2. Expand them to fit AES requirements
           byte[] Key = ExpandTo32Bytes(baseKey);

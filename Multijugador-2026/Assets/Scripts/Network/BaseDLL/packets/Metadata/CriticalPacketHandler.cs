@@ -1,4 +1,4 @@
-﻿using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using Network.Events;
@@ -6,18 +6,19 @@ using Network.interfaces;
 using Network.Packets;
 using System;
 using System.Collections.Generic;
+using Network.BaseDLL;
 
 namespace Network.Packets
 {
     internal class CriticalPacketHandler : MetadataHandler
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets = new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
-        Dictionary<PacketType, uint> lastPacketIds = new Dictionary<PacketType, uint>();
+        PacketRegistry<int, PacketType, uint, NetworkPacket> sentPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
+        Dictionary<int, Dictionary<PacketType, uint>> lastPacketIds = new Dictionary<int, Dictionary<PacketType, uint>>();
 
-        SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>> toExecutePackets = new SortedDictionary<PacketType, SortedDictionary<uint, NetworkPacket>>();
+        Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>> toExecutePackets = new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>>();
 
-        Dictionary<PacketType, Dictionary<uint, NetworkPacket>> savedPackets = new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
+        PacketRegistry<int, PacketType, uint, NetworkPacket> savedPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
 
         public CriticalPacketHandler()
         {
@@ -35,35 +36,46 @@ namespace Network.Packets
             bool executeFlag = false;
 
             PacketType packetType = receivedCriticalPacketEvent.netPacket.packetType;
+            int clientId = receivedCriticalPacketEvent.netPacket.clientId;
 
-            if (!lastPacketIds.ContainsKey(packetType))
+            if (!lastPacketIds.ContainsKey(clientId))
             {
-                lastPacketIds.Add(receivedCriticalPacketEvent.netPacket.packetType, receivedCriticalPacketEvent.netPacket.packetId);
+                lastPacketIds.Add(clientId, new Dictionary<PacketType, uint>());
+            }
+
+            if (!lastPacketIds[clientId].ContainsKey(packetType))
+            {
+                lastPacketIds[clientId].Add(packetType, receivedCriticalPacketEvent.netPacket.packetId);
                 newEntry = true;
             }
 
 
-            if (lastPacketIds[packetType] < receivedCriticalPacketEvent.netPacket.packetId || newEntry)
+            if (lastPacketIds[clientId][packetType] < receivedCriticalPacketEvent.netPacket.packetId || newEntry)
             {
 
-                if ((lastPacketIds[packetType] + 1) == receivedCriticalPacketEvent.netPacket.packetId || newEntry)
+                if ((lastPacketIds[clientId][packetType] + 1) == receivedCriticalPacketEvent.netPacket.packetId || newEntry)
                 {
                     executeFlag = true;
                 }
                 else
                 {
-                    if (!toExecutePackets.ContainsKey(packetType))
+                    if (!toExecutePackets.ContainsKey(clientId))
                     {
-                        toExecutePackets.Add(packetType, new SortedDictionary<uint, NetworkPacket>());
+                        toExecutePackets.Add(clientId, new Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>());
                     }
 
-                    if (toExecutePackets[packetType].ContainsKey(receivedCriticalPacketEvent.netPacket.packetId))
+                    if (!toExecutePackets[clientId].ContainsKey(packetType))
+                    {
+                        toExecutePackets[clientId].Add(packetType, new SortedDictionary<uint, NetworkPacket>());
+                    }
+
+                    if (toExecutePackets[clientId][packetType].ContainsKey(receivedCriticalPacketEvent.netPacket.packetId))
                     {
                         NetBananaConsole.Log("This packet was already saved");
                     }
                     else
                     {
-                        toExecutePackets[packetType].Add(receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket);
+                        toExecutePackets[clientId][packetType].Add(receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket);
                     }
                 }
             }
@@ -74,30 +86,24 @@ namespace Network.Packets
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
                 EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
-                lastPacketIds[packetType] = receivedCriticalPacketEvent.netPacket.packetId;
-                ExecutePendingPackets(packetType);
+                lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
+                ExecutePendingPackets(clientId, packetType);
             }
         }
 
         private void HandleSend(in SentCriticalPacketEvent sentCriticalPacketEvent)
         {
             PacketType packetType = sentCriticalPacketEvent.netPacket.packetType;
+            int clientId = sentCriticalPacketEvent.netPacket.clientId;
 
-            if (sentPackets.ContainsKey(packetType))
+            if (sentPackets.Contains(clientId, packetType, sentCriticalPacketEvent.netPacket.packetId))
             {
-                if (sentPackets[packetType].ContainsKey(sentCriticalPacketEvent.netPacket.packetId))
-                {
-                    NetBananaConsole.Log("Sending already saved packet. Are you sure whatever it is that you are sending is worth it?");
-                }
-                else
-                {
-                    sentPackets[packetType].Add(sentCriticalPacketEvent.netPacket.packetId, sentCriticalPacketEvent.netPacket);
-                }
+                NetBananaConsole.Log("Sending already saved packet. Are you sure whatever it is that you are sending is worth it?");
+                sentPackets.Add(clientId, packetType, sentCriticalPacketEvent.netPacket.packetId, sentCriticalPacketEvent.netPacket);
             }
             else
             {
-                sentPackets.Add(packetType, new Dictionary<uint, NetworkPacket>());
-                sentPackets[packetType].Add(sentCriticalPacketEvent.netPacket.packetId, sentCriticalPacketEvent.netPacket);
+                sentPackets.Add(clientId, packetType, sentCriticalPacketEvent.netPacket.packetId, sentCriticalPacketEvent.netPacket);
             }
         }
 
@@ -105,14 +111,13 @@ namespace Network.Packets
         {
             NetBananaConsole.Log("Handling acknowledgement packet");
             PacketType receivedPacketType = receivedAcknowledgeCriticalPacketEvent.packetType;
+            int clientId = receivedAcknowledgeCriticalPacketEvent.clientId;
 
-            if (sentPackets.ContainsKey(receivedPacketType))
+            if (sentPackets.Contains(clientId, receivedPacketType, receivedAcknowledgeCriticalPacketEvent.packetID))
             {
-                if (sentPackets[receivedPacketType].ContainsKey(receivedAcknowledgeCriticalPacketEvent.packetID))
-                {
-                    NetBananaConsole.Log("Deleted saved important sortable packet");
-                    sentPackets[receivedPacketType].Remove(receivedAcknowledgeCriticalPacketEvent.packetID);
-                }
+                // Critical Packets NEVER delete. Right now they get deleted when acknowledged.
+                // NetBananaConsole.Log("Deleted saved important sortable packet");
+                // sentPackets.Remove(clientId, receivedPacketType, receivedAcknowledgeCriticalPacketEvent.packetID);
             }
         }
 
@@ -124,35 +129,46 @@ namespace Network.Packets
             bool executeFlag = false;
 
             PacketType packetType = receivedCriticalPacketEvent.netPacket.packetType;
+            int clientId = receivedCriticalPacketEvent.netPacket.clientId;
 
-            if (!lastPacketIds.ContainsKey(packetType))
+            if (!lastPacketIds.ContainsKey(clientId))
             {
-                lastPacketIds.Add(receivedCriticalPacketEvent.netPacket.packetType, receivedCriticalPacketEvent.netPacket.packetId);
+                lastPacketIds.Add(clientId, new Dictionary<PacketType, uint>());
+            }
+
+            if (!lastPacketIds[clientId].ContainsKey(packetType))
+            {
+                lastPacketIds[clientId].Add(packetType, receivedCriticalPacketEvent.netPacket.packetId);
                 newEntry = true;
             }
 
 
-            if (lastPacketIds[packetType] < receivedCriticalPacketEvent.netPacket.packetId || newEntry)
+            if (lastPacketIds[clientId][packetType] < receivedCriticalPacketEvent.netPacket.packetId || newEntry)
             {
 
-                if ((lastPacketIds[packetType] + 1) == receivedCriticalPacketEvent.netPacket.packetId || newEntry)
+                if ((lastPacketIds[clientId][packetType] + 1) == receivedCriticalPacketEvent.netPacket.packetId || newEntry)
                 {
                     executeFlag = true;
                 }
                 else
                 {
-                    if (!toExecutePackets.ContainsKey(packetType))
+                    if (!toExecutePackets.ContainsKey(clientId))
                     {
-                        toExecutePackets.Add(packetType, new SortedDictionary<uint, NetworkPacket>());
+                        toExecutePackets.Add(clientId, new Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>());
                     }
 
-                    if (toExecutePackets[packetType].ContainsKey(receivedCriticalPacketEvent.netPacket.packetId))
+                    if (!toExecutePackets[clientId].ContainsKey(packetType))
+                    {
+                        toExecutePackets[clientId].Add(packetType, new SortedDictionary<uint, NetworkPacket>());
+                    }
+
+                    if (toExecutePackets[clientId][packetType].ContainsKey(receivedCriticalPacketEvent.netPacket.packetId))
                     {
                         NetBananaConsole.Log("This packet was already saved");
                     }
                     else
                     {
-                        toExecutePackets[packetType].Add(receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket);
+                        toExecutePackets[clientId][packetType].Add(receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket);
                     }
                 }
             }
@@ -162,47 +178,39 @@ namespace Network.Packets
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket);
-                lastPacketIds[packetType] = receivedCriticalPacketEvent.netPacket.packetId;
-                ExecutePendingPackets(packetType);
+                EventBus.Raise<ExecuteCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
+                lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
+                ExecutePendingPackets(clientId, packetType);
             }
 
         }
 
-        private void ExecutePendingPackets(PacketType packetType)
+        private void ExecutePendingPackets(int clientId, PacketType packetType)
         {
-            if (toExecutePackets.ContainsKey(packetType))
+            if (toExecutePackets.ContainsKey(clientId) && toExecutePackets[clientId].ContainsKey(packetType))
             {
-                SortedDictionary<uint, NetworkPacket> dictionary = toExecutePackets[packetType];
+                SortedDictionary<uint, NetworkPacket> dictionary = toExecutePackets[clientId][packetType];
 
                 foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
                 {
                     EventBus.Raise<ExecuteImportantSortablePacketEvent>(item.Value);
-                    lastPacketIds[packetType] = item.Key;
+                    lastPacketIds[clientId][packetType] = item.Key;
                 }
 
-                toExecutePackets[packetType].Clear();
-                toExecutePackets.Remove(packetType);
+                toExecutePackets[clientId][packetType].Clear();
+                toExecutePackets[clientId].Remove(packetType);
             }
         }
 
         private void SavePacket(NetworkPacket packet)
         {
-            if (!savedPackets.ContainsKey(packet.packetType))
+            if (savedPackets.Contains(packet.clientId, packet.packetType, packet.packetId))
             {
-                savedPackets.Add(packet.packetType, new Dictionary<uint, NetworkPacket>());
-                savedPackets[packet.packetType].Add(packet.packetId, packet);
+                NetBananaConsole.Log("Critical Packet already saved");
             }
             else
             {
-                if (!savedPackets[packet.packetType].ContainsKey(packet.packetId))
-                {
-                    savedPackets[packet.packetType].Add(packet.packetId, packet);
-                }
-                else
-                {
-                    NetBananaConsole.Log("Critical Packet already saved");
-                }
+                savedPackets.Add(packet.clientId, packet.packetType, packet.packetId, packet);
             }
         }
     }

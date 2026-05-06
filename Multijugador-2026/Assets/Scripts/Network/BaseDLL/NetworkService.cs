@@ -1,4 +1,4 @@
-﻿using ianco99.ToolBox.DataFlow;
+using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
@@ -275,7 +275,7 @@ namespace Network.BaseDLL
 			message.LogData();
 
 			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
+				.Handle(message, packetEvent.IPEndPoint);
 
 			NetBananaConsole.Error("EXECUTED PACKET");
 		}
@@ -396,7 +396,7 @@ namespace Network.BaseDLL
 			}
 			else
 			{
-				PacketHandler.HandlePacket(packetToRead);
+				PacketHandler.HandlePacket(packetToRead, ipEndpoint);
 			}
 		}
 

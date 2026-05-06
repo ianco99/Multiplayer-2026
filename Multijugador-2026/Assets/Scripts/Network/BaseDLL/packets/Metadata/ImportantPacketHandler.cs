@@ -1,4 +1,4 @@
-﻿using ianco99.ToolBox.DataFlow;
+using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
@@ -13,9 +13,7 @@ namespace Network.Packets
 {
     internal class ImportantPacketHandler : MetadataHandler
     {
-        //<Client, <Packet, <id, data>>>
-        Dictionary<int, Dictionary<PacketType, Dictionary<uint, NetworkPacket>>> sentPackets =
-            new Dictionary<int, Dictionary<PacketType, Dictionary<uint, NetworkPacket>>>();
+        PacketRegistry<int, PacketType, uint, NetworkPacket> sentPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
 
         Dictionary<PacketType, List<uint>> receivedPackets = new Dictionary<PacketType, List<uint>>();
 
@@ -73,17 +71,10 @@ namespace Network.Packets
             PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
             int receivedPacketClient = receivePacketEvent.netPacket.clientId;
 
-            if (sentPackets.ContainsKey(receivedPacketClient))
+            if (sentPackets.Contains(receivedPacketClient, receivedPacketType, receivePacketEvent.netPacket.packetId))
             {
-                if (sentPackets[receivedPacketClient].ContainsKey(receivedPacketType))
-                {
-                    if (sentPackets[receivedPacketClient][receivedPacketType].ContainsKey(receivePacketEvent.netPacket.packetId))
-                    {
-                        NetBananaConsole.Log("Deleted saved important packet");
-                        sentPackets[receivedPacketClient][receivedPacketType].Remove(receivePacketEvent.netPacket.packetId);
-                    }
-                }
-
+                NetBananaConsole.Log("Deleted saved important packet");
+                sentPackets.Remove(receivedPacketClient, receivedPacketType, receivePacketEvent.netPacket.packetId);
             }
         }
 
@@ -93,29 +84,16 @@ namespace Network.Packets
             int packetClientId = sentPacketEvent.netPacket.clientId;
             uint packetId = sentPacketEvent.netPacket.packetId;
 
-            if (sentPackets.ContainsKey(packetClientId))
+            if (sentPackets.Contains(packetClientId, packetType, sentPacketEvent.netPacket.packetId))
             {
-                if (sentPackets[packetClientId].ContainsKey(packetType))
-                {
-                    if (sentPackets[packetClientId][packetType].ContainsKey(sentPacketEvent.netPacket.packetId))
-                    {
-                        NetBananaConsole.Log(
-                            $"ALREADY SENT PACKET WITH ID: {sentPacketEvent.netPacket.packetId}. ARE YOU SURE YOU WANT TO SEND THE SAME PACKET???");
-                        sentPackets[packetClientId][packetType][sentPacketEvent.netPacket.packetId] = sentPacketEvent.netPacket;
-                    }
-                    else
-                    {
-                        NetBananaConsole.Log("Sending packet");
-                        sentPackets[packetClientId][packetType].Add(sentPacketEvent.netPacket.packetId,
-                            sentPacketEvent.netPacket);
-                    }
-                }
+                NetBananaConsole.Log(
+                    $"ALREADY SENT PACKET WITH ID: {sentPacketEvent.netPacket.packetId}. ARE YOU SURE YOU WANT TO SEND THE SAME PACKET???");
+                sentPackets.Add(packetClientId, packetType, sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket);
             }
             else
             {
-                sentPackets.Add(packetClientId, new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>());
-                sentPackets[packetClientId].Add(packetType, new Dictionary<uint, NetworkPacket>());
-                sentPackets[packetClientId][packetType].Add(sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket);
+                NetBananaConsole.Log("Sending packet");
+                sentPackets.Add(packetClientId, packetType, sentPacketEvent.netPacket.packetId, sentPacketEvent.netPacket);
             }
 
             TaskScheduler.Schedule(() => DeletePacket(packetClientId, packetType, packetId), NetworkService.Connections[packetClientId].lastPingElapsed * 3);
@@ -123,15 +101,9 @@ namespace Network.Packets
 
         private void DeletePacket(int clientId, PacketType packetType, uint packetId)
         {
-            if(sentPackets.ContainsKey(clientId))
+            if (sentPackets.Contains(clientId, packetType, packetId))
             {
-                if (sentPackets[clientId].ContainsKey(packetType))
-                {
-                    if (sentPackets[clientId][packetType].ContainsKey(packetId))
-                    {
-                        sentPackets[clientId][packetType].Remove(packetId);
-                    }
-                }
+                sentPackets.Remove(clientId, packetType, packetId);
             }
         }
     }
