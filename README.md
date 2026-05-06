@@ -23,9 +23,9 @@
 * Encrypted Checksums
 * Assembly separation
 * Multiple clients (Framework updated for multi-client support)
+* Checksums verification and declines
 
 **LEFT:**
-* Checksums verification and declines
 * Matchmaking
 * Matchmaking ELO
 * Server Instantiation

@@ -147,6 +147,31 @@ namespace Network.Packets
 
 		public static NetworkPacket DeserializePacket(byte[] packet)
 		{
+			if (packet == null || packet.Length < CHECKSUM_SIZE)
+			{
+				return new NetworkPacket { packetType = PacketType.CorruptedMessage };
+			}
+
+			int payloadEnd = packet.Length - CHECKSUM_SIZE;
+			int checkSum1 = BitConverter.ToInt32(packet, payloadEnd);
+			int checkSum2 = BitConverter.ToInt32(packet, payloadEnd + sizeof(int));
+
+			byte[] checkSum1Data = new byte[payloadEnd];
+			Array.Copy(packet, 0, checkSum1Data, 0, payloadEnd);
+			if (ProcessChecksum(checkSum1Data) != checkSum1)
+			{
+				NetBananaConsole.Error("Packet Checksum 1 Verification Failed.");
+				return new NetworkPacket { packetType = PacketType.CorruptedMessage };
+			}
+
+			byte[] checkSum2Data = new byte[packet.Length - sizeof(int)];
+			Array.Copy(packet, 0, checkSum2Data, 0, packet.Length - sizeof(int));
+			if (ProcessChecksum(checkSum2Data) != checkSum2)
+			{
+				NetBananaConsole.Error("Packet Checksum 2 Verification Failed.");
+				return new NetworkPacket { packetType = PacketType.CorruptedMessage };
+			}
+
 			int index = 0;
 
 			try
@@ -163,7 +188,6 @@ namespace Network.Packets
 				index += sizeof(int);
 
 				int payloadStart = index;
-				int payloadEnd = packet.Length - CHECKSUM_SIZE;
 
 				List<byte> payload = new List<byte>();
 
@@ -171,11 +195,6 @@ namespace Network.Packets
 				{
 					payload.Add(packet[i]);
 				}
-
-				index = payloadEnd;
-				int checkSum1 = BitConverter.ToInt32(packet, index); //Checksum 1
-				index += sizeof(int);
-				int checkSum2 = BitConverter.ToInt32(packet, index); //Checksum 2
 
 				return new NetworkPacket(packetType, packetMetadata, packetId, clientId, //timeStamp,
 					payload.ToArray(),

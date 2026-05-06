@@ -390,6 +390,12 @@ namespace Network.BaseDLL
 		{
 			packetToRead = NetworkPacket.DeserializePacket(data);
 
+			if (packetToRead.packetType == PacketType.CorruptedMessage)
+			{
+				NetBananaConsole.Error("Corrupted packet received and declined.");
+				return;
+			}
+
 			if (!Connections.ContainsKey(packetToRead.clientId))
 			{
 				PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
