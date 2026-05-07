@@ -9,6 +9,8 @@ namespace Gameplay
 	{
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 		private NetworkConsole sdadas;
+		
+		[SerializeField] private bool IsServer;
 		private void Start()
 		{
 			ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
@@ -18,6 +20,9 @@ namespace Gameplay
 			NetworkService.LateInit();
 			
 			sdadas = new NetworkConsole();
+			
+			if(IsServer)
+				NetworkService.StartServer(5005);
 		}
 
 		private void Update()
