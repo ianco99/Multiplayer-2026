@@ -1,0 +1,19 @@
+﻿namespace Matchmaker
+{
+	class Program
+	{
+		static void Main()
+		{
+			Console.WriteLine("Welcome to C# Multijugador");
+
+			Matchmaker mm = new Matchmaker();
+			bool isMatchMakerOn = true;
+
+			while (isMatchMakerOn)
+			{
+				Thread.Sleep(200);
+				mm.Tick();
+			}
+		}
+	}
+}
