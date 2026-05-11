@@ -10,7 +10,7 @@ using System.Text;
 
 namespace Network
 {
-	internal sealed class ClientManager : IService, ITickable
+	public sealed class ClientManager : IService, ITickable
 	{
 		public bool IsPersistance => true;
 
