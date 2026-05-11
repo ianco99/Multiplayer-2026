@@ -19,6 +19,8 @@ namespace Network.Packets
 		ConsoleLog = 30,
 		Ping = 40,
 		Pong = 41,
+		MatchRequest = 50,
+		MatchFound = 51,
 		DisconnectNotify = 101,
 		DisconnectTimeout = 102,
 	}

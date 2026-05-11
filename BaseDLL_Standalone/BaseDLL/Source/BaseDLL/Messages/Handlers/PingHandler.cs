@@ -17,9 +17,6 @@ namespace Network.Messages.Handlers
             try
             {
                 var diff = DateTime.UtcNow - NetworkService.lastPing;
-                //int id = NetworkService._ipToId[ip];
-                //NetworkService.Connections[id].UpdatePing(DateTime.UtcNow);
-                //NetworkService.Connections[id].UpdatePingElapsed(0);
                 NetBananaConsole.Log("MS: " + diff.Milliseconds);
             }
             catch (Exception e)

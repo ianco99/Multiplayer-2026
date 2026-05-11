@@ -35,6 +35,8 @@ namespace Network
 				{ PacketType.AddClient, new NetAddClient() },
 				{ PacketType.Ping, new NetPing() },
 				{ PacketType.Pong, new NetPong() },
+				{ PacketType.MatchRequest, new NetMatchRequest() },
+				{ PacketType.MatchFound, new NetMatchFound() },
 				{ PacketType.DisconnectNotify, new NetDisconnectNotify() }
 			};
 

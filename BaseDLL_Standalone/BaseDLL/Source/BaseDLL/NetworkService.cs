@@ -40,6 +40,7 @@ namespace Network.BaseDLL
 			{ PacketType.HandshakeServer, new HandShakeAcknowledgeHandler() },
 			{ PacketType.Ping, new PingHandler() },
 			{ PacketType.Pong, new PongHandler() },
+			{ PacketType.MatchRequest, new MatchRequestHandler() },
 			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
 		};
 

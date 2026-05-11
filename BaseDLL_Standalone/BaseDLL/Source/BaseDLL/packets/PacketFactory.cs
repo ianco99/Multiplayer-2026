@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using ianco99.ToolBox.Pool;
@@ -68,6 +68,18 @@ namespace Network.Packets
 		{
 			return _packetPool.Get<NetworkPacket>(packetType, PacketMetadata.AcknowledgeCritical, packetId, clientId,
 				BitConverter.GetBytes((int)packetType));
+		}
+
+		public NetworkPacket BuildMatchRequest(string name, int trackId)
+		{
+			byte[] payload = new NetMatchRequest(name, trackId).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, 0, -1, payload);
+		}
+
+		public NetworkPacket BuildMatchFound(string ip, int port)
+		{
+			byte[] payload = new NetMatchFound(ip, port).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.MatchFound, PacketMetadata.Critical, 0, -1, payload);
 		}
 
 		private void GenerateRandomNumber(PacketType packetType, uint packetId, int clientId)

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net;
 
 namespace Network
@@ -11,6 +11,7 @@ namespace Network
 		public IPEndPoint ipEndPoint;
 		public DateTime lastPing;
 		public float lastPingElapsed;
+		public float lastActivityElapsed;
 
 		//Server constructor
 		public Client(IPEndPoint ipEndPoint, int id, float timeStamp, string name)
