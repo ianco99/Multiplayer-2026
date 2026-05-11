@@ -6,8 +6,6 @@ using NetBanana.Logs;
 using Network.Events;
 using Network.Messages.Handlers;
 using Network.Packets;
-using System;
-using System.Collections.Generic;
 using System.Net;
 
 namespace Network.BaseDLL
@@ -114,7 +112,7 @@ namespace Network.BaseDLL
 			{
 				_connection.FlushReceiveData();
 				CheckLatency(deltaTime);
-				ServiceProvider.Instance.GetService<TaskScheduler>().Tick(deltaTime);
+				ServiceProvider.Instance.GetService<TaskerScheduler>().Tick(deltaTime);
 
 				if (ServiceProvider.Instance.ContainsService<ServerManager>())
 					ServerManager?.Tick(deltaTime);
@@ -441,7 +439,7 @@ namespace Network.BaseDLL
 
 		public void Init()
 		{
-			ServiceProvider.Instance.AddService<TaskScheduler>(new TaskScheduler());
+			ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
 		}
