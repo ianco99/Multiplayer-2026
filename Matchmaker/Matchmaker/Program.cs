@@ -1,19 +1,23 @@
-﻿namespace Matchmaker
+﻿using ianco99.ToolBox.Services;
+using Network.BaseDLL;
+
+namespace Matchmaker
 {
-	class Program
-	{
-		static void Main()
-		{
-			Console.WriteLine("Welcome to C# Multijugador");
+    public class Program
+    {
+        static void Main()
+        {
+            Console.WriteLine("Welcome to C# Multijugador");
 
-			Matchmaker mm = new Matchmaker();
-			bool isMatchMakerOn = true;
+            Matchmaker mm = new Matchmaker();
+            bool isMatchMakerOn = true;
 
-			while (isMatchMakerOn)
-			{
-				Thread.Sleep(200);
-				mm.Tick();
-			}
-		}
-	}
+            while (isMatchMakerOn)
+            {
+                Thread.Sleep(200);
+
+                mm.Tick();
+            }
+        }
+    }
 }

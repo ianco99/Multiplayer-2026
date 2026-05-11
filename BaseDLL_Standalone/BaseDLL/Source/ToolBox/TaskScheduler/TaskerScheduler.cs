@@ -5,7 +5,7 @@ using ianco99.ToolBox.Services;
 
 namespace ianco99.ToolBox.Scheduling
 {
-    public sealed class TaskScheduler : IService, ITickable
+    public sealed class TaskerScheduler : IService, ITickable
     {
         public sealed class ScheduledCall 
         {
@@ -22,7 +22,7 @@ namespace ianco99.ToolBox.Scheduling
 
         private readonly List<ScheduledCall> scheduledCalls;
 
-        public TaskScheduler()
+        public TaskerScheduler()
         {
             this.scheduledCalls = new List<ScheduledCall>();
         }

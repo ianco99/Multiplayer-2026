@@ -18,7 +18,7 @@ namespace Network.Packets
         Dictionary<PacketType, List<uint>> receivedPackets = new Dictionary<PacketType, List<uint>>();
 
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
+        TaskerScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskerScheduler>();
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
         public ImportantPacketHandler()

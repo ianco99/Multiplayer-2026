@@ -1,7 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Net;
-using System.Text;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
@@ -9,10 +5,12 @@ using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using Network.BaseDLL;
 using Network.Packets;
+using System.Net;
+using System.Text;
 
 namespace Network
 {
-	internal sealed class ClientManager : IService, ITickable
+	public sealed class ClientManager : IService, ITickable
 	{
 		public bool IsPersistance => true;
 
@@ -38,7 +36,7 @@ namespace Network
 
 		private UdpConnection _connection;
 
-		TaskScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskScheduler>();
+		TaskerScheduler TaskerScheduler => ServiceProvider.Instance.GetService<TaskerScheduler>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -82,7 +80,7 @@ namespace Network
 			NetworkPacket packet = PacketFactory.BuildPingClient();
 			_connection.Send(packet.SerializePacket());
 
-			TaskScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
+			TaskerScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
 		}
 
 		public void Tick(float deltaTime)

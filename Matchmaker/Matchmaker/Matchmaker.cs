@@ -24,8 +24,8 @@ namespace Matchmaker
             {
                 //if (ip.AddressFamily == AddressFamily.InterNetwork)
                 //{
-                    myIp = ip;
-                    Console.WriteLine(ip);
+                myIp = ip;
+                Console.WriteLine(ip);
                 //}
             }
         }
@@ -52,7 +52,8 @@ namespace Matchmaker
 
         public void Tick()
         {
-
+            if (connection != null)
+                connection.FlushReceiveData();
         }
     }
 
