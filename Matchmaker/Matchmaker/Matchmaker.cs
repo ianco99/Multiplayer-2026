@@ -1,8 +1,6 @@
 ﻿using Network;
-using Network.BaseDLL;
 using System.Diagnostics;
 using System.Net;
-using System.Numerics;
 
 namespace Matchmaker
 {
@@ -26,8 +24,8 @@ namespace Matchmaker
             {
                 //if (ip.AddressFamily == AddressFamily.InterNetwork)
                 //{
-                myIp = ip;
-                Console.WriteLine(ip);
+                    myIp = ip;
+                    Console.WriteLine(ip);
                 //}
             }
         }
@@ -48,7 +46,7 @@ namespace Matchmaker
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
-
+            Console.WriteLine("Data");
         }
 
 
