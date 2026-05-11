@@ -2,6 +2,6 @@
 {
     public interface ITickable
     {
-        public void Tick(float deltaTime);
+        void Tick(float deltaTime);
     }
 }

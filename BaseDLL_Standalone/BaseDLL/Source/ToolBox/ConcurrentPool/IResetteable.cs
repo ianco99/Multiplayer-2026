@@ -2,7 +2,7 @@
 {
     public interface IResetteable
     {
-        public void Assign(params object[] parameters);
-        public void Reset();
+        void Assign(params object[] parameters);
+        void Reset();
     }
 }

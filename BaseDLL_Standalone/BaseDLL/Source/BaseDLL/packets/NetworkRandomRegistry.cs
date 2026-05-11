@@ -152,9 +152,9 @@ public byte[] DecryptPayload(NetworkPacket networkPacket)
 
              ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
 
-             using (MemoryStream msDecrypt = new(networkPacket.payload))
+             using (MemoryStream msDecrypt = new MemoryStream(networkPacket.payload))
              {
-                using (CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read))
+                using (CryptoStream csDecrypt = new CryptoStream(msDecrypt, decryptor, CryptoStreamMode.Read))
                 {
                    using (MemoryStream msPlain = new MemoryStream())
                    {

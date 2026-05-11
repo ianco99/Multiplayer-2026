@@ -282,9 +282,9 @@ namespace Network.Packets
 				ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
 
 				// msDecrypt acts as the INPUT stream, holding the encrypted bytes
-				using (MemoryStream msDecrypt = new(encryptedPayload))
+				using (MemoryStream msDecrypt = new MemoryStream(encryptedPayload))
 				{
-					using (CryptoStream csDecrypt = new(msDecrypt, decryptor, CryptoStreamMode.Read))
+					using (CryptoStream csDecrypt = new CryptoStream(msDecrypt, decryptor, CryptoStreamMode.Read))
 					{
 						// 2. REMOVED StreamReader. 
 						// 3. ADDED a new MemoryStream to act as the OUTPUT stream.

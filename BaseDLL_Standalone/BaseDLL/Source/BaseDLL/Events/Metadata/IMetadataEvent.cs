@@ -2,6 +2,6 @@
 {
 	public interface IMetadataEvent
 	{
-		public abstract uint GetPacketID();
+
 	}
 }

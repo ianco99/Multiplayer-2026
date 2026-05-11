@@ -5,6 +5,8 @@ using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using Network.BaseDLL;
 using Network.Packets;
+using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Text;
 

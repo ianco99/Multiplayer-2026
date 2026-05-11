@@ -2,7 +2,7 @@
 {
     public interface IInitable
     {
-        public void Init();
-        public void LateInit();
+        void Init();
+        void LateInit();
     }
 }

@@ -28,7 +28,7 @@ namespace Network
 
 		public static void Init()
 		{
-			_messageHandlers = new()
+			_messageHandlers = new Dictionary<PacketType, IMessage>()
 			{
 				{ PacketType.HandshakeClient, new NetHandShake() },
 				{ PacketType.HandshakeServer, new NetHandshakeAcknowledge() },
@@ -40,7 +40,7 @@ namespace Network
 				{ PacketType.DisconnectNotify, new NetDisconnectNotify() }
 			};
 
-			_metadataHandlers = new()
+			_metadataHandlers = new Dictionary<PacketMetadata, MetadataHandler>()
 			{
 				{ PacketMetadata.Simple, new SimplePacketHandler()},
 				{ PacketMetadata.Sortable, new SortablePacketHandler()},
