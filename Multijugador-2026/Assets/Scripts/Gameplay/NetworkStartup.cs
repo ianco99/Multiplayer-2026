@@ -8,6 +8,8 @@ namespace Gameplay
 	internal sealed class NetworkStartup : MonoBehaviour
 	{
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+		ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
+        ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
 		private NetworkConsole sdadas;
 		
 		[SerializeField] private bool IsServer;
@@ -29,6 +31,7 @@ namespace Gameplay
 		{
 			NetworkService.Tick(Time.deltaTime);
 
+			if()
 			if (Input.GetKeyDown(KeyCode.Alpha1))
 				NetworkService.SimplePacket();
 			if (Input.GetKeyDown(KeyCode.Alpha2))

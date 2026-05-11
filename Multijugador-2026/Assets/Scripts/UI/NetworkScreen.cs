@@ -7,8 +7,9 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 {
     public Button connectBtn;
     public Button startServerBtn;
-    public InputField portInputField;
     public InputField addressInputField;
+    public InputField portInputField;
+    public InputField usernameInputField;
 
     NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
     protected override void Initialize()
@@ -19,11 +20,8 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 
     void OnConnectBtnClick()
     {
-        //IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
-        string name = portInputField.text;
-
-        IPAddress ipAddress = IPAddress.Parse("127.0.0.1");
-        int port = 5005;
+        IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
+        int port = int.Parse(portInputField.text);
 
         NetworkService.StartClient(ipAddress, port, name);
 
