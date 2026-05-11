@@ -31,7 +31,7 @@ namespace Network.BaseDLL
 		public Dictionary<int, Client> Connections = new Dictionary<int, Client>();
 		public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
 
-		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers = new()
+		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers = new Dictionary<PacketType, IMessageHandler>()
 		{
 			{ PacketType.AddClient, new AddClientHandler() },
 			{ PacketType.HandshakeClient, new HandShakeHandler() },
