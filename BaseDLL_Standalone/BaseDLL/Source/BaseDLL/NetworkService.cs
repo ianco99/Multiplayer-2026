@@ -91,16 +91,10 @@ namespace Network.BaseDLL
 
 		private void InitializeMetadataHandlers()
 		{
-			EventBus.Subscribe<ExecuteSimplePacketEvent>(ExecutePacket);
-			EventBus.Subscribe<ExecuteSortablePacketEvent>(ExecutePacket);
-
-			EventBus.Subscribe<ExecuteImportantPacketEvent>(ExecutePacket);
 			EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
 
-			EventBus.Subscribe<ExecuteImportantSortablePacketEvent>(ExecutePacket);
 			EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
 
-			EventBus.Subscribe<ExecuteCriticalPacketEvent>(ExecutePacket);
 			EventBus.Subscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
 
 			EventBus.Subscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
@@ -200,59 +194,6 @@ namespace Network.BaseDLL
 			NetBananaConsole.Error("ACKNOWLEDGE PACKET");
 		}
 
-		private void ExecutePacket(in ExecuteSimplePacketEvent packetEvent)
-		{
-			IMessage message =
-				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
-
-			message.LogData();
-
-			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
-
-			NetBananaConsole.Error("EXECUTED PACKET");
-		}
-
-		private void ExecutePacket(in ExecuteSortablePacketEvent packetEvent)
-		{
-			IMessage message =
-				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
-
-			message.LogData();
-
-			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
-
-			NetBananaConsole.Error("EXECUTED PACKET");
-		}
-
-		private void ExecutePacket(in ExecuteImportantPacketEvent packetEvent)
-		{
-			IMessage message =
-				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
-
-			message.LogData();
-
-			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
-
-			NetBananaConsole.Error("EXECUTED PACKET");
-		}
-
-		private void ExecutePacket(in ExecuteImportantSortablePacketEvent packetEvent)
-		{
-			NetBananaConsole.Error(
-				$"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
-
-			IMessage message =
-				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
-
-			message.LogData();
-
-			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, Connections[packetEvent.netPacket.clientId].ipEndPoint);
-		}
-
 		private void ExecuteFirstPacket(in ExecuteFirstCriticalPacketEvent packetEvent)
 		{
 			IMessage message =
@@ -261,22 +202,6 @@ namespace Network.BaseDLL
 			message.LogData();
 
 			_messageHandlers[packetEvent.netPacket.packetType].Handle(message, packetEvent.IPEndPoint);
-
-			NetBananaConsole.Error("EXECUTED PACKET");
-		}
-
-		private void ExecutePacket(in ExecuteCriticalPacketEvent packetEvent)
-		{
-			NetBananaConsole.Error(
-				$"EXECUTING PACKET OF TYPE {packetEvent.netPacket.packetType} WITH ID {packetEvent.netPacket.packetId}");
-
-			IMessage message =
-				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
-
-			message.LogData();
-
-			_messageHandlers[packetEvent.netPacket.packetType]
-				.Handle(message, packetEvent.IPEndPoint);
 
 			NetBananaConsole.Error("EXECUTED PACKET");
 		}

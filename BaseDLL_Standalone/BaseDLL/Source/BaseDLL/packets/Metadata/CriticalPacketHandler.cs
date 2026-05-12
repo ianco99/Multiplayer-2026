@@ -178,7 +178,7 @@ namespace Network.Packets
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }
@@ -193,7 +193,7 @@ namespace Network.Packets
 
                 foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
                 {
-                    EventBus.Raise<ExecuteImportantSortablePacketEvent>(item.Value);
+                    EventBus.Raise<ExecuteFirstCriticalPacketEvent>(item.Value, item.Key);
                     lastPacketIds[clientId][packetType] = item.Key;
                 }
 

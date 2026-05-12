@@ -1,5 +1,4 @@
-﻿using System.Net;
-using ianco99.ToolBox.Events;
+﻿using ianco99.ToolBox.Events;
 using Network.Packets;
 
 namespace Network.Events
@@ -7,17 +6,17 @@ namespace Network.Events
     public struct ExecuteFirstCriticalPacketEvent : IEvent
     {
         public NetworkPacket netPacket;
-        public IPEndPoint IPEndPoint;
+        public int senderId;
         public void Assign(params object[] parameters)
         {
             netPacket = (NetworkPacket)parameters[0];
-            IPEndPoint = (IPEndPoint)parameters[1];
+            senderId = (int)parameters[1];
         }
 
         public void Reset()
         {
             netPacket = default;
-            IPEndPoint = null;
+            senderId = default;
         }
     }
 }

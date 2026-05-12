@@ -43,7 +43,7 @@ namespace Network.Packets
                             if (_receivedTypesIds[clientId][packetType] < packetId)
                             {
                                 _receivedTypesIds[clientId][packetType] = packetId;
-                                EventBus.Raise<ExecuteSortablePacketEvent>(receivePacketEvent.NetworkPacket);
+                                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket);
                             }
                             else
                             {
@@ -54,14 +54,14 @@ namespace Network.Packets
                         else
                         {
                             _receivedTypesIds[clientId].Add(packetType, packetId);
-                            EventBus.Raise<ExecuteSortablePacketEvent>(receivePacketEvent.NetworkPacket);
+                            EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket);
                         }
                     }
                     else
                     {
                         _receivedTypesIds.Add(clientId, new Dictionary<PacketType, uint>());
                         _receivedTypesIds[clientId].Add(packetType, packetId);
-                        EventBus.Raise<ExecuteSortablePacketEvent>(receivePacketEvent.NetworkPacket);
+                        EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket);
                     }
                 }
                 else

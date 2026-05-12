@@ -116,7 +116,7 @@ namespace Network.Packets
             }
             if (executeFlag)
             {
-                EventBus.Raise<ExecuteImportantSortablePacketEvent>(receivedImportantSortablePacket.netPacket);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedImportantSortablePacket.netPacket);
                 lastPacketIds[packetClientId][packetType] = receivedImportantSortablePacket.netPacket.packetId;
                 ExecutePendingPackets(packetClientId, packetType);
             }
@@ -135,7 +135,7 @@ namespace Network.Packets
                     foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
                     {
 
-                        EventBus.Raise<ExecuteImportantSortablePacketEvent>(item.Value);
+                        EventBus.Raise<ExecuteFirstCriticalPacketEvent>(item.Value);
                         lastPacketIds[item.Value.clientId][packetType] = item.Key;
                     }
 
