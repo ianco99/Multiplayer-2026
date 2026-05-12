@@ -1,4 +1,6 @@
-﻿using Network;
+﻿using ianco99.ToolBox.Services;
+using Network;
+using Network.BaseDLL;
 using Network.Packets;
 using System.Diagnostics;
 using System.Net;
@@ -13,13 +15,26 @@ namespace Matchmaker
 
         public int port { get; set; } = 12345;
         public int portToConnect { get; set; } = 12346;
-        private List<ServerInfo> activeServers = new List<ServerInfo>();
         private Dictionary<int, List<string>> clientsPerMap = new Dictionary<int, List<string>>();
         private List<string> registeredClients = new List<string>();
+        private Dictionary<string, IPEndPoint> nameToIp = new Dictionary<string, IPEndPoint>();
+
+        private List<ServerInfo> activeServers = new List<ServerInfo>();
 
         public Matchmaker()
         {
             connection = new UdpConnection(port, this);
+            
+
+            clientsPerMap.Add(0, new List<string>());
+            clientsPerMap.Add(1, new List<string>());
+
+            ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
+
+            ServiceProvider.Instance.GetService<NetworkService>().Init();
+
+            ServiceProvider.Instance.GetService<NetworkService>().LateInit();
+
 
             var host = Dns.GetHostEntry(Dns.GetHostName());
             foreach (IPAddress ip in host.AddressList)
@@ -78,8 +93,25 @@ namespace Matchmaker
             if (connection != null)
             {
                 connection.FlushReceiveData();
+
+                if (clientsPerMap[0].Count >= 2)
+                {
+                    CreateNewServer(nameToIp[clientsPerMap[0][0]], nameToIp[clientsPerMap[0][1]]);
+                }
             }
         }
+
+        private void CreateNewServer(IPEndPoint client1, IPEndPoint client2)
+        {
+            activeServers.Add(
+                new ServerInfo(DateTime.UtcNow, portToConnect + ServerInfo.serverCount, myIp.ToString(), this));
+
+            Thread.Sleep(1500);
+
+            //NetServerDirection netServerDirection = new((myIP.ToString(), activeServers[^1].port));
+            //connection.Send(netServerDirection.Serialize(), ipEndpoint);
+        }
+
 
         private bool IsNameValid(string clientName)
         {

@@ -9,6 +9,8 @@ namespace Matchmaker
         {
             Console.WriteLine("Welcome to C# Multijugador");
 
+            
+
             Matchmaker mm = new Matchmaker();
             bool isMatchMakerOn = true;
 

@@ -23,7 +23,7 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
         IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
         int port = int.Parse(portInputField.text);
 
-        NetworkService.StartClient(ipAddress, port, name);
+        NetworkService.StartClient(ipAddress, port, usernameInputField.text);
 
         SwitchToChatScreen();
     }

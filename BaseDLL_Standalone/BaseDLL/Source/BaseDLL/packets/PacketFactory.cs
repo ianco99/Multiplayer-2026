@@ -73,7 +73,7 @@ namespace Network.Packets
 		public NetworkPacket BuildMatchRequest(string name, int trackId)
 		{
 			byte[] payload = new NetMatchRequest(name, trackId).Serialize();
-			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, 0, -1, payload);
+			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, (uint)0, (int)-1, payload);
 		}
 
 		public NetworkPacket BuildMatchFound(string ip, int port)

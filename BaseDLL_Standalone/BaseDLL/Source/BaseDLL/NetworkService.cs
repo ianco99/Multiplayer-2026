@@ -60,7 +60,7 @@ namespace Network.BaseDLL
 
 			InitializeConnection();
 
-			packetToRead = PacketFactory.BuildHandshakeClient(name);
+			packetToRead = PacketFactory.BuildMatchRequest(name, 0);
 			SendToServer(packetToRead);
 		}
 
