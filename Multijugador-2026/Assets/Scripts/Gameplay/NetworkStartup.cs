@@ -9,7 +9,6 @@ namespace Gameplay
 	{
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 		ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
-        ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
 		private NetworkConsole sdadas;
 		
 		[SerializeField] private bool IsServer;
@@ -31,18 +30,17 @@ namespace Gameplay
 		{
 			NetworkService.Tick(Time.deltaTime);
 
-			if()
-			if (Input.GetKeyDown(KeyCode.Alpha1))
+			if (Input.GetKeyDown(KeyCode.G))
 				NetworkService.SimplePacket();
-			if (Input.GetKeyDown(KeyCode.Alpha2))
+			if (Input.GetKeyDown(KeyCode.H))
 				NetworkService.SortablePacket();
-			if (Input.GetKeyDown(KeyCode.Alpha3))
+			if (Input.GetKeyDown(KeyCode.V))
 				NetworkService.ImportantPacket();
-			if (Input.GetKeyDown(KeyCode.Alpha4))
+			if (Input.GetKeyDown(KeyCode.B))
 				NetworkService.ImportantSortablePacket();
-			if (Input.GetKeyDown(KeyCode.Alpha5))
+			if (Input.GetKeyDown(KeyCode.N))
 				NetworkService.CriticalPacket();
-			if (Input.GetKeyDown(KeyCode.Alpha6))
+			if (Input.GetKeyDown(KeyCode.M))
 				NetworkService.CriticalEncryptedPacket();
 		}
 

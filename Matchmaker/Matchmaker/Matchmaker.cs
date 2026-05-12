@@ -24,11 +24,11 @@ namespace Matchmaker
             var host = Dns.GetHostEntry(Dns.GetHostName());
             foreach (IPAddress ip in host.AddressList)
             {
-                //if (ip.AddressFamily == AddressFamily.InterNetwork)
-                //{
-                myIp = ip;
-                Console.WriteLine(ip);
-                //}
+                if (ip.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                {
+                    myIp = ip;
+                    Console.WriteLine(ip);
+                }
             }
         }
 
@@ -48,6 +48,7 @@ namespace Matchmaker
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
+            Console.WriteLine("Te escupo data.");
 
             NetworkPacket packet = NetworkPacket.DeserializePacket(data);
 
@@ -77,7 +78,6 @@ namespace Matchmaker
             if (connection != null)
             {
                 connection.FlushReceiveData();
-
             }
         }
 
