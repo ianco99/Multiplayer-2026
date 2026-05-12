@@ -8,8 +8,8 @@ public class MonoBehaviourSingleton<T> : MonoBehaviour where T : MonoBehaviourSi
     {
         get 
         {
-            if (instance == null)
-                instance = FindObjectOfType<MonoBehaviourSingleton<T>>();
+            // if (instance == null)
+            //     instance = FindObjectOfType<MonoBehaviourSingleton<T>>();
 
             return (T)instance;
         }

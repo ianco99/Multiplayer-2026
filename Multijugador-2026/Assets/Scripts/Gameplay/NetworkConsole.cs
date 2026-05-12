@@ -12,9 +12,9 @@ namespace Gameplay
 		
 		public NetworkConsole()
 		{
-			EventBus.Subscribe<ConsoleLogEvent>(UnityLog);
-			EventBus.Subscribe<ConsoleWarningEvent>(UnityWarning);	
-			EventBus.Subscribe<ConsoleErrorEvent>(UnityError);	
+		    EventBus.Subscribe<ConsoleLogEvent>((EventBus.EventCallback<ConsoleLogEvent>)UnityLog);
+            EventBus.Subscribe<ConsoleWarningEvent>((EventBus.EventCallback<ConsoleWarningEvent>)UnityWarning);
+            EventBus.Subscribe<ConsoleErrorEvent>((EventBus.EventCallback<ConsoleErrorEvent>)UnityError);	
 		}
 
 		private void UnityLog(in ConsoleLogEvent consoleLogEvent)

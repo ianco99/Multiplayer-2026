@@ -60,44 +60,44 @@ namespace Network
 
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Simple))
 			{
-				EventBus.Raise<ReceivedSimplePacketEvent>(netPacket);
+				EventBus.Raise<ReceivedSimplePacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 			}
 			else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
 			{
 				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important)
 				    && netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
 				{
-					EventBus.Raise<ReceivedImportantSortableAcknowledgePacketEvent>(netPacket);
+					EventBus.Raise<ReceivedImportantSortableAcknowledgePacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 				}
 				else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
 				{
-					EventBus.Raise<ReceivedImportantAcknowledgePacketEvent>(netPacket);
+					EventBus.Raise<ReceivedImportantAcknowledgePacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 				}
 				else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
 				{
-					EventBus.Raise<ReceivedAcknowledgeCriticalPacketEvent>(netPacket);
+					EventBus.Raise<ReceivedAcknowledgeCriticalPacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 				}
 			}
 			else
 			{
 				if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
 				{
-					EventBus.Raise<ReceivedCriticalPacketEvent>(netPacket, ipEndPoint);
+					EventBus.Raise<ReceivedCriticalPacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 				}
 				else
 				{
 					if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable) &&
 					    netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
 					{
-						EventBus.Raise<ReceivedImportantSortablePacketEvent>(netPacket);
+						EventBus.Raise<ReceivedImportantSortablePacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 					}
 					else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Important))
 					{
-						EventBus.Raise<ReceivedImportantPacketEvent>(netPacket);
+						EventBus.Raise<ReceivedImportantPacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 					}
 					else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Sortable))
 					{
-						EventBus.Raise<ReceivedSortablePacketEvent>(netPacket);
+						EventBus.Raise<ReceivedSortablePacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 					}
 				}
 			}

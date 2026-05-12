@@ -201,7 +201,10 @@ namespace Network.BaseDLL
 
 			message.LogData();
 
-			_messageHandlers[packetEvent.netPacket.packetType].Handle(message, packetEvent.IPEndPoint);
+			IPAddress IpAddress = new IPAddress(packetEvent.address);
+			IPEndPoint ipEndPoint = new IPEndPoint(IpAddress, packetEvent.port);
+
+            _messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
 
 			NetBananaConsole.Error("EXECUTED PACKET");
 		}

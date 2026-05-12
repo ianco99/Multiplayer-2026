@@ -6,15 +6,20 @@ namespace Network.Events
     public struct ReceivedImportantSortablePacketEvent : IEvent
     {
         public NetworkPacket netPacket;
-        
+        public long address;
+        public int port;
         public void Assign(params object[] parameters)
         {
             netPacket = (NetworkPacket)parameters[0];
+            address = (long)parameters[1];
+            port = (int)parameters[2];
         }
 
         public void Reset()
         {
             netPacket = default;
+            address = default;
+            port = default;
         }
     }
 }

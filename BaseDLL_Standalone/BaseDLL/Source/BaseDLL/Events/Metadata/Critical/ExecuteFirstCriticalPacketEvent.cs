@@ -6,17 +6,20 @@ namespace Network.Events
     public struct ExecuteFirstCriticalPacketEvent : IEvent
     {
         public NetworkPacket netPacket;
-        public int senderId;
+        public byte[] address;
+        public int port;
         public void Assign(params object[] parameters)
         {
             netPacket = (NetworkPacket)parameters[0];
-            senderId = (int)parameters[1];
+            address = (byte[])parameters[1];
+            port = (int)parameters[2];
         }
 
         public void Reset()
         {
             netPacket = default;
-            senderId = default;
+            address = default;
+            port = default;
         }
     }
 }

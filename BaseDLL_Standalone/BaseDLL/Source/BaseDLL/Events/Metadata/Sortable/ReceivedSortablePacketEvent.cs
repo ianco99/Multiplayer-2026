@@ -7,17 +7,21 @@ namespace Network.Events
     public struct ReceivedSortablePacketEvent : IEvent
     {
         public NetworkPacket NetworkPacket;
-        public int senderId;
+        public byte[] address;
+        public int port;
 
         public void Assign(params object[] parameters)
         {
             NetworkPacket = (NetworkPacket)parameters[0];
-            senderId = NetworkPacket.clientId;
+            address = (byte[])parameters[1];
+            port = (int)parameters[2];
         }
 
         public void Reset()
         {
-
+            NetworkPacket = default;
+            address = default;
+            port = default;
         }
     }
 }

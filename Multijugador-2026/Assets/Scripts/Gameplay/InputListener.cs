@@ -4,7 +4,7 @@ using Network.Packets;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class InputListener : MonoBehaviourSingleton<InputListener>
+public class InputListener : MonoBehaviour
 {
     public GameObject player;
 

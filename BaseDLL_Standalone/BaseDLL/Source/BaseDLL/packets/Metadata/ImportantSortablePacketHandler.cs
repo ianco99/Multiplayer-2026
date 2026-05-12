@@ -2,6 +2,7 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
+using Network.BaseDLL;
 using Network.Events;
 using Network.interfaces;
 
@@ -10,6 +11,7 @@ namespace Network.Packets
     internal class ImportantSortablePacketHandler : MetadataHandler
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         Dictionary<PacketType, Dictionary<uint, NetworkPacket>> sentPackets = new Dictionary<PacketType, Dictionary<uint, NetworkPacket>>();
         Dictionary<int, Dictionary<PacketType, uint>> lastPacketIds = new Dictionary<int, Dictionary<PacketType, uint>>();
 
@@ -116,7 +118,7 @@ namespace Network.Packets
             }
             if (executeFlag)
             {
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedImportantSortablePacket.netPacket);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedImportantSortablePacket.netPacket, receivedImportantSortablePacket.address, receivedImportantSortablePacket.port);
                 lastPacketIds[packetClientId][packetType] = receivedImportantSortablePacket.netPacket.packetId;
                 ExecutePendingPackets(packetClientId, packetType);
             }
@@ -135,7 +137,7 @@ namespace Network.Packets
                     foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
                     {
 
-                        EventBus.Raise<ExecuteFirstCriticalPacketEvent>(item.Value);
+                        EventBus.Raise<ExecuteFirstCriticalPacketEvent>(item.Value, NetworkService.Connections[packetClientId].ipEndPoint.Address.GetAddressBytes(), NetworkService.Connections[packetClientId].ipEndPoint.Port);
                         lastPacketIds[item.Value.clientId][packetType] = item.Key;
                     }
 

@@ -6,6 +6,7 @@ using Network.interfaces;
 using Network.Packets;
 using System;
 using System.Collections.Generic;
+using System.Net;
 using Network.BaseDLL;
 
 namespace Network.Packets
@@ -13,6 +14,8 @@ namespace Network.Packets
     internal class CriticalPacketHandler : MetadataHandler
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        
         PacketRegistry<int, PacketType, uint, NetworkPacket> sentPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
         Dictionary<int, Dictionary<PacketType, uint>> lastPacketIds = new Dictionary<int, Dictionary<PacketType, uint>>();
 
@@ -85,7 +88,7 @@ namespace Network.Packets
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint.Address.GetAddressBytes() ,receivedCriticalPacketEvent.IPEndPoint.Port);
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }
@@ -178,7 +181,7 @@ namespace Network.Packets
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint.Address.GetAddressBytes(), receivedCriticalPacketEvent.IPEndPoint.Port);
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }
@@ -193,7 +196,7 @@ namespace Network.Packets
 
                 foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
                 {
-                    EventBus.Raise<ExecuteFirstCriticalPacketEvent>(item.Value, item.Key);
+                    EventBus.Raise<ExecuteFirstCriticalPacketEvent>(item.Value, NetworkService.Connections[clientId].ipEndPoint.Address.GetAddressBytes(), NetworkService.Connections[clientId].ipEndPoint.Port);
                     lastPacketIds[clientId][packetType] = item.Key;
                 }
 

@@ -61,7 +61,7 @@ namespace Network.Packets
                 receivePacketEvent.netPacket.clientId);
 
             if (executeFlag)
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.netPacket);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.netPacket, receivePacketEvent.address, receivePacketEvent.port);
 
         }
 

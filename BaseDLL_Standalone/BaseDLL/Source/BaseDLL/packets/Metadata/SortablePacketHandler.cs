@@ -30,7 +30,7 @@ namespace Network.Packets
             
             uint packetId = receivePacketEvent.NetworkPacket.packetId;
             PacketType packetType = receivePacketEvent.NetworkPacket.packetType;
-            int clientId = receivePacketEvent.senderId;
+            int clientId = receivePacketEvent.NetworkPacket.clientId;
 
             try
             {
@@ -43,7 +43,7 @@ namespace Network.Packets
                             if (_receivedTypesIds[clientId][packetType] < packetId)
                             {
                                 _receivedTypesIds[clientId][packetType] = packetId;
-                                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket);
+                                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
                             }
                             else
                             {
@@ -54,14 +54,14 @@ namespace Network.Packets
                         else
                         {
                             _receivedTypesIds[clientId].Add(packetType, packetId);
-                            EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket);
+                            EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
                         }
                     }
                     else
                     {
                         _receivedTypesIds.Add(clientId, new Dictionary<PacketType, uint>());
                         _receivedTypesIds[clientId].Add(packetType, packetId);
-                        EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket);
+                        EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
                     }
                 }
                 else
