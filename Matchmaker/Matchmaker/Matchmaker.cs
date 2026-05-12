@@ -1,4 +1,5 @@
 ﻿using Network;
+using Network.Packets;
 using System.Diagnostics;
 using System.Net;
 
@@ -13,7 +14,8 @@ namespace Matchmaker
         public int port { get; set; } = 12345;
         public int portToConnect { get; set; } = 12346;
         private List<ServerInfo> activeServers = new List<ServerInfo>();
-
+        private Dictionary<int, List<string>> clientsPerMap = new Dictionary<int, List<string>>();
+        private List<string> registeredClients = new List<string>();
 
         public Matchmaker()
         {
@@ -46,14 +48,52 @@ namespace Matchmaker
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
-            Console.WriteLine("Data");
+
+            NetworkPacket packet = NetworkPacket.DeserializePacket(data);
+
+            if (packet.packetMetadata.HasFlag(PacketMetadata.Critical))
+            {
+                if (packet.packetType == PacketType.MatchRequest)
+                {
+                    NetMatchRequest matchRequest = new NetMatchRequest();
+                    matchRequest.LoadData(packet.payload);
+
+                    if (IsNameValid(matchRequest.clientName))
+                    {
+                        clientsPerMap[matchRequest.trackId].Add(matchRequest.clientName);
+                        registeredClients.Add(matchRequest.clientName);
+                    }
+                    else
+                    {
+
+                    }
+                }
+            }
         }
 
 
         public void Tick()
         {
             if (connection != null)
+            {
                 connection.FlushReceiveData();
+
+            }
+        }
+
+        private bool IsNameValid(string clientName)
+        {
+            for (int i = 0; i < registeredClients.Count; i++)
+            {
+                if (registeredClients[i] == clientName)
+                {
+                    Console.WriteLine("NAME ALREADY REGISTERED. DECLINE MATCH REQUEST.");
+                    return false;
+                }
+            }
+
+            Console.WriteLine("REGISTERED CLIENT WITH NAME " + clientName);
+            return true;
         }
     }
 
