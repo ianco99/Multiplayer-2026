@@ -1,13 +1,17 @@
-﻿using ianco99.ToolBox.Services;
+﻿using BaseDLL.Source.BaseDLL.Events;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
 using Network;
 using Network.BaseDLL;
+using Network.Messages;
 using Network.Packets;
 using System.Diagnostics;
 using System.Net;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Matchmaker
 {
-    public class Matchmaker : IReceiveData
+    public class Matchmaker
     {
         public IPAddress ipAddress { get; set; }
         public IPAddress myIp { get; set; }
@@ -21,20 +25,25 @@ namespace Matchmaker
 
         private List<ServerInfo> activeServers = new List<ServerInfo>();
 
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
         public Matchmaker()
         {
-            connection = new UdpConnection(port, this);
-            
 
             clientsPerMap.Add(0, new List<string>());
             clientsPerMap.Add(1, new List<string>());
 
             ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
 
-            ServiceProvider.Instance.GetService<NetworkService>().Init();
 
-            ServiceProvider.Instance.GetService<NetworkService>().LateInit();
+            NetworkService.Init();
 
+            NetworkService.LateInit();
+
+            NetworkService.StartServer(12345);
+            
+            EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(Cuestion);
 
             var host = Dns.GetHostEntry(Dns.GetHostName());
             foreach (IPAddress ip in host.AddressList)
@@ -43,6 +52,31 @@ namespace Matchmaker
                 {
                     myIp = ip;
                     Console.WriteLine(ip);
+                }
+            }
+        }
+
+        private void Cuestion(in ProcessPacketEvent<NetMatchRequest> callback)
+        {
+            Console.WriteLine("Te escupo data.");
+
+
+            if (callback.packet.packetMetadata.HasFlag(PacketMetadata.Critical))
+            {
+                if (callback.packet.packetType == PacketType.MatchRequest)
+                {
+                    NetMatchRequest matchRequest = new NetMatchRequest();
+                    matchRequest.LoadData(callback.packet.payload);
+
+                    if (IsNameValid(matchRequest.clientName))
+                    {
+                        clientsPerMap[matchRequest.trackId].Add(matchRequest.clientName);
+                        registeredClients.Add(matchRequest.clientName);
+                    }
+                    else
+                    {
+
+                    }
                 }
             }
         }
@@ -61,55 +95,29 @@ namespace Matchmaker
             }
         }
 
-        public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
+        public void Cuestion(byte[] data, IPEndPoint ipEndpoint)
         {
-            Console.WriteLine("Te escupo data.");
-
-            NetworkPacket packet = NetworkPacket.DeserializePacket(data);
-
-            if (packet.packetMetadata.HasFlag(PacketMetadata.Critical))
-            {
-                if (packet.packetType == PacketType.MatchRequest)
-                {
-                    NetMatchRequest matchRequest = new NetMatchRequest();
-                    matchRequest.LoadData(packet.payload);
-
-                    if (IsNameValid(matchRequest.clientName))
-                    {
-                        clientsPerMap[matchRequest.trackId].Add(matchRequest.clientName);
-                        registeredClients.Add(matchRequest.clientName);
-                    }
-                    else
-                    {
-
-                    }
-                }
-            }
+            
         }
 
 
         public void Tick()
         {
-            if (connection != null)
-            {
-                connection.FlushReceiveData();
+            NetworkService.Tick(0);
 
-                if (clientsPerMap[0].Count >= 2)
-                {
-                    CreateNewServer(nameToIp[clientsPerMap[0][0]], nameToIp[clientsPerMap[0][1]]);
-                }
+            if (clientsPerMap[0].Count >= 2)
+            {
+                // CreateNewServer(nameToIp[clientsPerMap[0][0]], nameToIp[clientsPerMap[0][1]]);
             }
         }
 
         private void CreateNewServer(IPEndPoint client1, IPEndPoint client2)
         {
             activeServers.Add(
-                new ServerInfo(DateTime.UtcNow, portToConnect + ServerInfo.serverCount, myIp.ToString(), this));
+                new ServerInfo(DateTime.UtcNow, portToConnect + ServerInfo.serverCount, myIp.ToString()));
 
             Thread.Sleep(1500);
 
-            //NetServerDirection netServerDirection = new((myIP.ToString(), activeServers[^1].port));
-            //connection.Send(netServerDirection.Serialize(), ipEndpoint);
         }
 
 
@@ -143,7 +151,7 @@ namespace Matchmaker
         public List<Client> playersInServer = new List<Client>();
         public UdpConnection connection;
 
-        public ServerInfo(DateTime startTime, int port, string serverIp, IReceiveData receiver)
+        public ServerInfo(DateTime startTime, int port, string serverIp)
         {
             _startTime = startTime;
             this.port = port;

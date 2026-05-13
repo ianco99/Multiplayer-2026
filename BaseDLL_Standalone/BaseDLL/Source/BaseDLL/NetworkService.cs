@@ -1,3 +1,4 @@
+using BaseDLL.Source.BaseDLL.Events;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
@@ -9,6 +10,7 @@ using Network.Packets;
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Reflection;
 
 namespace Network.BaseDLL
 {
@@ -41,6 +43,7 @@ namespace Network.BaseDLL
 			{ PacketType.Ping, new PingHandler() },
 			{ PacketType.Pong, new PongHandler() },
 			{ PacketType.MatchRequest, new MatchRequestHandler() },
+			{ PacketType.ServerRedirect, new ServerRedirectHandler() },
 			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
 		};
 
@@ -64,7 +67,7 @@ namespace Network.BaseDLL
 			SendToServer(packetToRead);
 		}
 
-		public void StartServer(int port)
+        public void StartServer(int port)
 		{
 			IsServer = true;
 			_connection = new UdpConnection(port, this);
@@ -79,6 +82,7 @@ namespace Network.BaseDLL
 
 			lastPing = DateTime.UtcNow;
 		}
+
 
 		private void InitializeConnection()
 		{
@@ -205,8 +209,16 @@ namespace Network.BaseDLL
 			IPEndPoint ipEndPoint = new IPEndPoint(IpAddress, packetEvent.port);
 
             _messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
+ 
+			Type genericEventType = typeof(ProcessPacketEvent<>).MakeGenericType(message.GetType());
+            
+			MethodInfo raiseMethod = typeof(EventBus)
+        .GetMethod("Raise", BindingFlags.Public | BindingFlags.Instance)
+        .MakeGenericMethod(genericEventType);
 
-			NetBananaConsole.Error("EXECUTED PACKET");
+            raiseMethod.Invoke(EventBus, new object[] { new object[] { message, packetEvent.netPacket } });
+
+            NetBananaConsole.Error("EXECUTED PACKET");
 		}
 
 		public void SendToConnection(NetworkPacket packet, IPEndPoint ip)

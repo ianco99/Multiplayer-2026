@@ -1,0 +1,48 @@
+﻿using NetBanana.Logs;
+using Network.Packets;
+using System;
+using System.Collections.Generic;
+
+namespace Network.Messages
+{
+    public class NetServerRedirect : BaseMessage
+    {
+        private int addressLength;
+        private byte[] address;
+        private int port;
+        public NetServerRedirect(byte[] address, int port) : base(PacketType.ServerRedirect)
+        {
+            this.addressLength = address.Length;
+            this.address = address;
+            this.port = port;
+        }
+
+        public NetServerRedirect() : base(PacketType.ServerRedirect)
+        {
+
+        }
+
+        public override void LoadData(byte[] message)
+        {
+            addressLength = BitConverter.ToInt32(message, 0);
+            address = message.AsSpan(4,addressLength).ToArray();
+            port = BitConverter.ToInt32(message, 8);
+        }
+
+        public override byte[] Serialize()
+        {
+            List<byte> outData = new List<byte>();
+
+            outData.AddRange(BitConverter.GetBytes(addressLength));
+            outData.AddRange(address);
+            outData.AddRange(BitConverter.GetBytes(port));
+
+            return outData.ToArray();
+        }
+
+        public override void LogData()
+        {
+            NetBananaConsole.Log($"NET SERVER REDIRECT: ");
+        }
+    }
+}

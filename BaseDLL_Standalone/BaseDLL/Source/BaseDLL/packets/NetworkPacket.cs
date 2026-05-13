@@ -21,6 +21,7 @@ namespace Network.Packets
 		Pong = 41,
 		MatchRequest = 50,
 		MatchFound = 51,
+		ServerRedirect = 60,
 		DisconnectNotify = 101,
 		DisconnectTimeout = 102,
 	}

@@ -2,12 +2,13 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.Events;
 using Network.Packets;
+using System;
 
 public interface IMessage
 {
     //Could this be achievable through reflection? Cacheing types and saving constructors?
     void LoadData(byte[] message);
-    PacketType GetMessageType();
+    PacketType GetPacketType();
     byte[] Serialize();
 
     void LogData();
@@ -26,7 +27,7 @@ public abstract class BaseMessage : IMessage
         EventBus.Raise<CreatedPacketTypeClassEvent>(packetType);
     }
 
-    public PacketType GetMessageType()
+    public PacketType GetPacketType()
     {
         return packetType;
     }
