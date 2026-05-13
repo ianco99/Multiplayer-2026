@@ -9,6 +9,7 @@
 - [x] Critical Packets NEVER delete. Right now they get deleted when acknowledged.
 - [x] Encryptation and Decryptation only works for one client and one server (Multi-client enabled)
 - [x] THERE IS NO SAVED IV'S REGISTRY (Implemented inside `NetworkRandomRegistry.cs` and `NetworkMessageSecurity`)
+- [x] Network service reads method info on each packet received which is not ideal. Save method info then use it.)
 
 **Pending / On Hold:**
 - [ ] Find a work around for i++ and index++ in checksums so that I don't call arithmetic cpu module *(On hold: decided to skip the bitwise replacement for now)*
