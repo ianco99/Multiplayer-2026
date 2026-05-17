@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Text;
 using ianco99.ToolBox.Pool;
 using ianco99.ToolBox.Services;
@@ -80,6 +81,28 @@ namespace Network.Packets
 		{
 			byte[] payload = new NetMatchFound(ip, port).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.MatchFound, PacketMetadata.Critical, 0, -1, payload);
+		}
+
+		public NetworkPacket BuildServerRedirect(IPAddress address, int port, int clientId)
+		{
+			byte[] payload = new NetServerRedirect(address.GetAddressBytes(), port).Serialize();
+			return _packetPool.Get<NetworkPacket>(
+				PacketType.ServerRedirect,
+				PacketMetadata.Critical,
+				(uint)0,
+				clientId,
+				payload);
+		}
+
+		public NetworkPacket BuildMatchRequestRejected(string reason, int clientId)
+		{
+			byte[] payload = new NetMatchRequestRejected(reason).Serialize();
+			return _packetPool.Get<NetworkPacket>(
+				PacketType.MatchRequestRejected,
+				PacketMetadata.Critical,
+				(uint)0,
+				clientId,
+				payload);
 		}
 
 		private void GenerateRandomNumber(PacketType packetType, uint packetId, int clientId)

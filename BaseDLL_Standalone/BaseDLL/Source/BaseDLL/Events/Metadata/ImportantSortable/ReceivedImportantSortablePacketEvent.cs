@@ -1,4 +1,4 @@
-﻿using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Events;
 using Network.Packets;
 
 namespace Network.Events
@@ -6,12 +6,13 @@ namespace Network.Events
     public struct ReceivedImportantSortablePacketEvent : IEvent
     {
         public NetworkPacket netPacket;
-        public long address;
+        public byte[] address;
         public int port;
+
         public void Assign(params object[] parameters)
         {
             netPacket = (NetworkPacket)parameters[0];
-            address = (long)parameters[1];
+            address = (byte[])parameters[1];
             port = (int)parameters[2];
         }
 

@@ -1,18 +1,24 @@
-using ianco99.ToolBox.Events;
+using System.Net;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.Messages.Handlers;
-using System.Net;
+using Network.BaseDLL;
+using Network.Messages;
 
-namespace Network.BaseDLL
+namespace Network.Messages.Handlers
 {
     internal class ServerRedirectHandler : IMessageHandler
     {
-        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        
-        public void Handle(IMessage message, IPEndPoint ip = null)
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+
+        public void Handle(IMessage message, IPEndPoint ip)
         {
-            NetBananaConsole.Error("REDIRECTING TO SERVER");
+            if (NetworkService.IsServer) return;
+
+            if (message is NetServerRedirect redirect)
+            {
+                System.Net.IPAddress addr = new System.Net.IPAddress(redirect.address);
+                NetBananaConsole.Error($"REDIRECT received: connect to {addr}:{redirect.port}");
+            }
         }
     }
 }

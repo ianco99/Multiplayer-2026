@@ -1,24 +1,26 @@
-﻿using System.Net;
 using ianco99.ToolBox.Events;
 using Network.Packets;
 
 namespace Network.Events
 {
-	public struct SendAcknowledgeFirstCriticalPacketEvent : IEvent
-	{
-		public NetworkPacket netPacket;
-		public IPEndPoint ipEndPoint;
-		
-		public void Assign(params object[] parameters)
-		{
-			netPacket = (NetworkPacket)parameters[0];
-			ipEndPoint = (IPEndPoint)parameters[1];
-		}
+    public struct SendAcknowledgeFirstCriticalPacketEvent : IEvent
+    {
+        public NetworkPacket netPacket;
+        public byte[] address;
+        public int port;
 
-		public void Reset()
-		{
-			netPacket = default;
-			ipEndPoint = null;
-		}
-	}
+        public void Assign(params object[] parameters)
+        {
+            netPacket = (NetworkPacket)parameters[0];
+            address = (byte[])parameters[1];
+            port = (int)parameters[2];
+        }
+
+        public void Reset()
+        {
+            netPacket = default;
+            address = default;
+            port = default;
+        }
+    }
 }

@@ -83,12 +83,12 @@ namespace Network.Packets
                 }
             }
 
-            //EventBus.Raise<SendAcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint);
+            //EventBus.Raise<SendAcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
 
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint.Address.GetAddressBytes() ,receivedCriticalPacketEvent.IPEndPoint.Port);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }
@@ -181,7 +181,7 @@ namespace Network.Packets
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.IPEndPoint.Address.GetAddressBytes(), receivedCriticalPacketEvent.IPEndPoint.Port);
+                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }

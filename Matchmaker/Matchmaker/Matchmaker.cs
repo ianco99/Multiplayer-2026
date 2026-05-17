@@ -1,13 +1,14 @@
-﻿using BaseDLL.Source.BaseDLL.Events;
+using BaseDLL.Source.BaseDLL.Events;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network;
 using Network.BaseDLL;
 using Network.Messages;
 using Network.Packets;
+using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace Matchmaker
 {
@@ -25,25 +26,25 @@ namespace Matchmaker
 
         private List<ServerInfo> activeServers = new List<ServerInfo>();
 
+        private readonly string unityServerExePath =
+            Environment.GetEnvironmentVariable("UNITY_SERVER_EXE")
+            ?? @"..\..\..\..\Multijugador-2026\Builds\Server\Multijugador-2026.exe";
+
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
         public Matchmaker()
         {
-
             clientsPerMap.Add(0, new List<string>());
             clientsPerMap.Add(1, new List<string>());
 
             ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
 
-
             NetworkService.Init();
-
             NetworkService.LateInit();
-
             NetworkService.StartServer(12345);
-            
-            EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(Cuestion);
+
+            EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(OnMatchRequest);
 
             var host = Dns.GetHostEntry(Dns.GetHostName());
             foreach (IPAddress ip in host.AddressList)
@@ -56,29 +57,47 @@ namespace Matchmaker
             }
         }
 
-        private void Cuestion(in ProcessPacketEvent<NetMatchRequest> callback)
+        private void OnMatchRequest(in ProcessPacketEvent<NetMatchRequest> callback)
         {
-            Console.WriteLine("Te escupo data.");
+            if (!callback.packet.packetMetadata.HasFlag(PacketMetadata.Critical)) return;
+            if (callback.packet.packetType != PacketType.MatchRequest) return;
 
-
-            if (callback.packet.packetMetadata.HasFlag(PacketMetadata.Critical))
+            if (!NetworkService.Connections.TryGetValue(callback.packet.clientId, out Client sender))
             {
-                if (callback.packet.packetType == PacketType.MatchRequest)
-                {
-                    NetMatchRequest matchRequest = new NetMatchRequest();
-                    matchRequest.LoadData(callback.packet.payload);
-
-                    if (IsNameValid(matchRequest.clientName))
-                    {
-                        clientsPerMap[matchRequest.trackId].Add(matchRequest.clientName);
-                        registeredClients.Add(matchRequest.clientName);
-                    }
-                    else
-                    {
-
-                    }
-                }
+                Console.WriteLine($"MatchRequest from unknown clientId={callback.packet.clientId}; ignoring.");
+                return;
             }
+            IPEndPoint senderIp = sender.ipEndPoint;
+
+            NetMatchRequest matchRequest = callback.message;
+            string name = matchRequest.clientName;
+            int trackId = matchRequest.trackId;
+
+            if (!IsNameValid(name))
+            {
+                NetworkService.SendMatchRequestRejected("Name already taken", callback.packet.clientId, senderIp);
+
+                NetworkService.RemoveClient(senderIp, false);
+
+                ServerManager sm = ServiceProvider.Instance.GetService<ServerManager>();
+                if (sm._ipToId.ContainsKey(senderIp))
+                {
+                    int rejectedId = sm._ipToId[senderIp];
+                    sm.Clients.Remove(rejectedId);
+                    sm._ipToId.Remove(senderIp);
+                }
+                return;
+            }
+
+            registeredClients.Add(name);
+            nameToIp[name] = senderIp;
+            if (!clientsPerMap.ContainsKey(trackId))
+            {
+                clientsPerMap[trackId] = new List<string>();
+            }
+            clientsPerMap[trackId].Add(name);
+
+            Console.WriteLine($"QUEUED {name} on track {trackId} ({clientsPerMap[trackId].Count}/2)");
         }
 
         private void OnError(string obj)
@@ -88,38 +107,70 @@ namespace Matchmaker
 
         ~Matchmaker()
         {
-            connection.Close();
+            if (connection != null)
+                connection.Close();
             foreach (ServerInfo server in activeServers)
             {
                 server.CloseProcess();
             }
         }
 
-        public void Cuestion(byte[] data, IPEndPoint ipEndpoint)
-        {
-            
-        }
-
-
         public void Tick()
         {
-            NetworkService.Tick(0);
+            NetworkService.Tick(0f);
 
-            if (clientsPerMap[0].Count >= 2)
+            List<int> trackIds = new List<int>(clientsPerMap.Keys);
+            for (int i = 0; i < trackIds.Count; i++)
             {
-                // CreateNewServer(nameToIp[clientsPerMap[0][0]], nameToIp[clientsPerMap[0][1]]);
+                int trackId = trackIds[i];
+                while (clientsPerMap[trackId].Count >= 2)
+                {
+                    string p1 = clientsPerMap[trackId][0];
+                    string p2 = clientsPerMap[trackId][1];
+                    clientsPerMap[trackId].RemoveRange(0, 2);
+                    CreateNewServer(p1, p2, trackId);
+                }
             }
         }
 
-        private void CreateNewServer(IPEndPoint client1, IPEndPoint client2)
+        private void CreateNewServer(string player1, string player2, int trackId)
         {
-            activeServers.Add(
-                new ServerInfo(DateTime.UtcNow, portToConnect + ServerInfo.serverCount, myIp.ToString()));
+            int newPort = portToConnect + ServerInfo.serverCount;
 
-            Thread.Sleep(1500);
+            ServerInfo info = new ServerInfo(
+                DateTime.UtcNow,
+                newPort,
+                myIp.ToString(),
+                trackId,
+                unityServerExePath);
+            activeServers.Add(info);
 
+            SendRedirect(player1, newPort);
+            SendRedirect(player2, newPort);
         }
 
+        private void SendRedirect(string playerName, int newPort)
+        {
+            if (!nameToIp.TryGetValue(playerName, out IPEndPoint playerIp))
+            {
+                Console.WriteLine($"WARN: nameToIp missing entry for {playerName}; cannot send ServerRedirect.");
+                return;
+            }
+
+            int clientId = -1;
+            foreach (KeyValuePair<int, Client> kv in NetworkService.Connections)
+            {
+                if (kv.Value.ipEndPoint != null && kv.Value.ipEndPoint.Equals(playerIp))
+                {
+                    clientId = kv.Key;
+                    break;
+                }
+            }
+
+            NetworkService.SendServerRedirect(myIp, newPort, clientId, playerIp);
+
+            nameToIp.Remove(playerName);
+        }
 
         private bool IsNameValid(string clientName)
         {
@@ -145,25 +196,34 @@ namespace Matchmaker
         private int maxPlayers = 2;
         private DateTime _startTime;
         public int port;
+        private int _trackId;
         private Process _serverProcess;
         private IPAddress _ipAddress;
         public IPEndPoint ep;
         public List<Client> playersInServer = new List<Client>();
         public UdpConnection connection;
 
-        public ServerInfo(DateTime startTime, int port, string serverIp)
+        public ServerInfo(DateTime startTime, int port, string serverIp, int trackId, string exePath)
         {
             _startTime = startTime;
             this.port = port;
             serverId = serverCount++;
+            _trackId = trackId;
             _serverProcess = new Process();
             _ipAddress = IPAddress.Parse(serverIp);
-            _serverProcess.StartInfo.FileName = "Server.exe";
-            _serverProcess.StartInfo.Arguments = $"{port}";
+            _serverProcess.StartInfo.FileName = exePath;
+            _serverProcess.StartInfo.Arguments = $"{port} {trackId}";
             _serverProcess.StartInfo.UseShellExecute = true;
             _serverProcess.StartInfo.WindowStyle = ProcessWindowStyle.Normal;
-            _serverProcess.Start();
-            Thread.Sleep(500);
+            try
+            {
+                _serverProcess.Start();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine($"Failed to start server process: {e.Message}");
+                Console.WriteLine($"Set UNITY_SERVER_EXE environment variable to the path of your Unity server build.");
+            }
         }
 
         public void CloseProcess()
@@ -174,11 +234,6 @@ namespace Matchmaker
         public void SendToServer(byte[] data)
         {
             connection.Send(data);
-        }
-
-        private void OnErrorMessage(string errorMessage)
-        {
-            // Console.WriteLine($"Server {serverId}:{errorMessage}");
         }
 
         public bool CanSendPlayer(string tag)
@@ -200,7 +255,6 @@ namespace Matchmaker
 
         private bool IsNameAlreadyInServer(Client player, string name)
         {
-            string playerTag = player.name;
             return player.name.ToLower() == name.ToLower() || player.name.ToUpper() == name.ToUpper();
         }
     }

@@ -37,6 +37,8 @@ namespace Network
 				{ PacketType.Pong, new NetPong() },
 				{ PacketType.MatchRequest, new NetMatchRequest() },
 				{ PacketType.MatchFound, new NetMatchFound() },
+				{ PacketType.MatchRequestRejected, new NetMatchRequestRejected() },
+				{ PacketType.ServerRedirect, new NetServerRedirect() },
 				{ PacketType.DisconnectNotify, new NetDisconnectNotify() }
 			};
 
@@ -75,7 +77,7 @@ namespace Network
 				}
 				else if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
 				{
-					EventBus.Raise<ReceivedAcknowledgeCriticalPacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
+					EventBus.Raise<ReceivedAcknowledgeCriticalPacketEvent>(netPacket.packetType, netPacket.packetId, netPacket.clientId);
 				}
 			}
 			else
@@ -107,7 +109,7 @@ namespace Network
 		{
 			if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
 			{
-				EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint);
+				EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
 			}
 		}
 

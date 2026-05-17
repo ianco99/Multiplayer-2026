@@ -83,7 +83,8 @@ namespace Network.Packets
 
 		private void HandlePacketTypeClassCreated(in CreatedPacketTypeClassEvent createdPacketTypeClassEvent)
 		{
-			packetTypesToSecure.Add(createdPacketTypeClassEvent.PacketType);
+			if (!packetTypesToSecure.Contains(createdPacketTypeClassEvent.PacketType))
+				packetTypesToSecure.Add(createdPacketTypeClassEvent.PacketType);
 		}
 
 

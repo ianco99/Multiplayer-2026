@@ -43,6 +43,7 @@ namespace Network.BaseDLL
 			{ PacketType.Ping, new PingHandler() },
 			{ PacketType.Pong, new PongHandler() },
 			{ PacketType.MatchRequest, new MatchRequestHandler() },
+			{ PacketType.MatchRequestRejected, new MatchRequestRejectedHandler() },
 			{ PacketType.ServerRedirect, new ServerRedirectHandler() },
 			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
 		};
@@ -154,7 +155,7 @@ namespace Network.BaseDLL
 				acknowledgeFirstCriticalPacketEvent.netPacket.clientId);
 
 			if (IsServer)
-				SendToConnection(netPacket, acknowledgeFirstCriticalPacketEvent.ipEndPoint);
+				SendToConnection(netPacket, new IPEndPoint(new IPAddress(acknowledgeFirstCriticalPacketEvent.address), acknowledgeFirstCriticalPacketEvent.port));
 			else
 				SendToServer(netPacket);
 		}
@@ -209,14 +210,22 @@ namespace Network.BaseDLL
 			IPEndPoint ipEndPoint = new IPEndPoint(IpAddress, packetEvent.port);
 
             _messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
- 
-			Type genericEventType = typeof(ProcessPacketEvent<>).MakeGenericType(message.GetType());
-            
-			MethodInfo raiseMethod = typeof(EventBus)
-        .GetMethod("Raise", BindingFlags.Public | BindingFlags.Instance)
-        .MakeGenericMethod(genericEventType);
 
-            raiseMethod.Invoke(EventBus, new object[] { new object[] { message, packetEvent.netPacket } });
+			NetworkPacket effectivePacket = packetEvent.netPacket;
+			if (IsServer
+				&& ServiceProvider.Instance.ContainsService<ServerManager>()
+				&& ServerManager._ipToId.TryGetValue(ipEndPoint, out int resolvedId))
+			{
+				effectivePacket.clientId = resolvedId;
+			}
+
+			Type genericEventType = typeof(ProcessPacketEvent<>).MakeGenericType(message.GetType());
+
+			MethodInfo raiseMethod = typeof(EventBus)
+				.GetMethod("Raise", BindingFlags.Public | BindingFlags.Instance)
+				.MakeGenericMethod(genericEventType);
+
+            raiseMethod.Invoke(EventBus, new object[] { new object[] { message, effectivePacket } });
 
             NetBananaConsole.Error("EXECUTED PACKET");
 		}
@@ -231,6 +240,18 @@ namespace Network.BaseDLL
 			_connection.Send(packet.SerializePacket());
 		}
 
+		public void SendServerRedirect(IPAddress address, int port, int clientId, IPEndPoint to)
+		{
+			NetworkPacket packet = PacketFactory.BuildServerRedirect(address, port, clientId);
+			SendToConnection(packet, to);
+		}
+
+		public void SendMatchRequestRejected(string reason, int clientId, IPEndPoint to)
+		{
+			NetworkPacket packet = PacketFactory.BuildMatchRequestRejected(reason, clientId);
+			SendToConnection(packet, to);
+		}
+
 		public void Broadcast(NetworkPacket packet)
 		{
 			using (var iterator = Connections.GetEnumerator())
@@ -241,6 +262,7 @@ namespace Network.BaseDLL
 				}
 			}
 		}
+
 
 		public void SimplePacket()
 		{
