@@ -27,12 +27,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1263834961349937108}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.000000013614967, y: 0.9914448, z: -0.13052644, w: 0.00000010341573}
-  m_LocalPosition: {x: -0.0000008423714, y: 2.2512007, z: 4.0378995}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: 0.0000000074505797, y: 0.9914449, z: -0.13052644, w: 0.000000059604638}
+  m_LocalPosition: {x: 0, y: 11.256003, z: 20.189499}
+  m_LocalScale: {x: 5, y: 5, z: 5}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 7989805195648247861}
+  m_Father: {fileID: 5071433664228600014}
   m_LocalEulerAnglesHint: {x: 15, y: 180, z: 0}
 --- !u!20 &6394729098536701400
 Camera:
@@ -237,6 +237,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 5071433664228600014}
+  - component: {fileID: 7503467311251746737}
+  - component: {fileID: 3818529276667213502}
   m_Layer: 0
   m_Name: raceCarRed
   m_TagString: Untagged
@@ -262,8 +264,57 @@ Transform:
   - {fileID: 6305692630293848766}
   - {fileID: 6214603180300872539}
   - {fileID: 4343767404639109563}
+  - {fileID: 3636103192064620457}
   m_Father: {fileID: 7989805195648247861}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!54 &7503467311251746737
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5560409113248002676}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 0
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!65 &3818529276667213502
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5560409113248002676}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 6.939396, y: 4.47825, z: 16.342962}
+  m_Center: {x: 0, y: 1.7391255, z: 0}
 --- !u!1 &5585255783036054184
 GameObject:
   m_ObjectHideFlags: 0
@@ -546,6 +597,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7989805195648247861}
+  - component: {fileID: 8091451500598172730}
   m_Layer: 0
   m_Name: Player1
   m_TagString: Untagged
@@ -567,9 +619,20 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5071433664228600014}
-  - {fileID: 3636103192064620457}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8091451500598172730
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6766223244974481894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 14dfa90469493e04d919dc88b7553611, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarController
 --- !u!1 &9004189430245614823
 GameObject:
   m_ObjectHideFlags: 0
