@@ -15,6 +15,18 @@ namespace Network.Packets
 		public bool IsPersistance { get; }
 
 		private ConcurrentPool _packetPool = new ConcurrentPool();
+		private Dictionary<PacketType, uint> _nextPacketId = new Dictionary<PacketType, uint>();
+
+		private uint NextIdFor(PacketType packetType)
+		{
+			if (!_nextPacketId.ContainsKey(packetType))
+			{
+				_nextPacketId[packetType] = 0;
+			}
+			uint id = _nextPacketId[packetType];
+			_nextPacketId[packetType] = id + 1;
+			return id;
+		}
 
 		public NetworkPacket GetPacket(params object[] args)
 		{
@@ -22,10 +34,10 @@ namespace Network.Packets
 		}
 
 		public NetworkPacket GetCustomPacket(PacketType packetType,
-			PacketMetadata packetMetadata, uint packetId, int clientId,
+			PacketMetadata packetMetadata, int clientId,
 			byte[] payload)
 		{
-			return _packetPool.Get<NetworkPacket>(packetType, packetMetadata, packetId, clientId,
+			return _packetPool.Get<NetworkPacket>(packetType, packetMetadata, NextIdFor(packetType), clientId,
 				payload);
 		}
 
@@ -34,7 +46,7 @@ namespace Network.Packets
 			byte[] nameData = Encoding.UTF8.GetBytes(clientName);
 
 			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeClient, PacketMetadata.Critical,
-				default(uint),
+				NextIdFor(PacketType.HandshakeClient),
 				-1, nameData);
 		}
 
@@ -42,45 +54,45 @@ namespace Network.Packets
 		{
 			byte[] payload = NetHandshakeAcknowledge.Serialize(clients, acknowledgeId, randSeed);
 			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeServer, PacketMetadata.Critical,
-				default(uint), -1,
+				NextIdFor(PacketType.HandshakeServer), -1,
 				payload);
 		}
 
 		public NetworkPacket BuildPingClient()
 		{
-			return _packetPool.Get<NetworkPacket>(PacketType.Ping, PacketMetadata.Important, 0, 0,
+			return _packetPool.Get<NetworkPacket>(PacketType.Ping, PacketMetadata.Important, NextIdFor(PacketType.Ping), 0,
 				Array.Empty<byte>());
 		}
 
 		public NetworkPacket BuildImportantAcknowledge(PacketType packetType, uint packetId, int clientId)
 		{
 			return _packetPool.Get<NetworkPacket>(packetType, PacketMetadata.AcknowledgeImportant, packetId, clientId,
-				BitConverter.GetBytes((int)packetType));
+				BitConverter.GetBytes(packetType.Value));
 		}
 
 		public NetworkPacket BuildImportantSortableAcknowledge(PacketType packetType, uint packetId, int clientId)
 		{
 			return _packetPool.Get<NetworkPacket>(packetType, PacketMetadata.AcknowledgeImportantSortable, packetId,
 				clientId,
-				BitConverter.GetBytes((int)packetType));
+				BitConverter.GetBytes(packetType.Value));
 		}
 
 		public NetworkPacket BuildCriticalAcknowledge(PacketType packetType, uint packetId, int clientId)
 		{
 			return _packetPool.Get<NetworkPacket>(packetType, PacketMetadata.AcknowledgeCritical, packetId, clientId,
-				BitConverter.GetBytes((int)packetType));
+				BitConverter.GetBytes(packetType.Value));
 		}
 
 		public NetworkPacket BuildMatchRequest(string name, int trackId)
 		{
 			byte[] payload = new NetMatchRequest(name, trackId).Serialize();
-			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, (uint)0, (int)-1, payload);
+			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, NextIdFor(PacketType.MatchRequest), -1, payload);
 		}
 
 		public NetworkPacket BuildMatchFound(string ip, int port)
 		{
 			byte[] payload = new NetMatchFound(ip, port).Serialize();
-			return _packetPool.Get<NetworkPacket>(PacketType.MatchFound, PacketMetadata.Critical, 0, -1, payload);
+			return _packetPool.Get<NetworkPacket>(PacketType.MatchFound, PacketMetadata.Critical, NextIdFor(PacketType.MatchFound), -1, payload);
 		}
 
 		public NetworkPacket BuildServerRedirect(IPAddress address, int port, int clientId)
@@ -89,7 +101,7 @@ namespace Network.Packets
 			return _packetPool.Get<NetworkPacket>(
 				PacketType.ServerRedirect,
 				PacketMetadata.Critical,
-				(uint)0,
+				NextIdFor(PacketType.ServerRedirect),
 				clientId,
 				payload);
 		}
@@ -100,12 +112,10 @@ namespace Network.Packets
 			return _packetPool.Get<NetworkPacket>(
 				PacketType.MatchRequestRejected,
 				PacketMetadata.Critical,
-				(uint)0,
+				NextIdFor(PacketType.MatchRequestRejected),
 				clientId,
 				payload);
 		}
-
-		private uint _nextGameplayTestPacketId = 0;
 
 		public NetworkPacket BuildGameplayTest(PacketMetadata metadata, int senderClientId, string text, int destinationClientId)
 		{
@@ -113,13 +123,9 @@ namespace Network.Packets
 			return _packetPool.Get<NetworkPacket>(
 				PacketType.GameplayTest,
 				metadata,
-				_nextGameplayTestPacketId++,
+				NextIdFor(PacketType.GameplayTest),
 				destinationClientId,
 				payload);
-		}
-
-		private void GenerateRandomNumber(PacketType packetType, uint packetId, int clientId)
-		{
 		}
 	}
 }

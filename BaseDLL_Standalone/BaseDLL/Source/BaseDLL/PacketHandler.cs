@@ -53,6 +53,23 @@ namespace Network
 			};
 		}
 
+		public static void RegisterMessage(PacketType packetType, IMessage prototype)
+		{
+			if (_messageHandlers == null)
+			{
+				_messageHandlers = new Dictionary<PacketType, IMessage>();
+			}
+			_messageHandlers[packetType] = prototype;
+		}
+
+		public static void UnregisterMessage(PacketType packetType)
+		{
+			if (_messageHandlers != null)
+			{
+				_messageHandlers.Remove(packetType);
+			}
+		}
+
 		public static void HandlePacket(NetworkPacket netPacket, IPEndPoint ipEndPoint)
 		{
 			

@@ -407,6 +407,20 @@ namespace Network.BaseDLL
 			}
 		}
 
+		public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
+		{
+			PacketType packetType = new PacketType(id);
+			PacketHandler.RegisterMessage(packetType, prototype);
+			_messageHandlers[packetType] = handler;
+		}
+
+		public void UnregisterPacketType(int id)
+		{
+			PacketType packetType = new PacketType(id);
+			PacketHandler.UnregisterMessage(packetType);
+			_messageHandlers.Remove(packetType);
+		}
+
 		public void Init()
 		{
 			ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
@@ -436,7 +450,7 @@ namespace Network.BaseDLL
 				{
 					int MyID = ClientManager.MyID;
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
-						PacketMetadata.Simple, 0,
+						PacketMetadata.Simple,
 						MyID, Array.Empty<byte>());
 
 					SendToServer(packet);
@@ -446,7 +460,7 @@ namespace Network.BaseDLL
 					int MyID = 0;
 
 					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
-						PacketMetadata.Critical, 0,
+						PacketMetadata.Critical,
 						MyID, Array.Empty<byte>());
 
 					Broadcast(packet);

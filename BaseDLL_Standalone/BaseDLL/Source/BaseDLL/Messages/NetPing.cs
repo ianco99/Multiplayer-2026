@@ -27,7 +27,7 @@ namespace Network.Messages
         {
             List<byte> outData = new List<byte>();
 
-            outData.AddRange(BitConverter.GetBytes((int)PacketType.Ping));
+            outData.AddRange(BitConverter.GetBytes(PacketType.Ping.Value));
             
             outData.AddRange(BitConverter.GetBytes(Ticks));
             

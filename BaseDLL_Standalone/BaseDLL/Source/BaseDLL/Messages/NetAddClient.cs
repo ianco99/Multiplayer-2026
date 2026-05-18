@@ -29,7 +29,7 @@ namespace Network.Messages
         {
             List<byte> outData = new List<byte>();
             
-            outData.AddRange(BitConverter.GetBytes((int)PacketType.AddClient));
+            outData.AddRange(BitConverter.GetBytes(PacketType.AddClient.Value));
             outData.AddRange(BitConverter.GetBytes(IDToAdd));
             outData.AddRange(BitConverter.GetBytes(NameToAdd.Length));
                 outData.AddRange(Encoding.UTF8.GetBytes(NameToAdd));

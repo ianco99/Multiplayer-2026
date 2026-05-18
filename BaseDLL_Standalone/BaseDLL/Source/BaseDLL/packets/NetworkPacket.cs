@@ -10,22 +10,37 @@ using System.Security.Cryptography;
 
 namespace Network.Packets
 {
-	public enum PacketType
+	public readonly struct PacketType : IEquatable<PacketType>
 	{
-		CorruptedMessage = -1,
-		HandshakeClient = 0,
-		HandshakeServer = 1,
-		AddClient = 10,
-		ConsoleLog = 30,
-		Ping = 40,
-		Pong = 41,
-		MatchRequest = 50,
-		MatchFound = 51,
-		MatchRequestRejected = 52,
-		ServerRedirect = 60,
-		GameplayTest = 70,
-		DisconnectNotify = 101,
-		DisconnectTimeout = 102,
+		public readonly int Value;
+
+		public PacketType(int value)
+		{
+			Value = value;
+		}
+
+		public static readonly PacketType CorruptedMessage = new PacketType(-1);
+		public static readonly PacketType HandshakeClient = new PacketType(0);
+		public static readonly PacketType HandshakeServer = new PacketType(1);
+		public static readonly PacketType AddClient = new PacketType(10);
+		public static readonly PacketType ConsoleLog = new PacketType(30);
+		public static readonly PacketType Ping = new PacketType(40);
+		public static readonly PacketType Pong = new PacketType(41);
+		public static readonly PacketType MatchRequest = new PacketType(50);
+		public static readonly PacketType MatchFound = new PacketType(51);
+		public static readonly PacketType MatchRequestRejected = new PacketType(52);
+		public static readonly PacketType ServerRedirect = new PacketType(60);
+		public static readonly PacketType GameplayTest = new PacketType(70);
+		public static readonly PacketType DisconnectNotify = new PacketType(101);
+		public static readonly PacketType DisconnectTimeout = new PacketType(102);
+
+		public bool Equals(PacketType other) => Value == other.Value;
+		public override bool Equals(object obj) => obj is PacketType o && Equals(o);
+		public override int GetHashCode() => Value;
+		public override string ToString() => Value.ToString();
+
+		public static bool operator ==(PacketType a, PacketType b) => a.Value == b.Value;
+		public static bool operator !=(PacketType a, PacketType b) => a.Value != b.Value;
 	}
 
 	[Flags]
@@ -85,7 +100,7 @@ namespace Network.Packets
 		{
 			List<byte> outData = new List<byte>();
 
-			outData.AddRange(BitConverter.GetBytes((int)packetType));
+			outData.AddRange(BitConverter.GetBytes(packetType.Value));
 			outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
 			outData.AddRange(BitConverter.GetBytes(packetId));
 			outData.AddRange(BitConverter.GetBytes(clientId));
@@ -126,7 +141,7 @@ namespace Network.Packets
 		{
 			List<byte> outData = new List<byte>();
 
-			outData.AddRange(BitConverter.GetBytes((int)packetType));
+			outData.AddRange(BitConverter.GetBytes(packetType.Value));
 			outData.AddRange(BitConverter.GetBytes((int)packetMetadata));
 			outData.AddRange(BitConverter.GetBytes(packetId));
 			outData.AddRange(BitConverter.GetBytes(clientId));
@@ -181,7 +196,7 @@ namespace Network.Packets
 
 			try
 			{
-				PacketType packetType = (PacketType)BitConverter.ToInt32(packet, index); //Message Type
+				PacketType packetType = new PacketType(BitConverter.ToInt32(packet, index));
 				index += sizeof(int);
 
 				PacketMetadata packetMetadata = (PacketMetadata)BitConverter.ToInt32(packet, index);

@@ -32,7 +32,7 @@ namespace Network.Messages
 		{
 			List<byte> serializedData = new List<byte>();
 
-			serializedData.AddRange(BitConverter.GetBytes((int)PacketType.HandshakeServer));
+			serializedData.AddRange(BitConverter.GetBytes(PacketType.HandshakeServer.Value));
 
 			foreach (Client client in clients.Values)
 			{

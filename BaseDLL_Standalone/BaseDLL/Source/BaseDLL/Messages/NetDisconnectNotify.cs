@@ -18,7 +18,7 @@ namespace Network.Messages
 
         public override byte[] Serialize()
         {
-            return BitConverter.GetBytes((int)PacketType.DisconnectNotify);
+            return BitConverter.GetBytes(PacketType.DisconnectNotify.Value);
         }
 
         public override void LogData()
