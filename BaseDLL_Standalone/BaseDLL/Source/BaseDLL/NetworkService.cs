@@ -495,6 +495,7 @@ namespace Network.BaseDLL
 			ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
+			ServiceProvider.Instance.AddService<NetworkFactory>(new NetworkFactory());
 		}
 
 		public void LateInit()

@@ -97,7 +97,6 @@
     <Compile Include="Assets\Scripts\Gameplay\NetItemBox.cs" />
     <Compile Include="Assets\Scripts\Network\Messages\NetItemBoxClaim.cs" />
     <Compile Include="Assets\Scripts\Gameplay\RaceManager.cs" />
-    <Compile Include="Assets\Scripts\Network\BaseDLL\packets\PacketFactory.cs" />
     <Compile Include="Assets\Scripts\Gameplay\FinishLineTrigger.cs" />
     <Compile Include="Assets\Scripts\Gameplay\NetBanana.cs" />
     <Compile Include="Assets\Scripts\Gameplay\CarController.cs" />
@@ -1193,6 +1192,10 @@
       <HintPath>Library\ScriptAssemblies\Unity.TextMeshPro.dll</HintPath>
       <Private>False</Private>
     </Reference>
+    <Reference Include="Unity.DedicatedServer.MultiplayerRoles">
+      <HintPath>Library\ScriptAssemblies\Unity.DedicatedServer.MultiplayerRoles.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="Unity.Rendering.LightTransport.Editor">
       <HintPath>Library\ScriptAssemblies\Unity.Rendering.LightTransport.Editor.dll</HintPath>
       <Private>False</Private>
@@ -1203,6 +1206,10 @@
     </Reference>
     <Reference Include="Unity.RenderPipelines.Core.ShaderLibrary">
       <HintPath>Library\ScriptAssemblies\Unity.RenderPipelines.Core.ShaderLibrary.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Unity.DedicatedServer.MultiplayerRoles.Editor">
+      <HintPath>Library\ScriptAssemblies\Unity.DedicatedServer.MultiplayerRoles.Editor.dll</HintPath>
       <Private>False</Private>
     </Reference>
     <Reference Include="Unity.VisualScripting.SettingsProvider.Editor">

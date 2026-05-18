@@ -219,10 +219,15 @@ namespace Matchmaker
             _trackId = trackId;
             _serverProcess = new Process();
             _ipAddress = IPAddress.Parse(serverIp);
-            _serverProcess.StartInfo.FileName = exePath;
+
+            string fullPath = Path.GetFullPath(exePath);
+
+            _serverProcess.StartInfo.FileName = fullPath;
+            _serverProcess.StartInfo.WorkingDirectory = Path.GetDirectoryName(fullPath);
             _serverProcess.StartInfo.Arguments = $"{port} {trackId}";
             _serverProcess.StartInfo.UseShellExecute = true;
             _serverProcess.StartInfo.WindowStyle = ProcessWindowStyle.Normal;
+
             try
             {
                 _serverProcess.Start();
@@ -230,7 +235,7 @@ namespace Matchmaker
             catch (Exception e)
             {
                 Console.WriteLine($"Failed to start server process: {e.Message}");
-                Console.WriteLine($"Set UNITY_SERVER_EXE environment variable to the path of your Unity server build.");
+                Console.WriteLine($"Attempted full path: {fullPath}");
             }
         }
 

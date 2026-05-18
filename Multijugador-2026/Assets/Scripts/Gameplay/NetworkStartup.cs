@@ -157,6 +157,7 @@ namespace Gameplay
 
         private void OnServerRedirect(in ProcessPacketEvent<NetServerRedirect> e)
         {
+            NetBananaConsole.Error("Redirecting!");
             GameSession.RedirectAddress = new IPAddress(e.message.address);
             GameSession.RedirectPort = e.message.port;
             string sceneName = GameSession.TrackId == 0 ? "Track0" : "Track1";
