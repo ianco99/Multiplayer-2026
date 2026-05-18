@@ -415,7 +415,7 @@ namespace Network.BaseDLL
 				activeClient.lastActivityElapsed = 0;
 			}
 
-			NetBananaConsole.Error($"RECV {packetToRead.packetType} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
+			NetBananaConsole.Error($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
 
 			if (!isKnownClient)
 			{

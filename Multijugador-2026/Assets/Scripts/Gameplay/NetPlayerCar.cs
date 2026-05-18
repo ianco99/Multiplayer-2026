@@ -85,12 +85,11 @@ namespace Gameplay
             model.Translate(Vector3.forward * v * 10f * _speedMultiplier * Time.deltaTime);
             model.Rotate(Vector3.up, h * 60f * Time.deltaTime);
 
-            NetBananaConsole.Error($"{model.position}");
             _sendTimer += Time.deltaTime;
             if (_sendTimer >= SEND_INTERVAL)
             {
                 _sendTimer = 0f;
-                //SendCarState();
+                SendCarState();
             }
         }
 

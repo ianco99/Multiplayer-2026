@@ -7,6 +7,7 @@ using UnityEngine;
 using Network.BaseDLL;
 using Network.Messages.Handlers;
 using Network.Packets;
+using NetBanana.Logs;
 
 public class CarStateHandler : IMessageHandler
 {
@@ -46,7 +47,11 @@ public class CarStateHandler : IMessageHandler
         }
         else
         {
-            if (!NetworkFactory.TryGet(state.networkId, out INetworkObject obj)) return;
+            if (!NetworkFactory.TryGet(state.networkId, out INetworkObject obj))
+            {
+                NetBananaConsole.Error("Not obtaining car");
+            }
+
             NetPlayerCar car = obj as NetPlayerCar;
             if (car == null) return;
             if (!_loggedCars.Contains(state.networkId))
