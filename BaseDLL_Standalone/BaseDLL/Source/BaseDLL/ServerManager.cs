@@ -35,12 +35,9 @@ public partial class ServerManager : IService, ITickable
 
 			_currentClientId++;
 
-			NetworkService.Connections.Add(-1, new Client(-1, "Server"));
 			NetworkService.Connections.Add(id, newCLient);
 			NetworkService.AcknowledgeHandshake(ip, id);
 
-			// Pass 'true' for isServer
-			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, -1, true);
 			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, id, true);
 			
 

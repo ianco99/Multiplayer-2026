@@ -18,6 +18,7 @@ namespace Network.Packets
         
         PacketRegistry<int, PacketType, uint, NetworkPacket> sentPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
         Dictionary<int, Dictionary<PacketType, uint>> lastPacketIds = new Dictionary<int, Dictionary<PacketType, uint>>();
+        Dictionary<string, Dictionary<PacketType, uint>> firstPacketLastIds = new Dictionary<string, Dictionary<PacketType, uint>>();
 
         Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>> toExecutePackets = new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>>();
 
@@ -40,23 +41,22 @@ namespace Network.Packets
 
             PacketType packetType = receivedCriticalPacketEvent.netPacket.packetType;
             int clientId = receivedCriticalPacketEvent.netPacket.clientId;
+            string senderKey = new IPAddress(receivedCriticalPacketEvent.address) + ":" + receivedCriticalPacketEvent.port;
 
-            if (!lastPacketIds.ContainsKey(clientId))
+            if (!firstPacketLastIds.ContainsKey(senderKey))
             {
-                lastPacketIds.Add(clientId, new Dictionary<PacketType, uint>());
+                firstPacketLastIds.Add(senderKey, new Dictionary<PacketType, uint>());
             }
 
-            if (!lastPacketIds[clientId].ContainsKey(packetType))
+            if (!firstPacketLastIds[senderKey].ContainsKey(packetType))
             {
-                lastPacketIds[clientId].Add(packetType, receivedCriticalPacketEvent.netPacket.packetId);
+                firstPacketLastIds[senderKey].Add(packetType, receivedCriticalPacketEvent.netPacket.packetId);
                 newEntry = true;
             }
 
-
-            if (lastPacketIds[clientId][packetType] < receivedCriticalPacketEvent.netPacket.packetId || newEntry)
+            if (firstPacketLastIds[senderKey][packetType] < receivedCriticalPacketEvent.netPacket.packetId || newEntry)
             {
-
-                if ((lastPacketIds[clientId][packetType] + 1) == receivedCriticalPacketEvent.netPacket.packetId || newEntry)
+                if ((firstPacketLastIds[senderKey][packetType] + 1) == receivedCriticalPacketEvent.netPacket.packetId || newEntry)
                 {
                     executeFlag = true;
                 }
@@ -72,11 +72,7 @@ namespace Network.Packets
                         toExecutePackets[clientId].Add(packetType, new SortedDictionary<uint, NetworkPacket>());
                     }
 
-                    if (toExecutePackets[clientId][packetType].ContainsKey(receivedCriticalPacketEvent.netPacket.packetId))
-                    {
-                        NetBananaConsole.Log("This packet was already saved");
-                    }
-                    else
+                    if (!toExecutePackets[clientId][packetType].ContainsKey(receivedCriticalPacketEvent.netPacket.packetId))
                     {
                         toExecutePackets[clientId][packetType].Add(receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket);
                     }
@@ -89,8 +85,12 @@ namespace Network.Packets
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
                 EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
-                lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
+                firstPacketLastIds[senderKey][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
+            }
+            else
+            {
+                NetBananaConsole.Error($"CRITICAL FIRST DROPPED sender={senderKey} type={packetType} packetId={receivedCriticalPacketEvent.netPacket.packetId} lastId={firstPacketLastIds[senderKey][packetType]}");
             }
         }
 
@@ -184,6 +184,10 @@ namespace Network.Packets
                 EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
+            }
+            else
+            {
+                NetBananaConsole.Error($"CRITICAL DROPPED type={packetType} clientId={clientId} packetId={receivedCriticalPacketEvent.netPacket.packetId} lastId={lastPacketIds[clientId][packetType]}");
             }
 
         }

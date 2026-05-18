@@ -359,7 +359,12 @@ namespace Network.BaseDLL
 				return;
 			}
 
-			if (!Connections.ContainsKey(packetToRead.clientId))
+			bool isKnownClient = Connections.ContainsKey(packetToRead.clientId)
+				&& (!IsServer || packetToRead.clientId != -1);
+
+			NetBananaConsole.Error($"RECV {packetToRead.packetType} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
+
+			if (!isKnownClient)
 			{
 				PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
 			}

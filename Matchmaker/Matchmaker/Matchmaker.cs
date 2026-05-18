@@ -1,6 +1,7 @@
 using BaseDLL.Source.BaseDLL.Events;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs.Events;
 using Network;
 using Network.BaseDLL;
 using Network.Messages;
@@ -45,6 +46,8 @@ namespace Matchmaker
             NetworkService.StartServer(12345);
 
             EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(OnMatchRequest);
+            EventBus.Subscribe<ConsoleLogEvent>((in ConsoleLogEvent e) => Console.WriteLine("[LOG] " + e.message));
+            EventBus.Subscribe<ConsoleErrorEvent>((in ConsoleErrorEvent e) => Console.WriteLine("[ERR] " + e.message));
 
             var host = Dns.GetHostEntry(Dns.GetHostName());
             foreach (IPAddress ip in host.AddressList)
@@ -137,6 +140,8 @@ namespace Matchmaker
         {
             int newPort = portToConnect + ServerInfo.serverCount;
 
+            Console.WriteLine($"SPAWNING SERVER port={newPort} track={trackId} exe={unityServerExePath}");
+
             ServerInfo info = new ServerInfo(
                 DateTime.UtcNow,
                 newPort,
@@ -144,6 +149,8 @@ namespace Matchmaker
                 trackId,
                 unityServerExePath);
             activeServers.Add(info);
+
+            Console.WriteLine($"SERVER SPAWNED. Sending redirects to {player1} and {player2}.");
 
             SendRedirect(player1, newPort);
             SendRedirect(player2, newPort);
@@ -167,6 +174,7 @@ namespace Matchmaker
                 }
             }
 
+            Console.WriteLine($"SENDING REDIRECT to {playerName} (clientId={clientId} ip={playerIp}) → {myIp}:{newPort}");
             NetworkService.SendServerRedirect(myIp, newPort, clientId, playerIp);
 
             nameToIp.Remove(playerName);
