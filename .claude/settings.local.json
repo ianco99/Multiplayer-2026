@@ -2,7 +2,11 @@
   "permissions": {
     "allow": [
       "Bash(Get-ChildItem -Path \"C:\\\\Users\\\\Ian\\\\Image\\\\2026\\\\Multijugador\\\\Multiplayer-2026\" -Recurse -Directory -Filter \"Events\")",
-      "Bash(Select-Object -ExpandProperty FullName)"
+      "Bash(Select-Object -ExpandProperty FullName)",
+      "Bash(dotnet build *)",
+      "Bash(Copy-Item \"C:\\\\Users\\\\Ian\\\\Image\\\\2026\\\\Multijugador\\\\Multiplayer-2026\\\\BaseDLL_Standalone\\\\BaseDLL\\\\bin\\\\Release\\\\netstandard2.1\\\\BaseDLL.dll\" \"C:\\\\Users\\\\Ian\\\\Image\\\\2026\\\\Multijugador\\\\Multiplayer-2026\\\\Matchmaker\\\\Matchmaker\\\\lib\\\\BaseDLL.dll\" -Force)",
+      "Bash(Copy-Item \"C:\\\\Users\\\\Ian\\\\Image\\\\2026\\\\Multijugador\\\\Multiplayer-2026\\\\BaseDLL_Standalone\\\\BaseDLL\\\\bin\\\\Release\\\\netstandard2.1\\\\BaseDLL.dll\" \"C:\\\\Users\\\\Ian\\\\Image\\\\2026\\\\Multijugador\\\\Multiplayer-2026\\\\Matchmaker\\\\Matchmaker\\\\bin\\\\Release\\\\net8.0\\\\BaseDLL.dll\" -Force)",
+      "Bash(Copy-Item \"C:\\\\Users\\\\Ian\\\\Image\\\\2026\\\\Multijugador\\\\Multiplayer-2026\\\\BaseDLL_Standalone\\\\BaseDLL\\\\bin\\\\Release\\\\netstandard2.1\\\\BaseDLL.dll\" \"C:\\\\Users\\\\Ian\\\\Image\\\\2026\\\\Multijugador\\\\Multiplayer-2026\\\\Multijugador-2026\\\\Assets\\\\Plugins\\\\BaseDLL.dll\" -Force)"
     ]
   }
 }
