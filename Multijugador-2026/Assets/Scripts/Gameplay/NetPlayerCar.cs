@@ -1,4 +1,5 @@
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network;
 using Network.BaseDLL;
 using Network.Packets;
@@ -18,7 +19,7 @@ namespace Gameplay
         private static readonly Vector3[] SpawnPositions = new Vector3[]
         {
             new Vector3(0.4200001f,0.499998182f,-11.1000004f),
-            new Vector3(-15.4200001f,0.499998182f,-11.1000004f)
+            new Vector3(0.4200001f,0.499998182f,0.1000004f)
         };
 
         public static Vector3 GetSpawnPosition(int networkId) => SpawnPositions[networkId % 2];
@@ -29,9 +30,11 @@ namespace Gameplay
 
         private Vector3 _targetPos;
         private Quaternion _targetRot;
+        [SerializeField] private Transform model;
 
         private bool _inputDisabled = false;
         private float _speedMultiplier = 1f;
+        private Rigidbody rb;
 
         [SerializeField] private GameObject camera;
         
@@ -46,7 +49,7 @@ namespace Gameplay
             transform.position = spawnPos;
             _targetPos = spawnPos;
             _targetRot = transform.rotation;
-            Rigidbody rb = GetComponentInChildren<Rigidbody>();
+           rb = GetComponentInChildren<Rigidbody>();
             if (rb != null)
             {
                 rb.isKinematic = true;
@@ -79,9 +82,10 @@ namespace Gameplay
             float v = Input.GetAxisRaw("Vertical");
             float h = Input.GetAxisRaw("Horizontal");
 
-            transform.Translate(Vector3.forward * v * 10f * _speedMultiplier * Time.deltaTime);
-            transform.Rotate(Vector3.up, h * 60f * Time.deltaTime);
+            model.Translate(Vector3.forward * v * 10f * _speedMultiplier * Time.deltaTime);
+            model.Rotate(Vector3.up, h * 60f * Time.deltaTime);
 
+            NetBananaConsole.Error($"{model.position}");
             _sendTimer += Time.deltaTime;
             if (_sendTimer >= SEND_INTERVAL)
             {

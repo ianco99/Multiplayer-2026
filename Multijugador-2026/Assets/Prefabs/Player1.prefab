@@ -49,7 +49,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &3636103192064620457
 Transform:
   m_ObjectHideFlags: 0
@@ -729,6 +729,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 86789e2cead6e5547b51ac4c6b2b43a8, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Gameplay.NetPlayerCar
+  model: {fileID: 5071433664228600014}
   camera: {fileID: 1263834961349937108}
 --- !u!1 &9004189430245614823
 GameObject:
