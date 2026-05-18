@@ -3,7 +3,7 @@
     "Matchmaker": {
       "commandName": "Project",
       "environmentVariables": {
-        "UNITY_SERVER_EXE": "$(SolutionDir)ServerBuild"
+        "UNITY_SERVER_EXE": "$(SolutionDir)ServerBuild\\MyTest.exe"
       }
     }
   }

@@ -29,7 +29,7 @@ namespace Matchmaker
 
         private readonly string unityServerExePath =
             Environment.GetEnvironmentVariable("UNITY_SERVER_EXE")
-            ?? @"..\..\..\..\Multijugador-2026\Builds\Server\Multijugador-2026.exe";
+            ?? @"..\..\Multijugador-2026\Builds\Server\Multijugador-2026.exe";
 
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();

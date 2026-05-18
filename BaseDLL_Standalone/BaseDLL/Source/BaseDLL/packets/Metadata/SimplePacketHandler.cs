@@ -17,7 +17,7 @@ namespace Network.Packets
 
         private void Handle(in ReceivedSimplePacketEvent callback)
         {
-            EventBus.Raise<ExecuteFirstCriticalPacketEvent>(callback.netPacket, callback);
+            EventBus.Raise<ExecuteFirstCriticalPacketEvent>(callback.netPacket, callback.address, callback.port);
         }
     }
 }

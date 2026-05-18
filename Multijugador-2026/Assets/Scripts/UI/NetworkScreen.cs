@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using Gameplay;
 using ianco99.ToolBox.Services;
 using Network.BaseDLL;
 using UnityEngine.UI;
@@ -22,9 +23,8 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
     {
         IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
         int port = int.Parse(portInputField.text);
-
+        GameSession.PlayerName = usernameInputField.text;
         NetworkService.StartClient(ipAddress, port, usernameInputField.text);
-
         SwitchToChatScreen();
     }
 

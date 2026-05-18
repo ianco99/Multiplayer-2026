@@ -1,26 +1,30 @@
-using System;
+using System.Net;
+using BaseDLL.Source.BaseDLL.Events;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using Network.BaseDLL;
+using Network.Messages;
+using Network.Packets;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Gameplay
 {
     internal sealed class NetworkStartup : MonoBehaviour
     {
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
+        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private NetworkConsole sdadas;
 
         [SerializeField] private bool IsServer;
 
+        private const string TrackSceneName = "Track0";
+
         private void Start()
         {
             ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
-
             NetworkService.Init();
-
             NetworkService.LateInit();
-
             sdadas = new NetworkConsole();
 
             string[] args = System.Environment.GetCommandLineArgs();
@@ -38,8 +42,26 @@ namespace Gameplay
 
             GameSession.TrackId = trackId;
 
-            if (IsServer)
+            EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
+
+            if (GameSession.RedirectAddress != null)
+            {
+                IPAddress addr = GameSession.RedirectAddress;
+                int redirectPort = GameSession.RedirectPort;
+                GameSession.RedirectAddress = null;
+                NetworkService.StartClient(addr, redirectPort, GameSession.PlayerName);
+            }
+            else if (IsServer)
+            {
                 NetworkService.StartServer(port);
+            }
+        }
+
+        private void OnServerRedirect(in ProcessPacketEvent<NetServerRedirect> e)
+        {
+            GameSession.RedirectAddress = new IPAddress(e.message.address);
+            GameSession.RedirectPort = e.message.port;
+            SceneManager.LoadScene(TrackSceneName);
         }
 
         private void Update()
@@ -63,6 +85,7 @@ namespace Gameplay
         private void OnDestroy()
         {
             NetworkService.Dispose();
+            ServiceProvider.Instance.ClearAllServices();
         }
     }
 }
