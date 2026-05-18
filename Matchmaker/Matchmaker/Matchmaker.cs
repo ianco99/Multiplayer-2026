@@ -19,7 +19,7 @@ namespace Matchmaker
         public IPAddress myIp { get; set; }
         public UdpConnection connection;
 
-        public int port { get; set; } = 12345;
+        public int port { get; set; } = 12343;
         public int portToConnect { get; set; } = 12346;
         private Dictionary<int, List<string>> clientsPerMap = new Dictionary<int, List<string>>();
         private List<string> registeredClients = new List<string>();
@@ -43,7 +43,7 @@ namespace Matchmaker
 
             NetworkService.Init();
             NetworkService.LateInit();
-            NetworkService.StartServer(12345);
+            NetworkService.StartServer(port);
 
             EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(OnMatchRequest);
             EventBus.Subscribe<ConsoleLogEvent>((in ConsoleLogEvent e) => Console.WriteLine("[LOG] " + e.message));

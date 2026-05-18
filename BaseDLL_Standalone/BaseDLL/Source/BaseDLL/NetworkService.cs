@@ -407,9 +407,6 @@ namespace Network.BaseDLL
 					_ipToId.Remove(ip);
 					Connections.Remove(id);
 
-					//var gameObject = _idToObj[id];
-
-					//Destroy(gameObject);
 
 					NetBananaConsole.Error($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
 				}

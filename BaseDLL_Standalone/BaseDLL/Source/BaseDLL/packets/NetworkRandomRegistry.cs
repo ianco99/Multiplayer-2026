@@ -50,7 +50,6 @@ namespace Network.Packets
 		public void SetSeed(long seed, int clientid, bool isServer) // ADDED isServer
 		{
 			_seed = seed;
-            NetBananaConsole.Log("set seed: " + seed + "for client id: " + clientid);
 
 			foreach (KeyValuePair<int, Client> item in NetworkService.Connections)
 			{
