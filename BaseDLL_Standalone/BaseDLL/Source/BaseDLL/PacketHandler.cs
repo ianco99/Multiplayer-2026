@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Net;
-using System.Security.Cryptography;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
@@ -8,6 +5,10 @@ using Network.Events;
 using Network.interfaces;
 using Network.Messages;
 using Network.Packets;
+using System.Collections.Generic;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 
 namespace Network
 {
@@ -23,28 +24,28 @@ namespace Network
 		private static int randomSeed;
 		private static int seed;
 
-		private static Dictionary<PacketType, IMessage> _messageHandlers;
+		private static Dictionary<int, IMessage> _messageHandlers;
 		private static Dictionary<PacketMetadata, MetadataHandler> _metadataHandlers;
 
 		public static void Init()
 		{
-			_messageHandlers = new Dictionary<PacketType, IMessage>()
+			_messageHandlers = new Dictionary<int, IMessage>()
 			{
-				{ PacketType.HandshakeClient, new NetHandShake() },
-				{ PacketType.HandshakeServer, new NetHandshakeAcknowledge() },
-				{ PacketType.AddClient, new NetAddClient() },
-				{ PacketType.Ping, new NetPing() },
-				{ PacketType.Pong, new NetPong() },
-				{ PacketType.MatchRequest, new NetMatchRequest() },
-				{ PacketType.MatchFound, new NetMatchFound() },
-				{ PacketType.MatchRequestRejected, new NetMatchRequestRejected() },
-				{ PacketType.ServerRedirect, new NetServerRedirect() },
-				{ PacketType.GameplayTest, new NetGameplayTest() },
-				{ PacketType.DisconnectNotify, new NetDisconnectNotify() },
-				{ PacketType.SpawnRequest, new NetSpawnRequest() },
-				{ PacketType.SpawnApproval, new NetSpawnApproval() },
-				{ PacketType.DespawnRequest, new NetDespawnRequest() },
-				{ PacketType.Despawn, new NetDespawn() }
+				{ PacketType.HandshakeClient.Value, new NetHandShake() },
+				{ PacketType.HandshakeServer.Value, new NetHandshakeAcknowledge() },
+				{ PacketType.AddClient.Value, new NetAddClient() },
+				{ PacketType.Ping.Value, new NetPing() },
+				{ PacketType.Pong.Value, new NetPong() },
+				{ PacketType.MatchRequest.Value, new NetMatchRequest() },
+				{ PacketType.MatchFound.Value, new NetMatchFound() },
+				{ PacketType.MatchRequestRejected.Value, new NetMatchRequestRejected() },
+				{ PacketType.ServerRedirect.Value, new NetServerRedirect() },
+				{ PacketType.GameplayTest.Value, new NetGameplayTest() },
+				{ PacketType.DisconnectNotify.Value, new NetDisconnectNotify() },
+				{ PacketType.SpawnRequest.Value, new NetSpawnRequest() },
+				{ PacketType.SpawnApproval.Value, new NetSpawnApproval() },
+				{ PacketType.DespawnRequest.Value, new NetDespawnRequest() },
+				{ PacketType.Despawn.Value, new NetDespawn() }
 			};
 
 			_metadataHandlers = new Dictionary<PacketMetadata, MetadataHandler>()
@@ -61,16 +62,18 @@ namespace Network
 		{
 			if (_messageHandlers == null)
 			{
-				_messageHandlers = new Dictionary<PacketType, IMessage>();
+				_messageHandlers = new Dictionary<int, IMessage>();
 			}
-			_messageHandlers[packetType] = prototype;
+            NetBananaConsole.Error($"Adding to packet handler packet type of {packetType} , {prototype}");
+
+            _messageHandlers.Add(packetType.Value, prototype);
 		}
 
 		public static void UnregisterMessage(PacketType packetType)
 		{
 			if (_messageHandlers != null)
 			{
-				_messageHandlers.Remove(packetType);
+				_messageHandlers.Remove(packetType.Value);
 			}
 		}
 
@@ -159,7 +162,7 @@ namespace Network
 
 		public static IMessage GetMessage(PacketType packetType, byte[] payload)
 		{
-			IMessage message = _messageHandlers[packetType];
+			IMessage message = _messageHandlers[packetType.Value];
 
 			message.LoadData(payload);
 

@@ -255,6 +255,7 @@ namespace Network.BaseDLL
 
 		private void RelayForward(NetworkPacket packet, IPEndPoint senderIp)
 		{
+			NetBananaConsole.Error("I'M RELATYING IT");
 			BroadcastExcept(packet, packet.clientId);
 
 			if (!packet.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
@@ -322,12 +323,13 @@ namespace Network.BaseDLL
 
 		public void BroadcastExcept(NetworkPacket packet, int excludedClientId)
 		{
+			packet.clientId = -1;
 			foreach (KeyValuePair<int, Client> kv in Connections)
 			{
 				if (kv.Key == excludedClientId) continue;
 				if (kv.Value.ipEndPoint == null) continue;
 				NetworkPacket copy = packet;
-				if (!_relayMode) copy.clientId = kv.Key;
+				if (!_relayMode) copy.clientId = -1;
 				SendToConnection(copy, kv.Value.ipEndPoint);
 			}
 		}
@@ -478,6 +480,7 @@ namespace Network.BaseDLL
 
 		public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
 		{
+			NetBananaConsole.Error($"Registering packet type of {id} , {prototype} , {handler}");
 			PacketType packetType = new PacketType(id);
 			PacketHandler.RegisterMessage(packetType, prototype);
 			_messageHandlers[packetType] = handler;
