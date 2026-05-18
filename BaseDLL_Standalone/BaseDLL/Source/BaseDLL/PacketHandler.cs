@@ -64,7 +64,7 @@ namespace Network
 			{
 				_messageHandlers = new Dictionary<int, IMessage>();
 			}
-            NetBananaConsole.Error($"Adding to packet handler packet type of {packetType} , {prototype}");
+            NetBananaConsole.Error($"Adding to packet handler packet type of {packetType.Value} , {prototype}");
 
             _messageHandlers.Add(packetType.Value, prototype);
 		}
@@ -162,6 +162,10 @@ namespace Network
 
 		public static IMessage GetMessage(PacketType packetType, byte[] payload)
 		{
+			foreach (var packet in _messageHandlers)
+			{
+				NetBananaConsole.Error($"{packet.Key}: {packet.Value}");
+			}
 			IMessage message = _messageHandlers[packetType.Value];
 
 			message.LoadData(payload);
