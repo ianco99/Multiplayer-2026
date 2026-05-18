@@ -65,7 +65,6 @@ namespace Network
 		{
 			if (!_clientNames.ContainsKey(clientId))
 			{
-                NetBananaConsole.Log("added client to list");
 				_clientNames.Add(clientId, clientName);
 			}
 		}
@@ -87,54 +86,7 @@ namespace Network
 
 		public void Tick(float deltaTime)
 		{
-			// PacketMetadata data;
-			// if (Input.GetKeyDown(KeyCode.Alpha1))
-			// {
-			// 	data = PacketMetadata.CriticalEncrypted;
-			// 	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-			// 		-1,
-			// 		BitConverter.GetBytes(Random.Range(0, 20024524545525234)));
-			//
-			// 	if (!IsServer)
-			// 		SendToServer(packet);
-			// 	else
-			// 		SendToConnection(packet, Connections[0].ipEndPoint);
-			// }
-
-			//if (Input.GetKeyDown(KeyCode.Alpha2))
-			//{
-			//	data = PacketMetadata.CriticalEncrypted;
-			//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 1, ClientManager.MyID,
-			//		new byte[0]);
-
-			//	SendToServer(packet);
-			//}
-
-			//if (Input.GetKeyDown(KeyCode.Alpha3))
-			//{
-			//	data = PacketMetadata.Critical;
-			//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 2, ClientManager.MyID,
-			//		new byte[0]);
-			//	SendToServer(packet);
-			//}
-
-			//if (Input.GetKeyDown(KeyCode.Alpha4))
-			//{
-			//	data = PacketMetadata.ImportantSortable;
-			//	NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping,
-			//		data,
-			//		packetId: 3, ClientManager.MyID, new byte[0]);
-
-			//	SendToServer(packet);
-			//}
-
-			//if (Input.GetKeyDown(KeyCode.Alpha5))
-			//{
-			//	data = PacketMetadata.Sortable;
-			//	NetworkPacket packet =
-			//		PacketFactory.GetCustomPacket(PacketType.Ping, data, 10, ClientManager.MyID, new byte[0]);
-			//	SendToServer(packet);
-			//}
+			
 		}
 	}
 }

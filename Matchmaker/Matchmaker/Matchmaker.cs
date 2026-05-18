@@ -19,7 +19,7 @@ namespace Matchmaker
         public IPAddress myIp { get; set; }
         public UdpConnection connection;
 
-        public int port { get; set; } = 12345;
+        public int port { get; set; } = 12343;
         public int portToConnect { get; set; } = 12346;
         private Dictionary<int, List<string>> clientsPerMap = new Dictionary<int, List<string>>();
         private List<string> registeredClients = new List<string>();
@@ -27,9 +27,9 @@ namespace Matchmaker
 
         private List<ServerInfo> activeServers = new List<ServerInfo>();
 
-        private readonly string unityServerExePath =
-            Environment.GetEnvironmentVariable("UNITY_SERVER_EXE")
-            ?? @"..\..\Multijugador-2026\Builds\Server\Multijugador-2026.exe";
+        private readonly string serverExePath =
+            Environment.GetEnvironmentVariable("RELAY_SERVER_EXE")
+            ?? @"..\..\..\Server\Server\bin\Release\net8.0\Server.exe";
 
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
@@ -43,7 +43,7 @@ namespace Matchmaker
 
             NetworkService.Init();
             NetworkService.LateInit();
-            NetworkService.StartServer(12345);
+            NetworkService.StartServer(port);
 
             EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(OnMatchRequest);
             EventBus.Subscribe<ConsoleLogEvent>((in ConsoleLogEvent e) => Console.WriteLine("[LOG] " + e.message));
@@ -142,14 +142,14 @@ namespace Matchmaker
         {
             int newPort = portToConnect + ServerInfo.serverCount;
 
-            Console.WriteLine($"SPAWNING SERVER port={newPort} track={trackId} exe={unityServerExePath}");
+            Console.WriteLine($"SPAWNING SERVER port={newPort} track={trackId} exe={serverExePath}");
 
             ServerInfo info = new ServerInfo(
                 DateTime.UtcNow,
                 newPort,
                 myIp.ToString(),
                 trackId,
-                unityServerExePath);
+                serverExePath);
             activeServers.Add(info);
 
             Console.WriteLine($"SERVER SPAWNED. Sending redirects on port {newPort}.");

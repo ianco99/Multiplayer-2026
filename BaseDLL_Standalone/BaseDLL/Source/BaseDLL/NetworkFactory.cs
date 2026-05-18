@@ -46,6 +46,22 @@ namespace Network
             int myId = ServiceProvider.Instance.GetService<ClientManager>().MyID;
             NetworkPacket packet = PacketFactory.BuildSpawnRequest(typeId, initialState, myId);
             NetworkService.SendToServer(packet);
+            if (_spawners.ContainsKey(typeId) && !_objects.ContainsKey(myId))
+            {
+                INetworkObject obj = _spawners[typeId](myId, myId, initialState);
+                StoreObject(obj, myId, myId);
+            }
+        }
+
+        public void HandleIncomingSpawnRequest(NetSpawnRequest msg, int senderClientId)
+        {
+            if (NetworkService.IsServer) return;
+            if (!_spawners.ContainsKey(msg.TypeId)) return;
+            int networkId = senderClientId;
+            if (_objects.ContainsKey(networkId)) return;
+            INetworkObject obj = _spawners[msg.TypeId](networkId, senderClientId, msg.InitialState);
+            StoreObject(obj, networkId, senderClientId);
+            EventBus.Raise<ObjectSpawnedEvent>(obj);
         }
 
         public void RequestDespawn(int networkId)

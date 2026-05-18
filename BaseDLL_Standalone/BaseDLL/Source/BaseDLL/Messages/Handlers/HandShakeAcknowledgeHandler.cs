@@ -22,7 +22,6 @@ namespace Network.Messages.Handlers
 		public void Handle(IMessage message, IPEndPoint ip)
 		{
 			NetHandshakeAcknowledge acknowledge = (NetHandshakeAcknowledge)message;
-			NetBananaConsole.Error("Received handshake acknowledge");
 			
 			foreach (Client client in acknowledge.clients.Values)
 			{
