@@ -46,6 +46,14 @@ namespace Gameplay
             transform.position = spawnPos;
             _targetPos = spawnPos;
             _targetRot = transform.rotation;
+            Rigidbody rb = GetComponentInChildren<Rigidbody>();
+            if (rb != null)
+            {
+                rb.isKinematic = true;
+                rb.useGravity = false;
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
             _isOwner = !NetworkService.IsServer && OwnerClientId == NetworkService.MyClientId;
             Debug.LogError($"[NetPlayerCar.Initialize] networkId={NetworkId} ownerClientId={OwnerClientId} myClientId={NetworkService.MyClientId} isServer={NetworkService.IsServer} isOwner={_isOwner}");
             if (_isOwner)
