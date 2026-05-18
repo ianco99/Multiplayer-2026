@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using Gameplay;
 using ianco99.ToolBox.Services;
 using Network.BaseDLL;
@@ -11,8 +11,10 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
     public InputField addressInputField;
     public InputField portInputField;
     public InputField usernameInputField;
+    public InputField trackIdInputField;
 
     NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+
     protected override void Initialize()
     {
         connectBtn.onClick.AddListener(OnConnectBtnClick);
@@ -24,15 +26,19 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
         IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
         int port = int.Parse(portInputField.text);
         GameSession.PlayerName = usernameInputField.text;
+
+        int trackId = 0;
+        if (trackIdInputField != null && int.TryParse(trackIdInputField.text, out int parsedTrack))
+            trackId = parsedTrack;
+        GameSession.TrackId = trackId;
+
         NetworkService.StartClient(ipAddress, port, usernameInputField.text);
         SwitchToChatScreen();
     }
 
     void OnStartServerBtnClick()
     {
-        int port = 5005;
-
-        NetworkService.StartServer(port);
+        NetworkService.StartServer(5005);
         SwitchToChatScreen();
     }
 

@@ -40,7 +40,11 @@ namespace Network
 				{ PacketType.MatchRequestRejected, new NetMatchRequestRejected() },
 				{ PacketType.ServerRedirect, new NetServerRedirect() },
 				{ PacketType.GameplayTest, new NetGameplayTest() },
-				{ PacketType.DisconnectNotify, new NetDisconnectNotify() }
+				{ PacketType.DisconnectNotify, new NetDisconnectNotify() },
+				{ PacketType.SpawnRequest, new NetSpawnRequest() },
+				{ PacketType.SpawnApproval, new NetSpawnApproval() },
+				{ PacketType.DespawnRequest, new NetDespawnRequest() },
+				{ PacketType.Despawn, new NetDespawn() }
 			};
 
 			_metadataHandlers = new Dictionary<PacketMetadata, MetadataHandler>()

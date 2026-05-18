@@ -4,6 +4,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
+using Network;
 using Network.Events;
 using Network.Messages.Handlers;
 using Network.Packets;
@@ -46,7 +47,11 @@ namespace Network.BaseDLL
 			{ PacketType.MatchRequestRejected, new MatchRequestRejectedHandler() },
 			{ PacketType.ServerRedirect, new ServerRedirectHandler() },
 			{ PacketType.GameplayTest, new GameplayTestHandler() },
-			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
+			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() },
+			{ PacketType.SpawnRequest, new SpawnRequestHandler() },
+			{ PacketType.SpawnApproval, new SpawnApprovalHandler() },
+			{ PacketType.DespawnRequest, new DespawnRequestHandler() },
+			{ PacketType.Despawn, new DespawnHandler() }
 		};
 
 		private List<Client> _clientsToRemove = new List<Client>();
@@ -93,6 +98,10 @@ namespace Network.BaseDLL
 			PacketHandler.Init();
 
 			InitializeMetadataHandlers();
+
+			NetworkFactory networkFactory = new NetworkFactory();
+			ServiceProvider.Instance.AddService<NetworkFactory>(networkFactory);
+			EventBus.Subscribe<ClientRemovedEvent>(networkFactory.HandleClientRemoved);
 		}
 
 		private void InitializeMetadataHandlers()
@@ -363,6 +372,12 @@ namespace Network.BaseDLL
 			bool isKnownClient = Connections.ContainsKey(packetToRead.clientId)
 				&& (!IsServer || packetToRead.clientId != -1);
 
+			if (isKnownClient && IsServer && Connections.TryGetValue(packetToRead.clientId, out Client activeClient))
+			{
+				activeClient.lastPingElapsed = 0;
+				activeClient.lastActivityElapsed = 0;
+			}
+
 			NetBananaConsole.Error($"RECV {packetToRead.packetType} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
 
 			if (!isKnownClient)
@@ -388,6 +403,7 @@ namespace Network.BaseDLL
 				if (_ipToId.ContainsKey(ip))
 				{
 					int id = _ipToId[ip];
+					EventBus.Raise<ClientRemovedEvent>(id);
 					_ipToId.Remove(ip);
 					Connections.Remove(id);
 
@@ -407,7 +423,20 @@ namespace Network.BaseDLL
 			}
 		}
 
-		public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
+		public NetworkPacket CustomPacket(PacketType packetType, PacketMetadata metadata, int clientId, byte[] payload)
+	{
+		return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
+	}
+
+	public int MyClientId => IsServer ? -1 : ClientManager.MyID;
+
+	public void SendMatchRequest(string name, int trackId)
+	{
+		NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId);
+		SendToServer(packet);
+	}
+
+	public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
 		{
 			PacketType packetType = new PacketType(id);
 			PacketHandler.RegisterMessage(packetType, prototype);

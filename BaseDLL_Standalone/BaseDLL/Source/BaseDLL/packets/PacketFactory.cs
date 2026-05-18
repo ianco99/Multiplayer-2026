@@ -127,5 +127,33 @@ namespace Network.Packets
 				destinationClientId,
 				payload);
 		}
+
+		public NetworkPacket BuildSpawnRequest(int typeId, byte[] initialState, int clientId)
+		{
+			byte[] payload = new NetSpawnRequest(typeId, initialState).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.SpawnRequest, PacketMetadata.Critical,
+				NextIdFor(PacketType.SpawnRequest), clientId, payload);
+		}
+
+		public NetworkPacket BuildSpawnApproval(int networkId, int typeId, int ownerClientId, byte[] initialState, int recipientClientId)
+		{
+			byte[] payload = new NetSpawnApproval(networkId, typeId, ownerClientId, initialState).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.SpawnApproval, PacketMetadata.Critical,
+				NextIdFor(PacketType.SpawnApproval), recipientClientId, payload);
+		}
+
+		public NetworkPacket BuildDespawnRequest(int networkId, int clientId)
+		{
+			byte[] payload = new NetDespawnRequest(networkId).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.DespawnRequest, PacketMetadata.Critical,
+				NextIdFor(PacketType.DespawnRequest), clientId, payload);
+		}
+
+		public NetworkPacket BuildDespawn(int networkId, int recipientClientId)
+		{
+			byte[] payload = new NetDespawn(networkId).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.Despawn, PacketMetadata.Critical,
+				NextIdFor(PacketType.Despawn), recipientClientId, payload);
+		}
 	}
 }

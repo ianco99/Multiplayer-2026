@@ -33,6 +33,10 @@ namespace Network.Packets
 		public static readonly PacketType GameplayTest = new PacketType(70);
 		public static readonly PacketType DisconnectNotify = new PacketType(101);
 		public static readonly PacketType DisconnectTimeout = new PacketType(102);
+		public static readonly PacketType SpawnRequest = new PacketType(120);
+		public static readonly PacketType SpawnApproval = new PacketType(121);
+		public static readonly PacketType DespawnRequest = new PacketType(122);
+		public static readonly PacketType Despawn = new PacketType(123);
 
 		public bool Equals(PacketType other) => Value == other.Value;
 		public override bool Equals(object obj) => obj is PacketType o && Equals(o);
