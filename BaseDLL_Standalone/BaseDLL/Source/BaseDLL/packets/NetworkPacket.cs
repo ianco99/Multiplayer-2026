@@ -23,6 +23,7 @@ namespace Network.Packets
 		MatchFound = 51,
 		MatchRequestRejected = 52,
 		ServerRedirect = 60,
+		GameplayTest = 70,
 		DisconnectNotify = 101,
 		DisconnectTimeout = 102,
 	}

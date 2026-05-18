@@ -1,10 +1,12 @@
-using System.Net;
+using System.Collections;
 using BaseDLL.Source.BaseDLL.Events;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using Network.BaseDLL;
 using Network.Messages;
 using Network.Packets;
+using System.Net;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -14,19 +16,15 @@ namespace Gameplay
     {
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkConsole sdadas;
+        private NetworkConsole _console;
 
         [SerializeField] private bool IsServer;
+        [SerializeField] private bool IsGameServer;
 
         private const string TrackSceneName = "Track0";
 
         private void Start()
         {
-            ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
-            NetworkService.Init();
-            NetworkService.LateInit();
-            sdadas = new NetworkConsole();
-
             string[] args = System.Environment.GetCommandLineArgs();
             int port = 5005;
             int trackId = 0;
@@ -42,19 +40,35 @@ namespace Gameplay
 
             GameSession.TrackId = trackId;
 
-            EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
+            SetupNetworkServices();
 
-            if (GameSession.RedirectAddress != null)
-            {
-                IPAddress addr = GameSession.RedirectAddress;
-                int redirectPort = GameSession.RedirectPort;
-                GameSession.RedirectAddress = null;
-                NetworkService.StartClient(addr, redirectPort, GameSession.PlayerName);
-            }
-            else if (IsServer)
+            if (IsServer)
             {
                 NetworkService.StartServer(port);
+                return;
             }
+
+            if (IsGameServer)
+            {
+                StartCoroutine(DAtita());
+            }
+        }
+
+        private IEnumerator DAtita()
+        {
+            yield return new WaitForSeconds(5.0f);
+NetBananaConsole.Error($"SENDING HANDSHAKE WITH INFORMATION: {GameSession.RedirectAddress} , {GameSession.RedirectPort} , {GameSession.PlayerName}");
+                NetworkService.StartClientOnGameServer(GameSession.RedirectAddress, GameSession.RedirectPort, GameSession.PlayerName);
+        }
+
+        private void SetupNetworkServices()
+        {
+            ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
+            NetworkService.Init();
+            NetworkService.LateInit();
+            _console = new NetworkConsole();
+            EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
+            EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTest);
         }
 
         private void OnServerRedirect(in ProcessPacketEvent<NetServerRedirect> e)
@@ -64,22 +78,32 @@ namespace Gameplay
             SceneManager.LoadScene(TrackSceneName);
         }
 
+        private void OnGameplayTest(in ProcessPacketEvent<NetGameplayTest> e)
+        {
+            int realSenderId = e.packet.clientId;
+            PacketMetadata tier = e.packet.packetMetadata;
+            string text = e.message.text;
+
+            if (NetworkService.IsServer)
+            {
+                NetworkService.RelayGameplayTest(tier, realSenderId, text);
+                NetBananaConsole.Error($"RELAY [{tier}] from clientId={realSenderId}: \"{text}\"");
+                return;
+            }
+
+            NetBananaConsole.Error($"GAMEPLAY TEST RECEIVED [{tier}] from clientId={e.message.senderClientId}: \"{text}\"");
+        }
+
         private void Update()
         {
             NetworkService.Tick(Time.deltaTime);
 
-            if (Input.GetKeyDown(KeyCode.G))
-                NetworkService.SimplePacket();
-            if (Input.GetKeyDown(KeyCode.H))
-                NetworkService.SortablePacket();
-            if (Input.GetKeyDown(KeyCode.V))
-                NetworkService.ImportantPacket();
-            if (Input.GetKeyDown(KeyCode.B))
-                NetworkService.ImportantSortablePacket();
-            if (Input.GetKeyDown(KeyCode.N))
-                NetworkService.CriticalPacket();
-            if (Input.GetKeyDown(KeyCode.M))
-                NetworkService.CriticalEncryptedPacket();
+            if (Input.GetKeyDown(KeyCode.G)) { Debug.LogError("[KEY G] Sending Simple"); NetworkService.SimplePacket(); }
+            if (Input.GetKeyDown(KeyCode.H)) { Debug.LogError("[KEY H] Sending Sortable"); NetworkService.SortablePacket(); }
+            if (Input.GetKeyDown(KeyCode.V)) { Debug.LogError("[KEY V] Sending Important"); NetworkService.ImportantPacket(); }
+            if (Input.GetKeyDown(KeyCode.B)) { Debug.LogError("[KEY B] Sending ImportantSortable"); NetworkService.ImportantSortablePacket(); }
+            if (Input.GetKeyDown(KeyCode.N)) { Debug.LogError("[KEY N] Sending Critical"); NetworkService.CriticalPacket(); }
+            if (Input.GetKeyDown(KeyCode.M)) { Debug.LogError("[KEY M] Sending CriticalEncrypted"); NetworkService.CriticalEncryptedPacket(); }
         }
 
         private void OnDestroy()

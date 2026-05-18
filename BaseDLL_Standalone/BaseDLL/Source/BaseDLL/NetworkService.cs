@@ -45,6 +45,7 @@ namespace Network.BaseDLL
 			{ PacketType.MatchRequest, new MatchRequestHandler() },
 			{ PacketType.MatchRequestRejected, new MatchRequestRejectedHandler() },
 			{ PacketType.ServerRedirect, new ServerRedirectHandler() },
+			{ PacketType.GameplayTest, new GameplayTestHandler() },
 			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() }
 		};
 
@@ -240,6 +241,16 @@ namespace Network.BaseDLL
 			_connection.Send(packet.SerializePacket());
 		}
 
+		public void StartClientOnGameServer(IPAddress ip, int port, string name)
+		{
+			IsServer = false;
+			_connection = new UdpConnection(ip, port, this);
+			ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
+			InitializeConnection();
+			NetworkPacket handshake = PacketFactory.BuildHandshakeClient(name);
+			SendToServer(handshake);
+		}
+
 		public void SendServerRedirect(IPAddress address, int port, int clientId, IPEndPoint to)
 		{
 			NetworkPacket packet = PacketFactory.BuildServerRedirect(address, port, clientId);
@@ -263,90 +274,80 @@ namespace Network.BaseDLL
 			}
 		}
 
+		public void BroadcastExcept(NetworkPacket packet, int excludedClientId)
+		{
+			foreach (KeyValuePair<int, Client> kv in Connections)
+			{
+				if (kv.Key == excludedClientId) continue;
+				if (kv.Value.ipEndPoint == null) continue;
+				NetworkPacket copy = packet;
+				copy.clientId = kv.Key;
+				SendToConnection(copy, kv.Value.ipEndPoint);
+			}
+		}
+
+		public void RelayGameplayTest(PacketMetadata tier, int senderId, string text)
+		{
+			NetBananaConsole.Error($"RELAY [{tier}] from senderId={senderId} to {Connections.Count - 1} recipients");
+			foreach (KeyValuePair<int, Client> kv in Connections)
+			{
+				if (kv.Key == senderId) continue;
+				if (kv.Value.ipEndPoint == null) continue;
+				NetBananaConsole.Error($"RELAY SEND [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
+				NetworkPacket fwd = PacketFactory.BuildGameplayTest(tier, senderId, text, kv.Key);
+				SendToConnection(fwd, kv.Value.ipEndPoint);
+			}
+		}
+
+		public void SendGameplayTest(PacketMetadata tier, string text)
+		{
+			if (IsServer)
+			{
+				NetBananaConsole.Error($"SEND SERVER BROADCAST [{tier}] to {Connections.Count} clients");
+				foreach (KeyValuePair<int, Client> kv in Connections)
+				{
+					if (kv.Value.ipEndPoint == null) continue;
+					NetBananaConsole.Error($"SEND SERVER [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
+					NetworkPacket outgoing = PacketFactory.BuildGameplayTest(tier, -1, text, kv.Key);
+					SendToConnection(outgoing, kv.Value.ipEndPoint);
+				}
+				return;
+			}
+
+			int myId = ClientManager.MyID;
+			NetBananaConsole.Error($"SEND CLIENT [{tier}] myId={myId} text=\"{text}\"");
+			NetworkPacket clientPacket = PacketFactory.BuildGameplayTest(tier, -1, text, myId);
+			SendToServer(clientPacket);
+		}
 
 		public void SimplePacket()
 		{
-			NetBananaConsole.Error("Sent!!");
-			PacketMetadata data;
-			data = PacketMetadata.Simple;
-			NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-				-1,
-				BitConverter.GetBytes(2));
-
-			if (!IsServer)
-				SendToServer(packet);
-			else
-				SendToConnection(packet, Connections[0].ipEndPoint);
+			SendGameplayTest(PacketMetadata.Simple, $"test Simple {DateTime.UtcNow:HH:mm:ss.fff}");
 		}
 
 		public void SortablePacket()
 		{
-			PacketMetadata data;
-			data = PacketMetadata.Simple;
-			NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-				-1,
-				BitConverter.GetBytes(2));
-
-			if (!IsServer)
-				SendToServer(packet);
-			else
-				SendToConnection(packet, Connections[0].ipEndPoint);
+			SendGameplayTest(PacketMetadata.Sortable, $"test Sortable {DateTime.UtcNow:HH:mm:ss.fff}");
 		}
 
 		public void ImportantPacket()
 		{
-			PacketMetadata data;
-			data = PacketMetadata.Simple;
-			NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-				-1,
-				BitConverter.GetBytes(2));
-
-			if (!IsServer)
-				SendToServer(packet);
-			else
-				SendToConnection(packet, Connections[0].ipEndPoint);
+			SendGameplayTest(PacketMetadata.Important, $"test Important {DateTime.UtcNow:HH:mm:ss.fff}");
 		}
 
 		public void ImportantSortablePacket()
 		{
-			PacketMetadata data;
-			data = PacketMetadata.Simple;
-			NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-				-1,
-				BitConverter.GetBytes(2));
-
-			if (!IsServer)
-				SendToServer(packet);
-			else
-				SendToConnection(packet, Connections[0].ipEndPoint);
+			SendGameplayTest(PacketMetadata.ImportantSortable, $"test ImportantSortable {DateTime.UtcNow:HH:mm:ss.fff}");
 		}
 
 		public void CriticalPacket()
 		{
-			PacketMetadata data;
-			data = PacketMetadata.Simple;
-			NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-				-1,
-				BitConverter.GetBytes(2));
-
-			if (!IsServer)
-				SendToServer(packet);
-			else
-				SendToConnection(packet, Connections[0].ipEndPoint);
+			SendGameplayTest(PacketMetadata.Critical, $"test Critical {DateTime.UtcNow:HH:mm:ss.fff}");
 		}
 
 		public void CriticalEncryptedPacket()
 		{
-			PacketMetadata data;
-			data = PacketMetadata.Simple;
-			NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.Ping, data, 0,
-				-1,
-				BitConverter.GetBytes(2));
-
-			if (!IsServer)
-				SendToServer(packet);
-			else
-				SendToConnection(packet, Connections[0].ipEndPoint);
+			SendGameplayTest(PacketMetadata.CriticalEncrypted, $"test CriticalEncrypted {DateTime.UtcNow:HH:mm:ss.fff}");
 		}
 
 		public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)

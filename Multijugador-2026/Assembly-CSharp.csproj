@@ -55,6 +55,7 @@
     <Compile Include="Assets\Scripts\UI\ChatScreen.cs" />
     <Compile Include="Assets\Scripts\Gameplay\NetworkStartup.cs" />
     <Compile Include="Assets\Scripts\Gameplay\InputListener.cs" />
+    <Compile Include="Assets\Scripts\UI\LogOverlay.cs" />
     <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Scripts\Forwarder.cs" />
     <Compile Include="Assets\Scripts\Utils\MonoBehaviourSingleton.cs" />

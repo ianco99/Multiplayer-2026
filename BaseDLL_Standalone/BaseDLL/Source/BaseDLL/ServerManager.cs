@@ -18,35 +18,22 @@ public partial class ServerManager : IService, ITickable
 	public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
 
 	public Dictionary<int, Client> Clients => _clients;
-	
-	private int _currentClientId = 0; // This id should be generated during first handshake
-	
+
+	private int _currentClientId = 0;
+
 	public void AddClient(string clientName, IPEndPoint ip)
 	{
 		if (!_ipToId.ContainsKey(ip))
 		{
-			NetBananaConsole.Error("Adding client: " + clientName);
+			int id = _currentClientId++;
 
-			int id = _currentClientId;
-			_ipToId.Add(ip, _currentClientId);
-
-			Client newCLient = new Client(ip, id, 0f, clientName);
-			_clients.Add(_currentClientId, newCLient);
-
-			_currentClientId++;
-
-			NetworkService.Connections.Add(id, newCLient);
+			_ipToId.Add(ip, id);
+			Client newClient = new Client(ip, id, 0f, clientName);
+			_clients[id] = newClient;
+			NetworkService.Connections.Add(id, newClient);
 			NetworkService.AcknowledgeHandshake(ip, id);
-
 			NetworkRandomRegistry.SetSeed(NetworkService.RandSeed, id, true);
-			
-
-			NetBananaConsole.Log($"CLIENT LIST:");
-
-			foreach (Client client in _clients.Values)
-			{
-                NetBananaConsole.Log($"{client.id} , {client.name}");
-			}
+			NetBananaConsole.Error($"Added client {clientName} id={id}");
 		}
 	}
 

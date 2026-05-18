@@ -39,6 +39,7 @@ namespace Network
 				{ PacketType.MatchFound, new NetMatchFound() },
 				{ PacketType.MatchRequestRejected, new NetMatchRequestRejected() },
 				{ PacketType.ServerRedirect, new NetServerRedirect() },
+				{ PacketType.GameplayTest, new NetGameplayTest() },
 				{ PacketType.DisconnectNotify, new NetDisconnectNotify() }
 			};
 

@@ -35,7 +35,7 @@ namespace Network.Packets
 
 			return _packetPool.Get<NetworkPacket>(PacketType.HandshakeClient, PacketMetadata.Critical,
 				default(uint),
-				0, nameData);
+				-1, nameData);
 		}
 
 		public NetworkPacket BuildHandshakeServer(Dictionary<int, Client> clients, int acknowledgeId, long randSeed)
@@ -102,6 +102,19 @@ namespace Network.Packets
 				PacketMetadata.Critical,
 				(uint)0,
 				clientId,
+				payload);
+		}
+
+		private uint _nextGameplayTestPacketId = 0;
+
+		public NetworkPacket BuildGameplayTest(PacketMetadata metadata, int senderClientId, string text, int destinationClientId)
+		{
+			byte[] payload = new NetGameplayTest(senderClientId, text).Serialize();
+			return _packetPool.Get<NetworkPacket>(
+				PacketType.GameplayTest,
+				metadata,
+				_nextGameplayTestPacketId++,
+				destinationClientId,
 				payload);
 		}
 

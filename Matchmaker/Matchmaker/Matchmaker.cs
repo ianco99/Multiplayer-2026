@@ -131,12 +131,14 @@ namespace Matchmaker
                     string p1 = clientsPerMap[trackId][0];
                     string p2 = clientsPerMap[trackId][1];
                     clientsPerMap[trackId].RemoveRange(0, 2);
-                    CreateNewServer(p1, p2, trackId);
+                    int newPort = CreateNewServer(trackId);
+                    SendRedirect(p1, newPort);
+                    SendRedirect(p2, newPort);
                 }
             }
         }
 
-        private void CreateNewServer(string player1, string player2, int trackId)
+        private int CreateNewServer(int trackId)
         {
             int newPort = portToConnect + ServerInfo.serverCount;
 
@@ -150,10 +152,8 @@ namespace Matchmaker
                 unityServerExePath);
             activeServers.Add(info);
 
-            Console.WriteLine($"SERVER SPAWNED. Sending redirects to {player1} and {player2}.");
-
-            SendRedirect(player1, newPort);
-            SendRedirect(player2, newPort);
+            Console.WriteLine($"SERVER SPAWNED. Sending redirects on port {newPort}.");
+            return newPort;
         }
 
         private void SendRedirect(string playerName, int newPort)

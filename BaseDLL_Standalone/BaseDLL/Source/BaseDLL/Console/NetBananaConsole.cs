@@ -4,7 +4,7 @@ using NetBanana.Logs.Events;
 
 namespace NetBanana.Logs
 {
-    internal static class NetBananaConsole
+    public static class NetBananaConsole
     {
         private static EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
