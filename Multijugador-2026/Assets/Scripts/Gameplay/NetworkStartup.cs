@@ -43,6 +43,13 @@ namespace Gameplay
             }
         }
 
+        private void HandshakeAckReceived(in ProcessPacketEvent<NetHandshakeAcknowledge> context)
+        {
+            if (IsGameServer)
+                RegisterGameplayTypes();
+        }
+
+
         private IEnumerator StartConnectionFlow()
         {
             yield return new WaitForSeconds(5.0f);
