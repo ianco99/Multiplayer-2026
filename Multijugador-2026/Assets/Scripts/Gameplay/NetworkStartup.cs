@@ -81,13 +81,13 @@ namespace Gameplay
         private void RegisterGameplayTypes()
         {
             NetworkService.RegisterPacketType(NetCarState.ID, new NetCarState(), new CarStateHandler());
-            //NetworkService.RegisterPacketType(NetRaceStart.ID, new NetRaceStart(), new RaceStartHandler());
-            //NetworkService.RegisterPacketType(NetLapCompleted.ID, new NetLapCompleted(), new LapCompletedHandler());
-            //NetworkService.RegisterPacketType(NetRaceFinished.ID, new NetRaceFinished(), new RaceFinishedHandler());
-            //NetworkService.RegisterPacketType(NetItemBoxClaim.ID, new NetItemBoxClaim(), new ItemBoxClaimHandler());
-            //NetworkService.RegisterPacketType(NetItemAwarded.ID, new NetItemAwarded(), new ItemAwardedHandler());
-            //NetworkService.RegisterPacketType(NetUseItem.ID, new NetUseItem(), new UseItemHandler());
-            //NetworkService.RegisterPacketType(NetCarEffect.ID, new NetCarEffect(), new CarEffectHandler());
+            NetworkService.RegisterPacketType(NetRaceStart.ID, new NetRaceStart(), new RaceStartHandler());
+            NetworkService.RegisterPacketType(NetLapCompleted.ID, new NetLapCompleted(), new LapCompletedHandler());
+            NetworkService.RegisterPacketType(NetRaceFinished.ID, new NetRaceFinished(), new RaceFinishedHandler());
+            NetworkService.RegisterPacketType(NetItemBoxClaim.ID, new NetItemBoxClaim(), new ItemBoxClaimHandler());
+            NetworkService.RegisterPacketType(NetItemAwarded.ID, new NetItemAwarded(), new ItemAwardedHandler());
+            NetworkService.RegisterPacketType(NetUseItem.ID, new NetUseItem(), new UseItemHandler());
+            NetworkService.RegisterPacketType(NetCarEffect.ID, new NetCarEffect(), new CarEffectHandler());
 
             NetworkFactory networkFactory = ServiceProvider.Instance.GetService<NetworkFactory>();
             networkFactory.RegisterObjectType(1, (networkId, ownerClientId, state) =>

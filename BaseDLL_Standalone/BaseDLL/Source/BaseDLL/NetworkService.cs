@@ -480,7 +480,6 @@ namespace Network.BaseDLL
 
 		public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
 		{
-			NetBananaConsole.Error($"Registering packet type of {id} , {prototype} , {handler}");
 			PacketType packetType = new PacketType(id);
 			PacketHandler.RegisterMessage(packetType, prototype);
 			_messageHandlers[packetType] = handler;

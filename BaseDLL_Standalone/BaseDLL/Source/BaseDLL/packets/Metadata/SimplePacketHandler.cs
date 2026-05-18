@@ -18,7 +18,6 @@ namespace Network.Packets
 
         private void Handle(in ReceivedSimplePacketEvent callback)
         {
-            NetBananaConsole.Error("Handling simple packet of course");
             EventBus.Raise<ExecuteFirstCriticalPacketEvent>(callback.netPacket, callback.address, callback.port);
         }
 

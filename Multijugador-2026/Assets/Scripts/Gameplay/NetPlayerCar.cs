@@ -89,7 +89,7 @@ namespace Gameplay
             if (_sendTimer >= SEND_INTERVAL)
             {
                 _sendTimer = 0f;
-                SendCarState();
+                //SendCarState();
             }
         }
 
