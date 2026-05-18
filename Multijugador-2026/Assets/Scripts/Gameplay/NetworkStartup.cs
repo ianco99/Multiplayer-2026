@@ -21,7 +21,6 @@ namespace Gameplay
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private NetworkConsole _console;
 
-        [SerializeField] private bool IsServer;
         [SerializeField] private bool IsGameServer;
         [SerializeField] private GameObject[] carPrefabs;
         [SerializeField] private GameObject itemBoxPrefab;
@@ -30,51 +29,34 @@ namespace Gameplay
         [SerializeField] private GameObject bulletPrefab;
         [SerializeField] private Transform[] itemBoxSpawns;
 
-        private bool _raceStarted = false;
+        private bool _spawned = false;
 
         private void Start()
         {
-            string[] args = System.Environment.GetCommandLineArgs();
-            int port = 5005;
-            int trackId = 0;
-
-            if (args.Length >= 3
-                && int.TryParse(args[1], out int parsedPort)
-                && int.TryParse(args[2], out int parsedTrack))
-            {
-                port = parsedPort;
-                trackId = parsedTrack;
-                IsServer = true;
-            }
-
-            GameSession.TrackId = trackId;
-
             SetupNetworkServices();
-
-            if (IsServer)
-            {
-                NetworkService.StartServer(port);
-                RegisterGameplayTypes();
-                return;
-            }
+            RegisterGameplayTypes();
 
             if (IsGameServer)
             {
-                EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(HandshakeAckReceived);
+                EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnGameServerHandshakeAck);
                 StartCoroutine(StartConnectionFlow());
             }
         }
 
-        private void HandshakeAckReceived(in ProcessPacketEvent<NetHandshakeAcknowledge> context)
-        {
-            RegisterGameplayTypes();
-        }
-        
         private IEnumerator StartConnectionFlow()
         {
             yield return new WaitForSeconds(5.0f);
             NetBananaConsole.Error($"SENDING HANDSHAKE WITH INFORMATION: {GameSession.RedirectAddress} , {GameSession.RedirectPort} , {GameSession.PlayerName}");
             NetworkService.StartClientOnGameServer(GameSession.RedirectAddress, GameSession.RedirectPort, GameSession.PlayerName);
+        }
+
+        private void OnGameServerHandshakeAck(in ProcessPacketEvent<NetHandshakeAcknowledge> context)
+        {
+            if (_spawned) return;
+            _spawned = true;
+            NetworkFactory nf = ServiceProvider.Instance.GetService<NetworkFactory>();
+            NetBananaConsole.Error($"[NetworkStartup] Spawning own car myId={NetworkService.MyClientId}");
+            nf.RequestSpawn(1, Array.Empty<byte>());
         }
 
         private void SetupNetworkServices()
@@ -162,7 +144,7 @@ namespace Gameplay
 
         private void OnHandshakeAcknowledged(in ProcessPacketEvent<NetHandshakeAcknowledge> e)
         {
-            if (IsServer || IsGameServer) return;
+            if (IsGameServer) return;
             NetworkService.SendMatchRequest(GameSession.PlayerName, GameSession.TrackId);
         }
 
@@ -180,58 +162,12 @@ namespace Gameplay
             PacketMetadata tier = e.packet.packetMetadata;
             string text = e.message.text;
 
-            if (NetworkService.IsServer)
-            {
-                NetworkService.RelayGameplayTest(tier, realSenderId, text);
-                NetBananaConsole.Error($"RELAY [{tier}] from clientId={realSenderId}: \"{text}\"");
-                return;
-            }
-
             NetBananaConsole.Error($"GAMEPLAY TEST RECEIVED [{tier}] from clientId={e.message.senderClientId}: \"{text}\"");
-        }
-
-        private void SpawnItemBoxes()
-        {
-            if (itemBoxSpawns == null) return;
-            NetworkFactory nf = ServiceProvider.Instance.GetService<NetworkFactory>();
-            for (int i = 0; i < itemBoxSpawns.Length; i++)
-            {
-                if (itemBoxSpawns[i] == null) continue;
-                Vector3 pos = itemBoxSpawns[i].position;
-                List<byte> stateBytes = new List<byte>();
-                stateBytes.AddRange(BitConverter.GetBytes(pos.x));
-                stateBytes.AddRange(BitConverter.GetBytes(pos.y));
-                stateBytes.AddRange(BitConverter.GetBytes(pos.z));
-                nf.ServerSpawn(2, -1, stateBytes.ToArray());
-            }
-        }
-
-        private void BroadcastRaceStart()
-        {
-            List<KeyValuePair<int, Client>> connections = new List<KeyValuePair<int, Client>>(NetworkService.Connections);
-            NetBananaConsole.Error($"[NetworkStartup] Broadcasting race start to {connections.Count} connections");
-            for (int i = 0; i < connections.Count; i++)
-            {
-                if (connections[i].Value.ipEndPoint == null) continue;
-                NetworkPacket packet = NetworkService.CustomPacket(
-                    new PacketType(NetRaceStart.ID),
-                    PacketMetadata.Critical,
-                    connections[i].Key,
-                    Array.Empty<byte>());
-                NetworkService.SendToConnection(packet, connections[i].Value.ipEndPoint);
-            }
         }
 
         private void Update()
         {
             NetworkService.Tick(Time.deltaTime);
-
-            if (IsServer && !_raceStarted && NetworkService.Connections.Count >= 2)
-            {
-                _raceStarted = true;
-                SpawnItemBoxes();
-                BroadcastRaceStart();
-            }
 
             if (Input.GetKeyDown(KeyCode.G)) { Debug.LogError("[KEY G] Sending Simple"); NetworkService.SimplePacket(); }
             if (Input.GetKeyDown(KeyCode.H)) { Debug.LogError("[KEY H] Sending Sortable"); NetworkService.SortablePacket(); }

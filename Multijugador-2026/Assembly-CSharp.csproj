@@ -83,6 +83,7 @@
     <Compile Include="Assets\Scripts\Gameplay\NetItemBox.cs" />
     <Compile Include="Assets\Scripts\Network\Messages\NetItemBoxClaim.cs" />
     <Compile Include="Assets\Scripts\Gameplay\RaceManager.cs" />
+    <Compile Include="Assets\Scripts\Network\BaseDLL\packets\PacketFactory.cs" />
     <Compile Include="Assets\Scripts\Gameplay\FinishLineTrigger.cs" />
     <Compile Include="Assets\Scripts\Gameplay\NetBanana.cs" />
     <Compile Include="Assets\Scripts\Gameplay\CarController.cs" />

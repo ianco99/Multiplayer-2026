@@ -15,8 +15,6 @@ using System.Reflection;
 
 namespace Network.BaseDLL
 {
-	//Handles UDP Connection and multiplayer base infrastructure
-	//Server authoritative paradigm
 	public sealed class NetworkService : IService, ITickable, IReceiveData, IInitable, IDisposable
 	{
 		public bool IsPersistance => true;
@@ -31,10 +29,33 @@ namespace Network.BaseDLL
 
 		private UdpConnection _connection;
 
-		private const float MAX_TIMEOUT_SECONDS = 3000f; //in seconds
+		private const float MAX_TIMEOUT_SECONDS = 3000f;
 
 		public Dictionary<int, Client> Connections = new Dictionary<int, Client>();
 		public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
+
+		private bool _relayMode = false;
+		private readonly HashSet<int> _nonForwardablePacketTypes = new HashSet<int>
+		{
+			-1,
+			0,
+			1,
+			10,
+			30,
+			40,
+			41,
+			50,
+			51,
+			52,
+			60,
+			101,
+			102,
+		};
+
+		public void EnableRelayMode() { _relayMode = true; }
+		public bool IsRelayMode => _relayMode;
+
+		public NetworkPacket CurrentlyHandlingPacket;
 
 		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers = new Dictionary<PacketType, IMessageHandler>()
 		{
@@ -58,7 +79,6 @@ namespace Network.BaseDLL
 
 		private NetworkPacket packetToRead;
 
-		//TODO: Last ping for each client
 		public DateTime lastPing;
 
 		public void StartClient(IPAddress ip, int port, string name)
@@ -74,7 +94,7 @@ namespace Network.BaseDLL
 			SendToServer(packetToRead);
 		}
 
-        public void StartServer(int port)
+		public void StartServer(int port)
 		{
 			IsServer = true;
 			_connection = new UdpConnection(port, this);
@@ -89,7 +109,6 @@ namespace Network.BaseDLL
 
 			lastPing = DateTime.UtcNow;
 		}
-
 
 		private void InitializeConnection()
 		{
@@ -107,18 +126,14 @@ namespace Network.BaseDLL
 		private void InitializeMetadataHandlers()
 		{
 			EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
-
 			EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
-
 			EventBus.Subscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
-
 			EventBus.Subscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
 			EventBus.Subscribe<ExecuteFirstCriticalPacketEvent>(ExecuteFirstPacket);
 		}
 
 		public void Tick(float deltaTime)
 		{
-			// Flush the data in main thread
 			if (_connection != null)
 			{
 				_connection.FlushReceiveData();
@@ -132,7 +147,6 @@ namespace Network.BaseDLL
 					ClientManager?.Tick(deltaTime);
 			}
 		}
-
 
 		private void CheckLatency(float deltaTime)
 		{
@@ -148,7 +162,6 @@ namespace Network.BaseDLL
 
 			for (int i = _clientsToRemove.Count - 1; i >= 0; i--)
 			{
-				//RemoveClient(_clientsToRemove[i].ipEndPoint, false);
 				_clientsToRemove.RemoveAt(i);
 			}
 		}
@@ -197,7 +210,6 @@ namespace Network.BaseDLL
 			SendToConnection(netPacket, Connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
 		}
 
-
 		private void AcknowledgeImportantPacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
 		{
 			NetworkPacket netPacket = PacketFactory.BuildImportantAcknowledge(
@@ -219,8 +231,6 @@ namespace Network.BaseDLL
 			IPAddress IpAddress = new IPAddress(packetEvent.address);
 			IPEndPoint ipEndPoint = new IPEndPoint(IpAddress, packetEvent.port);
 
-            _messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
-
 			NetworkPacket effectivePacket = packetEvent.netPacket;
 			if (IsServer
 				&& ServiceProvider.Instance.ContainsService<ServerManager>()
@@ -229,15 +239,42 @@ namespace Network.BaseDLL
 				effectivePacket.clientId = resolvedId;
 			}
 
+			CurrentlyHandlingPacket = effectivePacket;
+			_messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
+
 			Type genericEventType = typeof(ProcessPacketEvent<>).MakeGenericType(message.GetType());
 
 			MethodInfo raiseMethod = typeof(EventBus)
 				.GetMethod("Raise", BindingFlags.Public | BindingFlags.Instance)
 				.MakeGenericMethod(genericEventType);
 
-            raiseMethod.Invoke(EventBus, new object[] { new object[] { message, effectivePacket } });
+			raiseMethod.Invoke(EventBus, new object[] { new object[] { message, effectivePacket } });
 
-            NetBananaConsole.Error("EXECUTED PACKET");
+			NetBananaConsole.Error("EXECUTED PACKET");
+		}
+
+		private void RelayForward(NetworkPacket packet, IPEndPoint senderIp)
+		{
+			BroadcastExcept(packet, packet.clientId);
+
+			if (!packet.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
+			{
+				if (packet.packetMetadata.HasFlag(PacketMetadata.Critical))
+				{
+					NetworkPacket ack = PacketFactory.BuildCriticalAcknowledge(packet.packetType, packet.packetId, packet.clientId);
+					SendToConnection(ack, senderIp);
+				}
+				else if (packet.packetMetadata.HasFlag(PacketMetadata.Important) && packet.packetMetadata.HasFlag(PacketMetadata.Sortable))
+				{
+					NetworkPacket ack = PacketFactory.BuildImportantSortableAcknowledge(packet.packetType, packet.packetId, packet.clientId);
+					SendToConnection(ack, senderIp);
+				}
+				else if (packet.packetMetadata.HasFlag(PacketMetadata.Important))
+				{
+					NetworkPacket ack = PacketFactory.BuildImportantAcknowledge(packet.packetType, packet.packetId, packet.clientId);
+					SendToConnection(ack, senderIp);
+				}
+			}
 		}
 
 		public void SendToConnection(NetworkPacket packet, IPEndPoint ip)
@@ -290,7 +327,7 @@ namespace Network.BaseDLL
 				if (kv.Key == excludedClientId) continue;
 				if (kv.Value.ipEndPoint == null) continue;
 				NetworkPacket copy = packet;
-				copy.clientId = kv.Key;
+				if (!_relayMode) copy.clientId = kv.Key;
 				SendToConnection(copy, kv.Value.ipEndPoint);
 			}
 		}
@@ -386,6 +423,13 @@ namespace Network.BaseDLL
 			}
 			else
 			{
+				if (IsServer && _relayMode
+					&& !_nonForwardablePacketTypes.Contains(packetToRead.packetType.Value)
+					&& !packetToRead.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
+				{
+					RelayForward(packetToRead, ipEndpoint);
+					return;
+				}
 				PacketHandler.HandlePacket(packetToRead, ipEndpoint);
 			}
 		}
@@ -407,10 +451,6 @@ namespace Network.BaseDLL
 					_ipToId.Remove(ip);
 					Connections.Remove(id);
 
-					//var gameObject = _idToObj[id];
-
-					//Destroy(gameObject);
-
 					NetBananaConsole.Error($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
 				}
 			}
@@ -424,19 +464,19 @@ namespace Network.BaseDLL
 		}
 
 		public NetworkPacket CustomPacket(PacketType packetType, PacketMetadata metadata, int clientId, byte[] payload)
-	{
-		return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
-	}
+		{
+			return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
+		}
 
-	public int MyClientId => IsServer ? -1 : ClientManager.MyID;
+		public int MyClientId => IsServer ? -1 : ClientManager.MyID;
 
-	public void SendMatchRequest(string name, int trackId)
-	{
-		NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId);
-		SendToServer(packet);
-	}
+		public void SendMatchRequest(string name, int trackId)
+		{
+			NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId);
+			SendToServer(packet);
+		}
 
-	public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
+		public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
 		{
 			PacketType packetType = new PacketType(id);
 			PacketHandler.RegisterMessage(packetType, prototype);
