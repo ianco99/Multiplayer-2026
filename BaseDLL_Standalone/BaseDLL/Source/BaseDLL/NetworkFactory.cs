@@ -55,21 +55,20 @@ namespace Network
 
         public void HandleIncomingSpawnRequest(NetSpawnRequest msg, int senderClientId)
         {
-            NetBananaConsole.Error("Spawn request incomed for ");
-            NetBananaConsole.Error($"{msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
+            NetBananaConsole.Error($"Spawn request incomed for {msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
             if (NetworkService.IsServer) return;
-            NetBananaConsole.Error("I'm not server");
+            NetBananaConsole.Error($"I'm not server {msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
             if (!_spawners.ContainsKey(msg.TypeId)) return;
-            NetBananaConsole.Error("I have a spawner");
+            NetBananaConsole.Error($"I have a spawner {msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
             int networkId = senderClientId;
             if (_objects.ContainsKey(networkId)) return;
-            NetBananaConsole.Error("I know the object to spawn");
+            NetBananaConsole.Error($"I know the object to spawn {msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
             INetworkObject obj = _spawners[msg.TypeId](networkId, senderClientId, msg.InitialState);
-            NetBananaConsole.Error("object has been found");
+            NetBananaConsole.Error($"object has been found {msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
             StoreObject(obj, networkId, senderClientId);
-            NetBananaConsole.Error("object has been stored");
+            NetBananaConsole.Error($"object has been stored {msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
             EventBus.Raise<ObjectSpawnedEvent>(obj);
-            NetBananaConsole.Error("object event has been raised");
+            NetBananaConsole.Error($"object event has been raised {msg.TypeId}, {msg.packetType}, {msg.InitialState} ");
         }
 
         public void RequestDespawn(int networkId)

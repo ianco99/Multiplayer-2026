@@ -36,10 +36,29 @@ namespace Gameplay
             SetupNetworkServices();
             RegisterGameplayTypes();
 
+
             if (IsGameServer)
             {
                 EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnGameServerHandshakeAck);
                 StartCoroutine(StartConnectionFlow());
+                BroadcastRaceStart();
+            }
+        }
+
+
+        private void BroadcastRaceStart()
+        {
+            List<KeyValuePair<int, Client>> connections = new List<KeyValuePair<int, Client>>(NetworkService.Connections);
+            NetBananaConsole.Error($"[NetworkStartup] Broadcasting race start to {connections.Count} connections");
+            for (int i = 0; i < connections.Count; i++)
+            {
+                if (connections[i].Value.ipEndPoint == null) continue;
+                NetworkPacket packet = NetworkService.CustomPacket(
+                    new PacketType(NetRaceStart.ID),
+                    PacketMetadata.Critical,
+                    connections[i].Key,
+                    Array.Empty<byte>());
+                NetworkService.SendToConnection(packet, connections[i].Value.ipEndPoint);
             }
         }
 
@@ -94,6 +113,7 @@ namespace Gameplay
             {
                 if (carPrefabs == null || carPrefabs.Length == 0)
                     return new CarNetworkData(networkId, ownerClientId);
+
                 int prefabIndex = networkId % 2;
                 if (prefabIndex >= carPrefabs.Length) prefabIndex = 0;
                 Vector3 spawnPos = NetPlayerCar.GetSpawnPosition(networkId);
@@ -102,6 +122,8 @@ namespace Gameplay
                 car.NetworkId = networkId;
                 car.OwnerClientId = ownerClientId;
                 car.Initialize();
+
+                ServiceProvider.Instance.GetService<NetworkFactory>().ServerSpawn(networkId, ownerClientId, state);
                 return car;
             });
 
