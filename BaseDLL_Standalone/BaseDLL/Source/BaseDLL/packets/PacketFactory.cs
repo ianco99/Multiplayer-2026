@@ -4,11 +4,11 @@ using System.Net;
 using System.Text;
 using ianco99.ToolBox.Pool;
 using ianco99.ToolBox.Services;
-using Network.BaseDLL;
-using Network.Messages;
-using Network.Packets;
+using NetBanana.BaseDLL;
+using NetBanana.Messages;
+using NetBanana.Packets;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
 	internal sealed class PacketFactory : IService
 	{

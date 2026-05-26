@@ -1,9 +1,9 @@
 ﻿using ianco99.ToolBox.Events;
-using Network.Packets;
+using NetBanana.Packets;
 
-namespace Network.Events
+namespace NetBanana.Events
 {
-    public struct ExecuteFirstCriticalPacketEvent : IEvent
+    public struct ExecutePacketEvent : IEvent
     {
         public NetworkPacket netPacket;
         public byte[] address;

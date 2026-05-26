@@ -1,7 +1,7 @@
 using System.Net;
 using NetBanana.Logs;
 
-namespace Network.Messages.Handlers
+namespace NetBanana.Messages.Handlers
 {
     public class MatchRequestRejectedHandler : IMessageHandler
     {

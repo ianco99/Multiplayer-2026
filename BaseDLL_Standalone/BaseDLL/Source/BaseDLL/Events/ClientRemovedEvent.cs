@@ -1,6 +1,6 @@
 using ianco99.ToolBox.Events;
 
-namespace Network.Events
+namespace NetBanana.Events
 {
     public struct ClientRemovedEvent : IEvent
     {

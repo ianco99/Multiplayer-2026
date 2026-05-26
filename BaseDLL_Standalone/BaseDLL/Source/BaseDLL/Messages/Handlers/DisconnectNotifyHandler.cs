@@ -1,8 +1,8 @@
 ﻿using System.Net;
 using ianco99.ToolBox.Services;
-using Network.BaseDLL;
+using NetBanana.BaseDLL;
 
-namespace Network.Messages.Handlers
+namespace NetBanana.Messages.Handlers
 {
     public class DisconnectNotifyHandler : IMessageHandler
     {

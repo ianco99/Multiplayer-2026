@@ -4,16 +4,16 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network;
-using Network.Events;
-using Network.Messages.Handlers;
-using Network.Packets;
+using NetBanana;
+using NetBanana.Events;
+using NetBanana.Messages.Handlers;
+using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Reflection;
 
-namespace Network.BaseDLL
+namespace NetBanana.BaseDLL
 {
 	public sealed class NetworkService : IService, ITickable, IReceiveData, IInitable, IDisposable
 	{
@@ -129,7 +129,7 @@ namespace Network.BaseDLL
 			EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
 			EventBus.Subscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
 			EventBus.Subscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
-			EventBus.Subscribe<ExecuteFirstCriticalPacketEvent>(ExecuteFirstPacket);
+			EventBus.Subscribe<ExecutePacketEvent>(ExecutePacket);
 		}
 
 		public void Tick(float deltaTime)
@@ -221,7 +221,7 @@ namespace Network.BaseDLL
 			NetBananaConsole.Error("ACKNOWLEDGE PACKET");
 		}
 
-		private void ExecuteFirstPacket(in ExecuteFirstCriticalPacketEvent packetEvent)
+		private void ExecutePacket(in ExecutePacketEvent packetEvent)
 		{
 			IMessage message =
 				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
@@ -241,6 +241,8 @@ namespace Network.BaseDLL
 
 			CurrentlyHandlingPacket = effectivePacket;
 			_messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
+
+			//TODO: change access to raise method to init. It should only occur one time
 
 			Type genericEventType = typeof(ProcessPacketEvent<>).MakeGenericType(message.GetType());
 

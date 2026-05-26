@@ -1,10 +1,10 @@
 using NetBanana.Logs;
-using Network.Packets;
+using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 using System.Net;
 
-namespace Network.Messages
+namespace NetBanana.Messages
 {
     public class NetServerRedirect : BaseMessage
     {

@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace Network.BaseDLL
+namespace NetBanana.BaseDLL
 {
     public class PacketRegistry<TKey1, TKey2, TKey3, TValue>
     {

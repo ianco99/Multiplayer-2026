@@ -2,10 +2,10 @@ using System.Net;
 using System.Numerics;
 using BaseDLL.Source.BaseDLL;
 using ianco99.ToolBox.Services;
-using Network.BaseDLL;
-using Network.Messages;
+using NetBanana.BaseDLL;
+using NetBanana.Messages;
 
-namespace Network.Messages.Handlers
+namespace NetBanana.Messages.Handlers
 {
     public class SpawnRequestHandler : IMessageHandler
     {

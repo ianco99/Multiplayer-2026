@@ -1,6 +1,6 @@
 ﻿using ianco99.ToolBox.Events;
 
-namespace Network.BaseDLL.Object.Events
+namespace NetBanana.BaseDLL.Object.Events
 {
 	public struct NetworkObjectDestroyedEvent : IEvent
 	{

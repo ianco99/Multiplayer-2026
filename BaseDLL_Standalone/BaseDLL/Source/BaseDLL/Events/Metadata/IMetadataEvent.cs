@@ -1,4 +1,4 @@
-﻿namespace Network.BaseDLL.Events.Metadata
+﻿namespace NetBanana.BaseDLL.Events.Metadata
 {
 	public interface IMetadataEvent
 	{

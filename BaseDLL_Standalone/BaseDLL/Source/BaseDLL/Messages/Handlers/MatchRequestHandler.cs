@@ -1,11 +1,11 @@
 ﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.Messages.Handlers;
+using NetBanana.Messages.Handlers;
 using System;
 using System.Net;
 
-namespace Network.BaseDLL
+namespace NetBanana.BaseDLL
 {
     internal class MatchRequestHandler : IMessageHandler
     {

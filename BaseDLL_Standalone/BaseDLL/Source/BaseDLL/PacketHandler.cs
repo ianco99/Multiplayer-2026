@@ -1,16 +1,16 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.Events;
-using Network.interfaces;
-using Network.Messages;
-using Network.Packets;
+using NetBanana.Events;
+using NetBanana.interfaces;
+using NetBanana.Messages;
+using NetBanana.Packets;
 using System.Collections.Generic;
 using System.Net;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 
-namespace Network
+namespace NetBanana
 {
 	internal static class PacketHandler
 	{

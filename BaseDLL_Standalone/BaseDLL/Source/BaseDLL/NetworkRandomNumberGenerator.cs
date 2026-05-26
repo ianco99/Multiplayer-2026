@@ -2,9 +2,9 @@
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using ianco99.ToolBox.Services;
-using Network.Packets;
+using NetBanana.Packets;
 
-namespace Network.BaseDLL
+namespace NetBanana.BaseDLL
 {
 	public class NetworkRandomNumberGenerator : RandomNumberGenerator
 	{

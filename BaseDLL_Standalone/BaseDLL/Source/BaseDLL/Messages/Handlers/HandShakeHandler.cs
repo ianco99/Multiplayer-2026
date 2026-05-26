@@ -2,9 +2,9 @@
 using System.Net;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.BaseDLL;
+using NetBanana.BaseDLL;
 
-namespace Network.Messages.Handlers
+namespace NetBanana.Messages.Handlers
 {
     public class HandShakeHandler : IMessageHandler
     {

@@ -8,7 +8,7 @@ using System.ComponentModel.Design;
 using System.IO;
 using System.Security.Cryptography;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
 	public readonly struct PacketType : IEquatable<PacketType>
 	{

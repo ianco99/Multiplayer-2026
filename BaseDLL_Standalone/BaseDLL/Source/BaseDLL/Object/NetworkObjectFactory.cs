@@ -1,10 +1,10 @@
 ﻿using System;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
-using Network.BaseDLL.Object;
-using Network.BaseDLL.Object.Events;
+using NetBanana.BaseDLL.Object;
+using NetBanana.BaseDLL.Object.Events;
 
-namespace Network.Factory
+namespace NetBanana.Factory
 {
 	internal sealed class NetworkObjectFactory : IService, IDisposable
 	{
@@ -28,7 +28,7 @@ namespace Network.Factory
 		{
 			NetworkObject go = new NetworkObject();
 			
-			go.name = $"Network: {go.ID}";
+			go.name = $"NetBanana: {go.ID}";
 			
 			NetworkObjectRegistry.Register(go);
 			

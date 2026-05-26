@@ -1,6 +1,6 @@
 using System.Net;
 
-namespace Network.Messages.Handlers
+namespace NetBanana.Messages.Handlers
 {
     public class GameplayTestHandler : IMessageHandler
     {

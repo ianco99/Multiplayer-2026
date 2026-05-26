@@ -1,4 +1,4 @@
-namespace Network
+namespace NetBanana
 {
     public interface INetworkObject
     {

@@ -1,4 +1,4 @@
-﻿namespace Network.interfaces
+﻿namespace NetBanana.interfaces
 {
     internal abstract class MetadataHandler 
     {

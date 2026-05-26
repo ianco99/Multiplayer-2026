@@ -1,8 +1,8 @@
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network;
-using Network.BaseDLL;
-using Network.Packets;
+using NetBanana;
+using NetBanana.BaseDLL;
+using NetBanana.Packets;
 using System.Collections.Generic;
 using System.Net;
 using ianco99.ToolBox.DataFlow;

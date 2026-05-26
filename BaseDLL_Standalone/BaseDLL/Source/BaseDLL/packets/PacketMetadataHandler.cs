@@ -1,7 +1,7 @@
 ﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
     public class PacketMetadataHandler<TReceivedMetadataEvent>
     {

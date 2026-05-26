@@ -1,14 +1,14 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.BaseDLL;
-using Network.Events;
+using NetBanana.BaseDLL;
+using NetBanana.Events;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Security.Cryptography;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
     internal sealed class NetworkMessageSecurity
     {

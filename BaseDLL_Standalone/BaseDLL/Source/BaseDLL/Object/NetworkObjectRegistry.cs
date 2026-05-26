@@ -1,9 +1,9 @@
 ﻿using System.Collections.Generic;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
-using Network.BaseDLL.Object.Events;
+using NetBanana.BaseDLL.Object.Events;
 
-namespace Network.BaseDLL.Object
+namespace NetBanana.BaseDLL.Object
 {
 	public sealed class NetworkObjectRegistry : IService
 	{

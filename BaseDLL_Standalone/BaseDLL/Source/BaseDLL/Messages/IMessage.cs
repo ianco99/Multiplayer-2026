@@ -1,7 +1,7 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
-using Network.Events;
-using Network.Packets;
+using NetBanana.Events;
+using NetBanana.Packets;
 using System;
 
 public interface IMessage

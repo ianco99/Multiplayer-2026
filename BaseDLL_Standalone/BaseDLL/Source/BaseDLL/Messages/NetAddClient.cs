@@ -1,10 +1,10 @@
 ﻿using NetBanana.Logs;
-using Network.Packets;
+using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace Network.Messages
+namespace NetBanana.Messages
 {
     public class NetAddClient : BaseMessage
     {

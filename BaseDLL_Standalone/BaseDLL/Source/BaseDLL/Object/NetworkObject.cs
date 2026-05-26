@@ -1,6 +1,6 @@
 ﻿using ianco99.ToolBox.Services;
 
-namespace Network.BaseDLL.Object
+namespace NetBanana.BaseDLL.Object
 {
 	public class NetworkObject
     {

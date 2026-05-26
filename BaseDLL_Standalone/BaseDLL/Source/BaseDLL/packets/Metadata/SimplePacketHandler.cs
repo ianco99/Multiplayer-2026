@@ -1,11 +1,11 @@
 ﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.Events;
-using Network.interfaces;
+using NetBanana.Events;
+using NetBanana.interfaces;
 using System;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
     internal class SimplePacketHandler : MetadataHandler
     {
@@ -18,7 +18,7 @@ namespace Network.Packets
 
         private void Handle(in ReceivedSimplePacketEvent callback)
         {
-            EventBus.Raise<ExecuteFirstCriticalPacketEvent>(callback.netPacket, callback.address, callback.port);
+            EventBus.Raise<ExecutePacketEvent>(callback.netPacket, callback.address, callback.port);
         }
 
     }

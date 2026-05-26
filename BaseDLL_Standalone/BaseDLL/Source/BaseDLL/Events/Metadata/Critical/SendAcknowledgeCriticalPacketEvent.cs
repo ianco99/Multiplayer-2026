@@ -1,8 +1,8 @@
 ﻿using System.Net;
 using ianco99.ToolBox.Events;
-using Network.Packets;
+using NetBanana.Packets;
 
-namespace Network.Events
+namespace NetBanana.Events
 {
 	public struct SendAcknowledgeCriticalPacketEvent : IEvent
 	{

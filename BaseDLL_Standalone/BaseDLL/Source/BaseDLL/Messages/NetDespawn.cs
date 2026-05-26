@@ -1,9 +1,9 @@
 using NetBanana.Logs;
-using Network.Packets;
+using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 
-namespace Network.Messages
+namespace NetBanana.Messages
 {
     public class NetDespawn : BaseMessage
     {

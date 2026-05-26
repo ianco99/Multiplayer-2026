@@ -1,14 +1,14 @@
 ﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.BaseDLL;
-using Network.Events;
-using Network.interfaces;
-using Network.Packets;
+using NetBanana.BaseDLL;
+using NetBanana.Events;
+using NetBanana.interfaces;
+using NetBanana.Packets;
 using System.Collections.Generic;
 using System.Data;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
     internal class SortablePacketHandler : MetadataHandler
     {
@@ -43,7 +43,7 @@ namespace Network.Packets
                             if (_receivedTypesIds[clientId][packetType] < packetId)
                             {
                                 _receivedTypesIds[clientId][packetType] = packetId;
-                                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
+                                EventBus.Raise<ExecutePacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
                             }
                             else
                             {
@@ -54,14 +54,14 @@ namespace Network.Packets
                         else
                         {
                             _receivedTypesIds[clientId].Add(packetType, packetId);
-                            EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
+                            EventBus.Raise<ExecutePacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
                         }
                     }
                     else
                     {
                         _receivedTypesIds.Add(clientId, new Dictionary<PacketType, uint>());
                         _receivedTypesIds[clientId].Add(packetType, packetId);
-                        EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
+                        EventBus.Raise<ExecutePacketEvent>(receivePacketEvent.NetworkPacket, receivePacketEvent.address, receivePacketEvent.port);
                     }
                 }
                 else

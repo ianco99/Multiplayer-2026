@@ -3,13 +3,13 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.BaseDLL;
-using Network.Events;
-using Network.interfaces;
-using Network.Packets;
+using NetBanana.BaseDLL;
+using NetBanana.Events;
+using NetBanana.interfaces;
+using NetBanana.Packets;
 using System.Collections.Generic;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
     internal class ImportantPacketHandler : MetadataHandler
     {
@@ -61,7 +61,7 @@ namespace Network.Packets
                 receivePacketEvent.netPacket.clientId);
 
             if (executeFlag)
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivePacketEvent.netPacket, receivePacketEvent.address, receivePacketEvent.port);
+                EventBus.Raise<ExecutePacketEvent>(receivePacketEvent.netPacket, receivePacketEvent.address, receivePacketEvent.port);
 
         }
 

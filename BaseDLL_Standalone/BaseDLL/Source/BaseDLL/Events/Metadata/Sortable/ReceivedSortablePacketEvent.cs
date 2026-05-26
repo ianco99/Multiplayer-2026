@@ -1,8 +1,8 @@
 ﻿using ianco99.ToolBox.Events;
-using Network.Packets;
+using NetBanana.Packets;
 using System.Net;
 
-namespace Network.Events
+namespace NetBanana.Events
 {
     public struct ReceivedSortablePacketEvent : IEvent
     {

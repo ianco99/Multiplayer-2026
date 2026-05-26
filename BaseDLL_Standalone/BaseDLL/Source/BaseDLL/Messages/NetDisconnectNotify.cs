@@ -1,8 +1,8 @@
 ﻿using NetBanana.Logs;
-using Network.Packets;
+using NetBanana.Packets;
 using System;
 
-namespace Network.Messages
+namespace NetBanana.Messages
 {
     public class NetDisconnectNotify : BaseMessage
     {

@@ -1,8 +1,8 @@
 using System.Net;
 using ianco99.ToolBox.Services;
-using Network.Messages;
+using NetBanana.Messages;
 
-namespace Network.Messages.Handlers
+namespace NetBanana.Messages.Handlers
 {
     public class DespawnRequestHandler : IMessageHandler
     {

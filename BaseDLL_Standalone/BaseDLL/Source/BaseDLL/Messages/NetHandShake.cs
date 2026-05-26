@@ -1,5 +1,5 @@
 ﻿using NetBanana.Logs;
-using Network.Packets;
+using NetBanana.Packets;
 using System.Collections.Generic;
 using System.Text;
 

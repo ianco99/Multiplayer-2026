@@ -1,14 +1,14 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.BaseDLL;
-using Network.Events;
-using Network.Messages;
-using Network.Packets;
+using NetBanana.BaseDLL;
+using NetBanana.Events;
+using NetBanana.Messages;
+using NetBanana.Packets;
 using System.Collections.Generic;
 using System.Net;
 
-namespace Network
+namespace NetBanana
 {
     public delegate INetworkObject NetworkObjectSpawner(int networkId, int ownerClientId, byte[] initialState);
 

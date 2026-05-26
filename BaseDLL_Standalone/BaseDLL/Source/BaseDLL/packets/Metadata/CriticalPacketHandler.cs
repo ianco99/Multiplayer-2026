@@ -1,15 +1,15 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using Network.Events;
-using Network.interfaces;
-using Network.Packets;
+using NetBanana.Events;
+using NetBanana.interfaces;
+using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 using System.Net;
-using Network.BaseDLL;
+using NetBanana.BaseDLL;
 
-namespace Network.Packets
+namespace NetBanana.Packets
 {
     internal class CriticalPacketHandler : MetadataHandler
     {
@@ -84,7 +84,7 @@ namespace Network.Packets
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
+                EventBus.Raise<ExecutePacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
                 firstPacketLastIds[senderKey][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }
@@ -181,7 +181,7 @@ namespace Network.Packets
             if (executeFlag)
             {
                 SavePacket(receivedCriticalPacketEvent.netPacket);
-                EventBus.Raise<ExecuteFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
+                EventBus.Raise<ExecutePacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }
@@ -200,7 +200,7 @@ namespace Network.Packets
 
                 foreach (KeyValuePair<uint, NetworkPacket> item in dictionary)
                 {
-                    EventBus.Raise<ExecuteFirstCriticalPacketEvent>(item.Value, NetworkService.Connections[clientId].ipEndPoint.Address.GetAddressBytes(), NetworkService.Connections[clientId].ipEndPoint.Port);
+                    EventBus.Raise<ExecutePacketEvent>(item.Value, NetworkService.Connections[clientId].ipEndPoint.Address.GetAddressBytes(), NetworkService.Connections[clientId].ipEndPoint.Port);
                     lastPacketIds[clientId][packetType] = item.Key;
                 }
 
