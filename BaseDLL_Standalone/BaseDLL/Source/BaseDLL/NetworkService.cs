@@ -119,7 +119,18 @@ namespace NetBanana.BaseDLL
 			InitializeMetadataHandlers();
 		}
 
-		private void InitializeMetadataHandlers()
+        public void Init()
+        {
+            ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
+            ServiceProvider.Instance.AddService<EventBus>(new EventBus());
+            ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
+        }
+
+        public void LateInit()
+        {
+        }
+
+        private void InitializeMetadataHandlers()
 		{
 			EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
 			EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
@@ -489,16 +500,7 @@ namespace NetBanana.BaseDLL
 			_messageHandlers.Remove(packetType);
 		}
 
-		public void Init()
-		{
-			ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
-			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
-			ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
-		}
-
-		public void LateInit()
-		{
-		}
+	
 
 		public void Dispose()
 		{

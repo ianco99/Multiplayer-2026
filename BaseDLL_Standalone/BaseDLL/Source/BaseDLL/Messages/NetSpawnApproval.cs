@@ -1,62 +1,62 @@
 using NetBanana.Logs;
 using NetBanana.Packets;
+using NetBanana.Utils;
 using System;
 using System.Collections.Generic;
+using System.Numerics;
 
 namespace NetBanana.Messages
 {
     public class NetSpawnApproval : BaseMessage
     {
-        public int NetworkId;
         public int TypeId;
         public int OwnerClientId;
-        public byte[] InitialState;
+        public uint EntityInstanceId;
+        public Vector3 Position;
+        public Quaternion Rotation;
 
-        public NetSpawnApproval(int networkId, int typeId, int ownerClientId, byte[] initialState)
+        public NetSpawnApproval(int typeId, int ownerClientId, uint entityInstanceId, Vector3 position, Quaternion rotation)
             : base(PacketType.SpawnApproval)
         {
-            NetworkId = networkId;
             TypeId = typeId;
             OwnerClientId = ownerClientId;
-            InitialState = initialState;
+            EntityInstanceId = entityInstanceId;
+            Position = position;
+            Rotation = rotation;
         }
 
         public NetSpawnApproval() : base(PacketType.SpawnApproval)
         {
-            NetworkId = 0;
+            EntityInstanceId = 0;
             TypeId = 0;
             OwnerClientId = 0;
-            InitialState = Array.Empty<byte>();
+            Position = default(Vector3);
+            Rotation = default(Quaternion);
         }
 
         public override byte[] Serialize()
         {
             List<byte> outData = new List<byte>();
-            outData.AddRange(BitConverter.GetBytes(PacketType.SpawnApproval.Value));
-            outData.AddRange(BitConverter.GetBytes(NetworkId));
+            outData.AddRange(BitConverter.GetBytes(EntityInstanceId));
             outData.AddRange(BitConverter.GetBytes(TypeId));
             outData.AddRange(BitConverter.GetBytes(OwnerClientId));
-            outData.AddRange(BitConverter.GetBytes(InitialState.Length));
-            outData.AddRange(InitialState);
+            outData.AddRange(BitConverterExtensions.GetBytes(Position));
+            outData.AddRange(BitConverterExtensions.GetBytes(Rotation));
             return outData.ToArray();
         }
 
         public override void LoadData(byte[] message)
         {
-            NetworkId = BitConverter.ToInt32(message, 4);
-            TypeId = BitConverter.ToInt32(message, 8);
-            OwnerClientId = BitConverter.ToInt32(message, 12);
-            int stateLen = BitConverter.ToInt32(message, 16);
-            InitialState = new byte[stateLen];
-            for (int i = 0; i < stateLen; i++)
-            {
-                InitialState[i] = message[20 + i];
-            }
+            EntityInstanceId = BitConverter.ToUInt32(message, 0);
+            TypeId = BitConverter.ToInt32(message, sizeof(uint));
+            OwnerClientId = BitConverter.ToInt32(message, sizeof(uint) + sizeof(int));
+            Position = BitConverterExtensions.ToVector3(message, sizeof(uint) + sizeof(int) + sizeof(int));
+            Rotation = BitConverterExtensions.ToQuaternion(message, sizeof(uint) + sizeof(int) + sizeof(int) + BitConverterExtensions.SIZE_OF_QUATERNION);
         }
 
         public override void LogData()
         {
-            NetBananaConsole.Log($"NetSpawnApproval networkId={NetworkId} typeId={TypeId} owner={OwnerClientId}");
+            NetBananaConsole.Log($"NetSpawnApproval networkId={EntityInstanceId} typeId={TypeId} owner={OwnerClientId}");
         }
     }
 }

@@ -13,7 +13,9 @@ namespace NetBanana.Packets
 {
 	internal sealed class PacketFactory : IService
 	{
-		public bool IsPersistance { get; }
+        NetworkService NetworkService => ServiceProvider.Instance.GetService< NetworkService>();
+
+        public bool IsPersistance { get; }
 
 		private ConcurrentPool _packetPool = new ConcurrentPool();
 		private Dictionary<PacketType, uint> _nextPacketId = new Dictionary<PacketType, uint>();
@@ -129,18 +131,18 @@ namespace NetBanana.Packets
 				payload);
 		}
 
-		public NetworkPacket BuildSpawnRequest(int typeId, Vector3 spawnPosition, Quaternion spawnRotation, int clientId)
+		public NetworkPacket BuildSpawnRequest(int networkId, int typeId, int ownerId, Vector3 spawnPosition, Quaternion spawnRotation)
 		{
-			byte[] payload = new NetSpawnRequest(typeId, spawnPosition, spawnRotation).Serialize();
+			byte[] payload = new NetSpawnRequest(typeId,ownerId, spawnPosition, spawnRotation).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.SpawnRequest, PacketMetadata.Critical,
-				NextIdFor(PacketType.SpawnRequest), clientId, payload);
+				NextIdFor(PacketType.SpawnRequest), networkId, payload);
 		}
 
-		public NetworkPacket BuildSpawnApproval(int networkId, int typeId, int ownerClientId, byte[] initialState, int recipientClientId)
+		public NetworkPacket BuildSpawnApproval(int typeId, int ownerClientId, uint entityInstanceId, Vector3 spawnPosition, Quaternion spawnRotation)
 		{
-			byte[] payload = new NetSpawnApproval(networkId, typeId, ownerClientId, initialState).Serialize();
-			return _packetPool.Get<NetworkPacket>(PacketType.SpawnApproval, PacketMetadata.Critical,
-				NextIdFor(PacketType.SpawnApproval), recipientClientId, payload);
+			byte[] payload = new NetSpawnApproval(typeId, ownerClientId, entityInstanceId, spawnPosition, spawnRotation).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.SpawnApproval, PacketMetadata.Important,
+				NextIdFor(PacketType.SpawnApproval), NetworkService.MyClientId, payload);
 		}
 
 		public NetworkPacket BuildDespawnRequest(int networkId, int clientId)

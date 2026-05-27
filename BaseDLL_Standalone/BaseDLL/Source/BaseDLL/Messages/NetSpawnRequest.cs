@@ -10,12 +10,14 @@ namespace NetBanana.Messages
     public class NetSpawnRequest : BaseMessage
     {
         public int TypeId;
+        public int OwnerId;
         public Vector3 SpawnPosition;
         public Quaternion SpawnRotation;
 
-        public NetSpawnRequest(int typeId, Vector3 spawnPosition, Quaternion spawnRotation) : base(PacketType.SpawnRequest)
+        public NetSpawnRequest(int typeId, int ownerId, Vector3 spawnPosition, Quaternion spawnRotation) : base(PacketType.SpawnRequest)
         {
             TypeId = typeId;
+            OwnerId = ownerId;
             SpawnPosition = spawnPosition;
             SpawnRotation = spawnRotation;
         }
@@ -23,6 +25,7 @@ namespace NetBanana.Messages
         public NetSpawnRequest() : base(PacketType.SpawnRequest)
         {
             TypeId = 0;
+            OwnerId = default(int);
             SpawnPosition = default(Vector3);
             SpawnRotation = default(Quaternion);
         }

@@ -11,6 +11,7 @@ namespace NetBanana.Utils
         public const int SIZE_OF_VECTOR2 = sizeof(float) * 2;
         public const int SIZE_OF_VECTOR3INT = sizeof(int) * 3;
         public const int SIZE_OF_VECTOR2INT = sizeof(int) * 2;
+        public const int SIZE_OF_QUATERNION = sizeof(float) * 4;
 
         public static byte[] GetBytes(Vector3 vector3)
         {

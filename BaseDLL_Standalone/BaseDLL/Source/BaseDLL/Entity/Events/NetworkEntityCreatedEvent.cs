@@ -6,14 +6,16 @@ namespace NetBanana.Entities
     internal struct NetworkEntityCreatedEvent : IEvent
     {
         public int networkEntityTypeId;
-        public int networkEntityInstanceId;
+        public uint networkEntityInstanceId;
+        public int networkEntityOwnerId;
         public Vector3 position;
         public Quaternion rotation;
 
         public void Assign(params object[] parameters)
         {
             networkEntityTypeId = (int)parameters[0];
-            networkEntityTypeId = (int)parameters[1];
+            networkEntityInstanceId = (uint)parameters[1];
+            networkEntityOwnerId = (int)parameters[1];
             position = (Vector3)parameters[2];
             rotation = (Quaternion)parameters[3];
         }
@@ -21,7 +23,8 @@ namespace NetBanana.Entities
         public void Reset()
         {
             networkEntityTypeId = default(int);
-            networkEntityInstanceId = default(int);
+            networkEntityInstanceId = default(uint);
+            networkEntityOwnerId = default(int);
             position = default(Vector3);
             rotation = default(Quaternion);
         }

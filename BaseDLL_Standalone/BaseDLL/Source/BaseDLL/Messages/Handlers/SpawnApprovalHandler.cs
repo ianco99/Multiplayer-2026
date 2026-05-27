@@ -1,5 +1,6 @@
 using System.Net;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using NetBanana.Messages;
 
 namespace NetBanana.Messages.Handlers
@@ -9,7 +10,7 @@ namespace NetBanana.Messages.Handlers
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-
+            NetBananaConsole.Log("NETBANANA: Client authoritative spawn");
         }
     }
 }
