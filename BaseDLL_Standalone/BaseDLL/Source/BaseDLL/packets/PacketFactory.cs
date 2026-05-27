@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Numerics;
 using System.Text;
 using ianco99.ToolBox.Pool;
 using ianco99.ToolBox.Services;
@@ -128,9 +129,9 @@ namespace NetBanana.Packets
 				payload);
 		}
 
-		public NetworkPacket BuildSpawnRequest(int typeId, byte[] initialState, int clientId)
+		public NetworkPacket BuildSpawnRequest(int typeId, Vector3 spawnPosition, Quaternion spawnRotation, int clientId)
 		{
-			byte[] payload = new NetSpawnRequest(typeId, initialState).Serialize();
+			byte[] payload = new NetSpawnRequest(typeId, spawnPosition, spawnRotation).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.SpawnRequest, PacketMetadata.Critical,
 				NextIdFor(PacketType.SpawnRequest), clientId, payload);
 		}

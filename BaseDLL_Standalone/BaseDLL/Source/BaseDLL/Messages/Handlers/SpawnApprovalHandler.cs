@@ -6,11 +6,10 @@ namespace NetBanana.Messages.Handlers
 {
     public class SpawnApprovalHandler : IMessageHandler
     {
-        NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            NetworkFactory.HandleSpawnApproval((NetSpawnApproval)message);
+
         }
     }
 }

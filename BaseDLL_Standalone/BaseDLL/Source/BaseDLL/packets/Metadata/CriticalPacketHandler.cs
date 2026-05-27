@@ -3,7 +3,6 @@ using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using NetBanana.Events;
 using NetBanana.interfaces;
-using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -16,13 +15,13 @@ namespace NetBanana.Packets
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         
-        PacketRegistry<int, PacketType, uint, NetworkPacket> sentPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
+        PacketRegistry sentPackets = new PacketRegistry();
         Dictionary<int, Dictionary<PacketType, uint>> lastPacketIds = new Dictionary<int, Dictionary<PacketType, uint>>();
         Dictionary<string, Dictionary<PacketType, uint>> firstPacketLastIds = new Dictionary<string, Dictionary<PacketType, uint>>();
 
         Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>> toExecutePackets = new Dictionary<int, Dictionary<PacketType, SortedDictionary<uint, NetworkPacket>>>();
 
-        PacketRegistry<int, PacketType, uint, NetworkPacket> savedPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
+        PacketRegistry savedPackets = new PacketRegistry();
 
         public CriticalPacketHandler()
         {

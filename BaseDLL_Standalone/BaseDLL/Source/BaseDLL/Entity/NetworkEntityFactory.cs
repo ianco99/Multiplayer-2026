@@ -89,6 +89,11 @@ namespace NetBanana.Entities
             EventBus.Raise<NetworkEntityCreatedEvent>(networkEntityToSpawnId, newEntity.ID, newEntity.position, newEntity.rotation);
         }
 
+        private void EntityCreatedRegistry()
+        {
+
+        }
+
 
         public void Dispose()
         {

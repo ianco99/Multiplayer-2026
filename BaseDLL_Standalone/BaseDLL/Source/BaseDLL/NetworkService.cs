@@ -3,11 +3,11 @@ using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
-using NetBanana.Logs;
-using NetBanana;
 using NetBanana.Events;
+using NetBanana.Logs;
 using NetBanana.Messages.Handlers;
 using NetBanana.Packets;
+using NetBanana.Security;
 using System;
 using System.Collections.Generic;
 using System.Net;
@@ -117,10 +117,6 @@ namespace NetBanana.BaseDLL
 			PacketHandler.Init();
 
 			InitializeMetadataHandlers();
-
-			NetworkFactory networkFactory = new NetworkFactory();
-			ServiceProvider.Instance.AddService<NetworkFactory>(networkFactory);
-			EventBus.Subscribe<ClientRemovedEvent>(networkFactory.HandleClientRemoved);
 		}
 
 		private void InitializeMetadataHandlers()
@@ -451,7 +447,6 @@ namespace NetBanana.BaseDLL
 				if (_ipToId.ContainsKey(ip))
 				{
 					int id = _ipToId[ip];
-					EventBus.Raise<ClientRemovedEvent>(id);
 					_ipToId.Remove(ip);
 					Connections.Remove(id);
 
@@ -499,7 +494,6 @@ namespace NetBanana.BaseDLL
 			ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
 			ServiceProvider.Instance.AddService<EventBus>(new EventBus());
 			ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
-			ServiceProvider.Instance.AddService<NetworkFactory>(new NetworkFactory());
 		}
 
 		public void LateInit()

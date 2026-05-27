@@ -13,7 +13,7 @@ namespace NetBanana.Packets
 {
     internal class ImportantPacketHandler : MetadataHandler
     {
-        PacketRegistry<int, PacketType, uint, NetworkPacket> sentPackets = new PacketRegistry<int, PacketType, uint, NetworkPacket>();
+        PacketRegistry sentPackets = new PacketRegistry();
 
         Dictionary<PacketType, List<uint>> receivedPackets = new Dictionary<PacketType, List<uint>>();
 

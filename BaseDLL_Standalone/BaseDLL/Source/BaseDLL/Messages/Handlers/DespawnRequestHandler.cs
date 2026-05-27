@@ -6,11 +6,9 @@ namespace NetBanana.Messages.Handlers
 {
     public class DespawnRequestHandler : IMessageHandler
     {
-        NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            NetworkFactory.HandleDespawnRequest((NetDespawnRequest)message, ip);
         }
     }
 }

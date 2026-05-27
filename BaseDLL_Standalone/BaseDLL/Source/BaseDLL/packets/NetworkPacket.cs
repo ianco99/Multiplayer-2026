@@ -1,10 +1,9 @@
 using ianco99.ToolBox.Pool;
 using ianco99.ToolBox.Services;
-using MathNet.Numerics.Random;
 using NetBanana.Logs;
+using NetBanana.Security;
 using System;
 using System.Collections.Generic;
-using System.ComponentModel.Design;
 using System.IO;
 using System.Security.Cryptography;
 
