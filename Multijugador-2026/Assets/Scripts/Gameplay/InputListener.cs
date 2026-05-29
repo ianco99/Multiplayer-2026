@@ -1,6 +1,6 @@
 using System;
-using Network;
-using Network.Packets;
+using NetBanana;
+using NetBanana.Packets;
 using UnityEngine;
 using UnityEngine.InputSystem;
 

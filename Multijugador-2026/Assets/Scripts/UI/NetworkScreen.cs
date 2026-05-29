@@ -1,7 +1,7 @@
 using System.Net;
 using Gameplay;
 using ianco99.ToolBox.Services;
-using Network.BaseDLL;
+using NetBanana.BaseDLL;
 using UnityEngine.UI;
 
 public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>

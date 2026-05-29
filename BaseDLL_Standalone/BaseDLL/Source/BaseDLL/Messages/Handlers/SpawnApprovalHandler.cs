@@ -1,7 +1,5 @@
-using System.Net;
-using ianco99.ToolBox.Services;
 using NetBanana.Logs;
-using NetBanana.Messages;
+using System.Net;
 
 namespace NetBanana.Messages.Handlers
 {

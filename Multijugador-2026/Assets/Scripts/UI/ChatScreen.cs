@@ -1,6 +1,6 @@
-﻿using System.Net;
-using Network;
-using Network.Packets;
+﻿using System;
+using System.Net;
+using System.Text;
 using UnityEngine.UI;
 
 public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
@@ -18,7 +18,7 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
 
     void OnReceiveDataEvent(byte[] data, IPEndPoint ep)
     {
-        messages.text += System.Text.Encoding.UTF8.GetString(data) + System.Environment.NewLine;
+        messages.text += Encoding.UTF8.GetString(data) + Environment.NewLine;
     }
 
     void OnEndEdit(string str)
