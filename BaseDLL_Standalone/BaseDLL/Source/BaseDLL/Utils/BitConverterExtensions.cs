@@ -16,19 +16,19 @@ namespace NetBanana.Utils
         public static byte[] GetBytes(Vector3 vector3)
         {
             byte[] data = new byte[SIZE_OF_VECTOR3];
-            Buffer.BlockCopy(BitConverter.GetBytes(vector3.X), sizeof(float) * 0, data, sizeof(float) * 0, sizeof(float));
-            Buffer.BlockCopy(BitConverter.GetBytes(vector3.Y), sizeof(float) * 1, data, sizeof(float) * 1, sizeof(float));
-            Buffer.BlockCopy(BitConverter.GetBytes(vector3.Z), sizeof(float) * 2, data, sizeof(float) * 2, sizeof(float));
+            Buffer.BlockCopy(BitConverter.GetBytes(vector3.X), 0, data, sizeof(float) * 0, sizeof(float));
+            Buffer.BlockCopy(BitConverter.GetBytes(vector3.Y), 0, data, sizeof(float) * 1, sizeof(float));
+            Buffer.BlockCopy(BitConverter.GetBytes(vector3.Z), 0, data, sizeof(float) * 2, sizeof(float));
             return data;
         }
 
         public static byte[] GetBytes(Quaternion quaternion)
         {
-            byte[] data = new byte[SIZE_OF_VECTOR3];
-            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.X), sizeof(float) * 0, data, sizeof(float) * 0, sizeof(float));
-            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.Y), sizeof(float) * 1, data, sizeof(float) * 1, sizeof(float));
-            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.Z), sizeof(float) * 2, data, sizeof(float) * 2, sizeof(float));
-            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.W), sizeof(float) * 3, data, sizeof(float) * 3, sizeof(float));
+            byte[] data = new byte[SIZE_OF_QUATERNION];
+            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.X), 0, data, sizeof(float) * 0, sizeof(float));
+            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.Y), 0, data, sizeof(float) * 1, sizeof(float));
+            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.Z), 0, data, sizeof(float) * 2, sizeof(float));
+            Buffer.BlockCopy(BitConverter.GetBytes(quaternion.W), 0, data, sizeof(float) * 3, sizeof(float));
             return data;
         }
 

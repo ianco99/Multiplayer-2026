@@ -31,7 +31,7 @@ namespace NetBanana.Security
         private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToDecryption =
             new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
 
-        private Dictionary<int, Dictionary<PacketType, List<int>>> checksums;
+        private Dictionary<int, Dictionary<PacketType, List<int>>> checksums = new Dictionary<int, Dictionary<PacketType, List<int>>>();
 
         private List<PacketType> packetTypesToSecure = new List<PacketType>();
 
@@ -69,7 +69,7 @@ namespace NetBanana.Security
                             // Server generates Encryption first (Value 1), then Decryption (Value 2)
                             GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
                             GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
-                            GenerateChecksumSecurity(item.Key, packetTypesToSecure[i]);
+
                         }
                         else
                         {
@@ -77,8 +77,12 @@ namespace NetBanana.Security
                             // Then generates Encryption (Value 2) to match Server's Decryption
                             GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
                             GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
+
                         }
+
+                        GenerateChecksumSecurity(item.Key, packetTypesToSecure[i]);
                     }
+
                 }
             }
         }
@@ -119,7 +123,11 @@ namespace NetBanana.Security
             //TODO: TEST
             NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
 
-            checksums[clientid].Add(packetType, new List<int>());
+            if (!checksums.ContainsKey(clientid))
+                checksums.Add(clientid, new Dictionary<PacketType, List<int>>());
+
+            if (!checksums[clientid].ContainsKey(packetType))
+                checksums[clientid].Add(packetType, new List<int>());
 
             List<int> checksumOperations = new List<int>(10);
             for (int i = 0; i < 10; i++)
@@ -129,7 +137,7 @@ namespace NetBanana.Security
             }
 
 
-            checksums[clientid][packetType]= checksumOperations;
+            checksums[clientid][packetType] = checksumOperations;
         }
 
         public byte[] DecryptPayload(NetworkPacket networkPacket)

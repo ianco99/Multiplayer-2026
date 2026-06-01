@@ -19,8 +19,8 @@ namespace Matchmaker
         public IPAddress myIp { get; set; }
         public UdpConnection connection;
 
-        public int port { get; set; } = 12343;
-        public int portToConnect { get; set; } = 12346;
+        public int MATCHMAKERPORT { get; set; } = 12343;
+        public int SERVERPORT { get; set; } = 12346;
         private Dictionary<int, List<string>> clientsPerMap = new Dictionary<int, List<string>>();
         private List<string> registeredClients = new List<string>();
         private Dictionary<string, IPEndPoint> nameToIp = new Dictionary<string, IPEndPoint>();
@@ -43,7 +43,11 @@ namespace Matchmaker
 
             ServiceProvider.Instance.AddService<NetworkService>(networkService);
 
-            NetworkService.StartServer(port);
+            NetworkService.Init();
+
+            NetworkService.LateInit();
+
+            NetworkService.StartServer(MATCHMAKERPORT);
 
             ServiceProvider.Instance.GetService<EventBus>().Subscribe<ProcessPacketEvent<NetMatchRequest>>(OnMatchRequest);
             ServiceProvider.Instance.GetService<EventBus>().Subscribe<ConsoleLogEvent>((in ConsoleLogEvent e) => Console.WriteLine("[LOG] " + e.message));
@@ -140,7 +144,7 @@ namespace Matchmaker
 
         private int CreateNewServer(int trackId)
         {
-            int newPort = portToConnect + ServerInfo.serverCount;
+            int newPort = SERVERPORT + ServerInfo.serverCount;
 
             Console.WriteLine($"SPAWNING SERVER port={newPort} track={trackId} exe={serverExePath}");
 

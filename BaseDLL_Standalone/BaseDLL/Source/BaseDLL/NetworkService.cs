@@ -11,6 +11,7 @@ using NetBanana.Security;
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Numerics;
 using System.Reflection;
 
 namespace NetBanana.BaseDLL
@@ -74,7 +75,7 @@ namespace NetBanana.BaseDLL
 
             InitializeConnection();
 
-            packetToRead = PacketFactory.BuildMatchRequest(name, 0);
+            packetToRead = PacketFactory.BuildHandshakeClient(name);
             SendToServer(packetToRead);
         }
 
@@ -408,6 +409,16 @@ namespace NetBanana.BaseDLL
             SendGameplayTest(PacketMetadata.CriticalEncrypted, $"test CriticalEncrypted {DateTime.UtcNow:HH:mm:ss.fff}");
         }
 
+        public void SpawnRequestPacket(int typeId, Vector3 spawnPosition, Quaternion spawnRotation)
+        {
+            PacketFactory.BuildSpawnRequest(MyClientId, typeId, MyClientId, spawnPosition, spawnRotation);
+        }
+
+        public void SpawnApprovalPacket(int typeId, uint entityInstanceId, Vector3 spawnPosition, Quaternion spawnRotation)
+        {
+            PacketFactory.BuildSpawnApproval(typeId, MyClientId, entityInstanceId, spawnPosition, spawnRotation);
+        }
+        
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
             packetToRead = NetworkPacket.DeserializePacket(data);
