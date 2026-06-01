@@ -1,15 +1,15 @@
 using BaseDLL.Source.BaseDLL.Events;
-using ianco99.ToolBox.Events;
-using ianco99.ToolBox.Services;
 using NetBanana.Logs.Events;
-using Network;
-using Network.BaseDLL;
-using Network.Messages;
-using Network.Packets;
+using NetBanana;
+using NetBanana.BaseDLL;
+using NetBanana.Messages;
+using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net;
+using ianco99.ToolBox.Services;
+using ianco99.ToolBox.Events;
 
 namespace Matchmaker
 {
@@ -32,22 +32,22 @@ namespace Matchmaker
             ?? @"..\..\..\Server\Server\bin\Release\net8.0\Server.exe";
 
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        
 
         public Matchmaker()
         {
             clientsPerMap.Add(0, new List<string>());
             clientsPerMap.Add(1, new List<string>());
 
-            ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
+            NetworkService networkService = new NetworkService(); 
 
-            NetworkService.Init();
-            NetworkService.LateInit();
+            ServiceProvider.Instance.AddService<NetworkService>(networkService);
+
             NetworkService.StartServer(port);
 
-            EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(OnMatchRequest);
-            EventBus.Subscribe<ConsoleLogEvent>((in ConsoleLogEvent e) => Console.WriteLine("[LOG] " + e.message));
-            EventBus.Subscribe<ConsoleErrorEvent>((in ConsoleErrorEvent e) => Console.WriteLine("[ERR] " + e.message));
+            ServiceProvider.Instance.GetService<EventBus>().Subscribe<ProcessPacketEvent<NetMatchRequest>>(OnMatchRequest);
+            ServiceProvider.Instance.GetService<EventBus>().Subscribe<ConsoleLogEvent>((in ConsoleLogEvent e) => Console.WriteLine("[LOG] " + e.message));
+            ServiceProvider.Instance.GetService<EventBus>().Subscribe<ConsoleErrorEvent>((in ConsoleErrorEvent e) => Console.WriteLine("[ERR] " + e.message));
 
             var host = Dns.GetHostEntry(Dns.GetHostName());
             foreach (IPAddress ip in host.AddressList)

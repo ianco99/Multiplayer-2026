@@ -1,7 +1,7 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs.Events;
-using Network.BaseDLL;
+using NetBanana.BaseDLL;
 
 namespace GameServer
 {

@@ -15,109 +15,93 @@ using System.Reflection;
 
 namespace NetBanana.BaseDLL
 {
-	public sealed class NetworkService : IService, ITickable, IReceiveData, IInitable, IDisposable
-	{
-		public bool IsPersistance => true;
+    public sealed class NetworkService : IService, ITickable, IReceiveData, IInitable, IDisposable
+    {
+        public bool IsPersistance => true;
 
-		ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
-		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
-		PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
-		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
+        ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
+        PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
+        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-		public bool IsServer = false;
-		public long RandSeed = 0;
+        public bool IsServer = false;
+        public long RandSeed = 0;
 
-		private UdpConnection _connection;
+        private UdpConnection _connection;
 
-		private const float MAX_TIMEOUT_SECONDS = 3000f;
+        private const float MAX_TIMEOUT_SECONDS = 3000f;
 
-		public Dictionary<int, Client> Connections = new Dictionary<int, Client>();
-		public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
+        public Dictionary<int, Client> Connections = new Dictionary<int, Client>();
+        public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
 
-		private bool _relayMode = false;
-		private readonly HashSet<int> _nonForwardablePacketTypes = new HashSet<int>
-		{
-			-1,
-			0,
-			1,
-			10,
-			30,
-			40,
-			41,
-			50,
-			51,
-			52,
-			60,
-			101,
-			102,
-		};
+        private bool _relayMode = false;
+        private readonly HashSet<int> _nonForwardablePacketTypes = new HashSet<int>
+        {
+            -1,
+            0,
+            1,
+            10,
+            30,
+            40,
+            41,
+            50,
+            51,
+            52,
+            60,
+            101,
+            102,
+        };
 
-		public void EnableRelayMode() { _relayMode = true; }
-		public bool IsRelayMode => _relayMode;
+        public void EnableRelayMode() { _relayMode = true; }
+        public bool IsRelayMode => _relayMode;
 
-		public NetworkPacket CurrentlyHandlingPacket;
+        public NetworkPacket CurrentlyHandlingPacket;
 
-		private readonly Dictionary<PacketType, IMessageHandler> _messageHandlers = new Dictionary<PacketType, IMessageHandler>()
-		{
-			{ PacketType.AddClient, new AddClientHandler() },
-			{ PacketType.HandshakeClient, new HandShakeHandler() },
-			{ PacketType.HandshakeServer, new HandShakeAcknowledgeHandler() },
-			{ PacketType.Ping, new PingHandler() },
-			{ PacketType.Pong, new PongHandler() },
-			{ PacketType.MatchRequest, new MatchRequestHandler() },
-			{ PacketType.MatchRequestRejected, new MatchRequestRejectedHandler() },
-			{ PacketType.ServerRedirect, new ServerRedirectHandler() },
-			{ PacketType.GameplayTest, new GameplayTestHandler() },
-			{ PacketType.DisconnectNotify, new DisconnectNotifyHandler() },
-			{ PacketType.SpawnRequest, new SpawnRequestHandler() },
-			{ PacketType.SpawnApproval, new SpawnApprovalHandler() },
-			{ PacketType.DespawnRequest, new DespawnRequestHandler() },
-			{ PacketType.Despawn, new DespawnHandler() }
-		};
+        private Dictionary<PacketType, IMessageHandler> _messageHandlers;
 
-		private List<Client> _clientsToRemove = new List<Client>();
+        private List<Client> _clientsToRemove = new List<Client>();
 
-		private NetworkPacket packetToRead;
+        private NetworkPacket packetToRead;
 
-		public DateTime lastPing;
+        public DateTime lastPing;
 
-		public void StartClient(IPAddress ip, int port, string name)
-		{
-			IsServer = false;
-			_connection = new UdpConnection(ip, port, this);
+        public void StartClient(IPAddress ip, int port, string name)
+        {
+            IsServer = false;
+            _connection = new UdpConnection(ip, port, this);
 
-			ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
+            ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
 
-			InitializeConnection();
+            InitializeConnection();
 
-			packetToRead = PacketFactory.BuildMatchRequest(name, 0);
-			SendToServer(packetToRead);
-		}
+            packetToRead = PacketFactory.BuildMatchRequest(name, 0);
+            SendToServer(packetToRead);
+        }
 
-		public void StartServer(int port)
-		{
-			IsServer = true;
-			_connection = new UdpConnection(port, this);
+        public void StartServer(int port)
+        {
+            IsServer = true;
+            _connection = new UdpConnection(port, this);
 
-			RandSeed = DateTime.UtcNow.Millisecond;
-			NetBananaConsole.Error(RandSeed.ToString());
+            RandSeed = DateTime.UtcNow.Millisecond;
+            NetBananaConsole.Error(RandSeed.ToString());
 
-			ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
-			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
+            ServiceProvider.Instance.AddService<ServerManager>(new ServerManager());
+            ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 
-			InitializeConnection();
+            InitializeConnection();
 
-			lastPing = DateTime.UtcNow;
-		}
+            lastPing = DateTime.UtcNow;
+        }
 
-		private void InitializeConnection()
-		{
-			ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
+        private void InitializeConnection()
+        {
+            ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
 
-			PacketHandler.Init();
+            PacketHandler.Init();
 
-			InitializeMetadataHandlers();
-		}
+            InitializeMetadataHandlers();
+        }
 
         public void Init()
         {
@@ -128,414 +112,431 @@ namespace NetBanana.BaseDLL
 
         public void LateInit()
         {
+            _messageHandlers = new Dictionary<PacketType, IMessageHandler>()
+            {
+                { PacketType.AddClient, new AddClientHandler() },
+                { PacketType.HandshakeClient, new HandShakeHandler() },
+                { PacketType.HandshakeServer, new HandShakeAcknowledgeHandler() },
+                { PacketType.Ping, new PingHandler() },
+                { PacketType.Pong, new PongHandler() },
+                { PacketType.MatchRequest, new MatchRequestHandler() },
+                { PacketType.MatchRequestRejected, new MatchRequestRejectedHandler() },
+                { PacketType.ServerRedirect, new ServerRedirectHandler() },
+                { PacketType.GameplayTest, new GameplayTestHandler() },
+                { PacketType.DisconnectNotify, new DisconnectNotifyHandler() },
+                { PacketType.SpawnRequest, new SpawnRequestHandler() },
+                { PacketType.SpawnApproval, new SpawnApprovalHandler() },
+                { PacketType.DespawnRequest, new DespawnRequestHandler() },
+                { PacketType.Despawn, new DespawnHandler() }
+            };
         }
 
         private void InitializeMetadataHandlers()
-		{
-			EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
-			EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
-			EventBus.Subscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
-			EventBus.Subscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
-			EventBus.Subscribe<ExecutePacketEvent>(ExecutePacket);
-		}
-
-		public void Tick(float deltaTime)
-		{
-			if (_connection != null)
-			{
-				_connection.FlushReceiveData();
-				CheckLatency(deltaTime);
-				ServiceProvider.Instance.GetService<TaskerScheduler>().Tick(deltaTime);
-
-				if (ServiceProvider.Instance.ContainsService<ServerManager>())
-					ServerManager?.Tick(deltaTime);
-
-				if (ServiceProvider.Instance.ContainsService<ClientManager>())
-					ClientManager?.Tick(deltaTime);
-			}
-		}
-
-		private void CheckLatency(float deltaTime)
-		{
-			foreach (Client client in Connections.Values)
-			{
-				Connections[client.id].UpdatePingElapsed(deltaTime);
-
-				if (Connections[client.id].lastPingElapsed > MAX_TIMEOUT_SECONDS)
-				{
-					_clientsToRemove.Add(Connections[client.id]);
-				}
-			}
-
-			for (int i = _clientsToRemove.Count - 1; i >= 0; i--)
-			{
-				_clientsToRemove.RemoveAt(i);
-			}
-		}
-
-		private void AcknowledgeFirstCriticalPacket(
-			in SendAcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
-		{
-			NetBananaConsole.Error(
-				$"ACKNOWLEDGING PACKET OF TYPE {acknowledgeFirstCriticalPacketEvent.netPacket.packetType} WITH ID {acknowledgeFirstCriticalPacketEvent.netPacket.packetId}");
-
-			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
-				acknowledgeFirstCriticalPacketEvent.netPacket.packetType,
-				acknowledgeFirstCriticalPacketEvent.netPacket.packetId,
-				acknowledgeFirstCriticalPacketEvent.netPacket.clientId);
-
-			if (IsServer)
-				SendToConnection(netPacket, new IPEndPoint(new IPAddress(acknowledgeFirstCriticalPacketEvent.address), acknowledgeFirstCriticalPacketEvent.port));
-			else
-				SendToServer(netPacket);
-		}
-
-		private void AcknowledgeCriticalPacket(in SendAcknowledgeCriticalPacketEvent sendAcknowledgeCriticalPacketEvent)
-		{
-			NetBananaConsole.Error(
-				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeCriticalPacketEvent.netPacket.packetType} WITH ID {sendAcknowledgeCriticalPacketEvent.netPacket.packetId}");
-
-			NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
-				sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
-				sendAcknowledgeCriticalPacketEvent.netPacket.packetId,
-				sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
-
-			SendToConnection(netPacket, Connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
-		}
-
-		private void AcknowledgeImportantSortablePacket(
-			in SendAcknowledgeImportantSortablePacketEvent sendAcknowledgeImportantSortablePacketEvent)
-		{
-			NetBananaConsole.Error(
-				$"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeImportantSortablePacketEvent.packetType} WITH ID {sendAcknowledgeImportantSortablePacketEvent.packetID}");
-
-			NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
-				sendAcknowledgeImportantSortablePacketEvent.packetType,
-				sendAcknowledgeImportantSortablePacketEvent.packetID,
-				sendAcknowledgeImportantSortablePacketEvent.clientId);
-
-			SendToConnection(netPacket, Connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
-		}
-
-		private void AcknowledgeImportantPacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
-		{
-			NetworkPacket netPacket = PacketFactory.BuildImportantAcknowledge(
-				acknowledgeImportantPacketEvent.packetType, acknowledgeImportantPacketEvent.packetID,
-				acknowledgeImportantPacketEvent.clientId);
-
-			SendToConnection(netPacket, Connections[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
-
-			NetBananaConsole.Error("ACKNOWLEDGE PACKET");
-		}
-
-		private void ExecutePacket(in ExecutePacketEvent packetEvent)
-		{
-			IMessage message =
-				PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
-
-			message.LogData();
-
-			IPAddress IpAddress = new IPAddress(packetEvent.address);
-			IPEndPoint ipEndPoint = new IPEndPoint(IpAddress, packetEvent.port);
-
-			NetworkPacket effectivePacket = packetEvent.netPacket;
-			if (IsServer
-				&& ServiceProvider.Instance.ContainsService<ServerManager>()
-				&& ServerManager._ipToId.TryGetValue(ipEndPoint, out int resolvedId))
-			{
-				effectivePacket.clientId = resolvedId;
-			}
-
-			CurrentlyHandlingPacket = effectivePacket;
-			_messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
-
-			//TODO: change access to raise method to init. It should only occur one time
-
-			Type genericEventType = typeof(ProcessPacketEvent<>).MakeGenericType(message.GetType());
-
-			MethodInfo raiseMethod = typeof(EventBus)
-				.GetMethod("Raise", BindingFlags.Public | BindingFlags.Instance)
-				.MakeGenericMethod(genericEventType);
-
-			raiseMethod.Invoke(EventBus, new object[] { new object[] { message, effectivePacket } });
-
-			NetBananaConsole.Error("EXECUTED PACKET");
-		}
-
-		private void RelayForward(NetworkPacket packet, IPEndPoint senderIp)
-		{
-			NetBananaConsole.Error("I'M RELATYING IT");
-			BroadcastExcept(packet, packet.clientId);
-
-			if (!packet.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
-			{
-				if (packet.packetMetadata.HasFlag(PacketMetadata.Critical))
-				{
-					NetworkPacket ack = PacketFactory.BuildCriticalAcknowledge(packet.packetType, packet.packetId, packet.clientId);
-					SendToConnection(ack, senderIp);
-				}
-				else if (packet.packetMetadata.HasFlag(PacketMetadata.Important) && packet.packetMetadata.HasFlag(PacketMetadata.Sortable))
-				{
-					NetworkPacket ack = PacketFactory.BuildImportantSortableAcknowledge(packet.packetType, packet.packetId, packet.clientId);
-					SendToConnection(ack, senderIp);
-				}
-				else if (packet.packetMetadata.HasFlag(PacketMetadata.Important))
-				{
-					NetworkPacket ack = PacketFactory.BuildImportantAcknowledge(packet.packetType, packet.packetId, packet.clientId);
-					SendToConnection(ack, senderIp);
-				}
-			}
-		}
-
-		public void SendToConnection(NetworkPacket packet, IPEndPoint ip)
-		{
-			_connection.Send(packet.SerializePacket(), ip);
-		}
-
-		public void SendToServer(NetworkPacket packet)
-		{
-			_connection.Send(packet.SerializePacket());
-		}
-
-		public void StartClientOnGameServer(IPAddress ip, int port, string name)
-		{
-			IsServer = false;
-			_connection = new UdpConnection(ip, port, this);
-			ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
-			InitializeConnection();
-			NetworkPacket handshake = PacketFactory.BuildHandshakeClient(name);
-			SendToServer(handshake);
-		}
-
-		public void SendServerRedirect(IPAddress address, int port, int clientId, IPEndPoint to)
-		{
-			NetworkPacket packet = PacketFactory.BuildServerRedirect(address, port, clientId);
-			SendToConnection(packet, to);
-		}
-
-		public void SendMatchRequestRejected(string reason, int clientId, IPEndPoint to)
-		{
-			NetworkPacket packet = PacketFactory.BuildMatchRequestRejected(reason, clientId);
-			SendToConnection(packet, to);
-		}
-
-		public void Broadcast(NetworkPacket packet)
-		{
-			using (var iterator = Connections.GetEnumerator())
-			{
-				while (iterator.MoveNext())
-				{
-					SendToConnection(packet, iterator.Current.Value.ipEndPoint);
-				}
-			}
-		}
-
-		public void BroadcastExcept(NetworkPacket packet, int excludedClientId)
-		{
-			packet.clientId = -1;
-			foreach (KeyValuePair<int, Client> kv in Connections)
-			{
-				if (kv.Key == excludedClientId) continue;
-				if (kv.Value.ipEndPoint == null) continue;
-				NetworkPacket copy = packet;
-				if (!_relayMode) copy.clientId = -1;
-				SendToConnection(copy, kv.Value.ipEndPoint);
-			}
-		}
-
-		public void RelayGameplayTest(PacketMetadata tier, int senderId, string text)
-		{
-			NetBananaConsole.Error($"RELAY [{tier}] from senderId={senderId} to {Connections.Count - 1} recipients");
-			foreach (KeyValuePair<int, Client> kv in Connections)
-			{
-				if (kv.Key == senderId) continue;
-				if (kv.Value.ipEndPoint == null) continue;
-				NetBananaConsole.Error($"RELAY SEND [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
-				NetworkPacket fwd = PacketFactory.BuildGameplayTest(tier, senderId, text, kv.Key);
-				SendToConnection(fwd, kv.Value.ipEndPoint);
-			}
-		}
-
-		public void SendGameplayTest(PacketMetadata tier, string text)
-		{
-			if (IsServer)
-			{
-				NetBananaConsole.Error($"SEND SERVER BROADCAST [{tier}] to {Connections.Count} clients");
-				foreach (KeyValuePair<int, Client> kv in Connections)
-				{
-					if (kv.Value.ipEndPoint == null) continue;
-					NetBananaConsole.Error($"SEND SERVER [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
-					NetworkPacket outgoing = PacketFactory.BuildGameplayTest(tier, -1, text, kv.Key);
-					SendToConnection(outgoing, kv.Value.ipEndPoint);
-				}
-				return;
-			}
-
-			int myId = ClientManager.MyID;
-			NetBananaConsole.Error($"SEND CLIENT [{tier}] myId={myId} text=\"{text}\"");
-			NetworkPacket clientPacket = PacketFactory.BuildGameplayTest(tier, -1, text, myId);
-			SendToServer(clientPacket);
-		}
-
-		public void SimplePacket()
-		{
-			SendGameplayTest(PacketMetadata.Simple, $"test Simple {DateTime.UtcNow:HH:mm:ss.fff}");
-		}
-
-		public void SortablePacket()
-		{
-			SendGameplayTest(PacketMetadata.Sortable, $"test Sortable {DateTime.UtcNow:HH:mm:ss.fff}");
-		}
-
-		public void ImportantPacket()
-		{
-			SendGameplayTest(PacketMetadata.Important, $"test Important {DateTime.UtcNow:HH:mm:ss.fff}");
-		}
-
-		public void ImportantSortablePacket()
-		{
-			SendGameplayTest(PacketMetadata.ImportantSortable, $"test ImportantSortable {DateTime.UtcNow:HH:mm:ss.fff}");
-		}
-
-		public void CriticalPacket()
-		{
-			SendGameplayTest(PacketMetadata.Critical, $"test Critical {DateTime.UtcNow:HH:mm:ss.fff}");
-		}
-
-		public void CriticalEncryptedPacket()
-		{
-			SendGameplayTest(PacketMetadata.CriticalEncrypted, $"test CriticalEncrypted {DateTime.UtcNow:HH:mm:ss.fff}");
-		}
-
-		public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
-		{
-			packetToRead = NetworkPacket.DeserializePacket(data);
-
-			if (packetToRead.packetType == PacketType.CorruptedMessage)
-			{
-				NetBananaConsole.Error("Corrupted packet received and declined.");
-				return;
-			}
-
-			bool isKnownClient = Connections.ContainsKey(packetToRead.clientId)
-				&& (!IsServer || packetToRead.clientId != -1);
-
-			if (isKnownClient && IsServer && Connections.TryGetValue(packetToRead.clientId, out Client activeClient))
-			{
-				activeClient.lastPingElapsed = 0;
-				activeClient.lastActivityElapsed = 0;
-			}
-
-			NetBananaConsole.Error($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
-
-			if (!isKnownClient)
-			{
-				PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
-			}
-			else
-			{
-				if (IsServer && _relayMode
-					&& !_nonForwardablePacketTypes.Contains(packetToRead.packetType.Value)
-					&& !packetToRead.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
-				{
-					RelayForward(packetToRead, ipEndpoint);
-					return;
-				}
-				PacketHandler.HandlePacket(packetToRead, ipEndpoint);
-			}
-		}
-
-		public void AcknowledgeHandshake(IPEndPoint ip, int id)
-		{
-			NetworkPacket packet = PacketFactory.BuildHandshakeServer(ServerManager.Clients, id, RandSeed);
-			SendToConnection(packet, ip);
-		}
-
-		public void RemoveClient(IPEndPoint ip, bool voluntarily = true)
-		{
-			if (IsServer)
-			{
-				if (_ipToId.ContainsKey(ip))
-				{
-					int id = _ipToId[ip];
-					_ipToId.Remove(ip);
-					Connections.Remove(id);
-
-					NetBananaConsole.Error($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
-				}
-			}
-			else
-			{
-				_ipToId.Clear();
-				Connections.Clear();
-				_connection?.Close();
-				_connection = null;
-			}
-		}
-
-		public NetworkPacket CustomPacket(PacketType packetType, PacketMetadata metadata, int clientId, byte[] payload)
-		{
-			return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
-		}
-
-		public int MyClientId => IsServer ? -1 : ClientManager.MyID;
-
-		public void SendMatchRequest(string name, int trackId)
-		{
-			NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId);
-			SendToServer(packet);
-		}
-
-		public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
-		{
-			PacketType packetType = new PacketType(id);
-			PacketHandler.RegisterMessage(packetType, prototype);
-			_messageHandlers[packetType] = handler;
-		}
-
-		public void UnregisterPacketType(int id)
-		{
-			PacketType packetType = new PacketType(id);
-			PacketHandler.UnregisterMessage(packetType);
-			_messageHandlers.Remove(packetType);
-		}
-
-	
-
-		public void Dispose()
-		{
-			SendDisconnectNotify();
-
-			_ipToId.Clear();
-			Connections.Clear();
-			_connection?.Close();
-			_connection = null;
-		}
-
-		private void SendDisconnectNotify()
-		{
-			if (_connection != null)
-			{
-				if (!IsServer)
-				{
-					int MyID = ClientManager.MyID;
-					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
-						PacketMetadata.Simple,
-						MyID, Array.Empty<byte>());
-
-					SendToServer(packet);
-				}
-				else
-				{
-					int MyID = 0;
-
-					NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
-						PacketMetadata.Critical,
-						MyID, Array.Empty<byte>());
-
-					Broadcast(packet);
-				}
-			}
-		}
-	}
+        {
+            EventBus.Subscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
+            EventBus.Subscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
+            EventBus.Subscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
+            EventBus.Subscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
+            EventBus.Subscribe<ExecutePacketEvent>(ExecutePacket);
+        }
+
+        public void Tick(float deltaTime)
+        {
+            if (_connection != null)
+            {
+                _connection.FlushReceiveData();
+                CheckLatency(deltaTime);
+                ServiceProvider.Instance.GetService<TaskerScheduler>().Tick(deltaTime);
+
+                if (ServiceProvider.Instance.ContainsService<ServerManager>())
+                    ServerManager?.Tick(deltaTime);
+
+                if (ServiceProvider.Instance.ContainsService<ClientManager>())
+                    ClientManager?.Tick(deltaTime);
+            }
+        }
+
+        private void CheckLatency(float deltaTime)
+        {
+            foreach (Client client in Connections.Values)
+            {
+                Connections[client.id].UpdatePingElapsed(deltaTime);
+
+                if (Connections[client.id].lastPingElapsed > MAX_TIMEOUT_SECONDS)
+                {
+                    _clientsToRemove.Add(Connections[client.id]);
+                }
+            }
+
+            for (int i = _clientsToRemove.Count - 1; i >= 0; i--)
+            {
+                _clientsToRemove.RemoveAt(i);
+            }
+        }
+
+        private void AcknowledgeFirstCriticalPacket(
+            in SendAcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
+        {
+            NetBananaConsole.Error(
+                $"ACKNOWLEDGING PACKET OF TYPE {acknowledgeFirstCriticalPacketEvent.netPacket.packetType} WITH ID {acknowledgeFirstCriticalPacketEvent.netPacket.packetId}");
+
+            NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
+                acknowledgeFirstCriticalPacketEvent.netPacket.packetType,
+                acknowledgeFirstCriticalPacketEvent.netPacket.packetId,
+                acknowledgeFirstCriticalPacketEvent.netPacket.clientId);
+
+            if (IsServer)
+                SendToConnection(netPacket, new IPEndPoint(new IPAddress(acknowledgeFirstCriticalPacketEvent.address), acknowledgeFirstCriticalPacketEvent.port));
+            else
+                SendToServer(netPacket);
+        }
+
+        private void AcknowledgeCriticalPacket(in SendAcknowledgeCriticalPacketEvent sendAcknowledgeCriticalPacketEvent)
+        {
+            NetBananaConsole.Error(
+                $"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeCriticalPacketEvent.netPacket.packetType} WITH ID {sendAcknowledgeCriticalPacketEvent.netPacket.packetId}");
+
+            NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
+                sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
+                sendAcknowledgeCriticalPacketEvent.netPacket.packetId,
+                sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
+
+            SendToConnection(netPacket, Connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
+        }
+
+        private void AcknowledgeImportantSortablePacket(
+            in SendAcknowledgeImportantSortablePacketEvent sendAcknowledgeImportantSortablePacketEvent)
+        {
+            NetBananaConsole.Error(
+                $"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeImportantSortablePacketEvent.packetType} WITH ID {sendAcknowledgeImportantSortablePacketEvent.packetID}");
+
+            NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
+                sendAcknowledgeImportantSortablePacketEvent.packetType,
+                sendAcknowledgeImportantSortablePacketEvent.packetID,
+                sendAcknowledgeImportantSortablePacketEvent.clientId);
+
+            SendToConnection(netPacket, Connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
+        }
+
+        private void AcknowledgeImportantPacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
+        {
+            NetworkPacket netPacket = PacketFactory.BuildImportantAcknowledge(
+                acknowledgeImportantPacketEvent.packetType, acknowledgeImportantPacketEvent.packetID,
+                acknowledgeImportantPacketEvent.clientId);
+
+            SendToConnection(netPacket, Connections[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
+
+            NetBananaConsole.Error("ACKNOWLEDGE PACKET");
+        }
+
+        private void ExecutePacket(in ExecutePacketEvent packetEvent)
+        {
+            IMessage message =
+                PacketHandler.GetMessage(packetEvent.netPacket.packetType, packetEvent.netPacket.payload);
+
+            message.LogData();
+
+            IPAddress IpAddress = new IPAddress(packetEvent.address);
+            IPEndPoint ipEndPoint = new IPEndPoint(IpAddress, packetEvent.port);
+
+            NetworkPacket effectivePacket = packetEvent.netPacket;
+            if (IsServer
+                && ServiceProvider.Instance.ContainsService<ServerManager>()
+                && ServerManager._ipToId.TryGetValue(ipEndPoint, out int resolvedId))
+            {
+                effectivePacket.clientId = resolvedId;
+            }
+
+            CurrentlyHandlingPacket = effectivePacket;
+            _messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
+
+            //TODO: change access to raise method to init. It should only occur one time
+
+            Type genericEventType = typeof(ProcessPacketEvent<>).MakeGenericType(message.GetType());
+
+            MethodInfo raiseMethod = typeof(EventBus)
+                .GetMethod("Raise", BindingFlags.Public | BindingFlags.Instance)
+                .MakeGenericMethod(genericEventType);
+
+            raiseMethod.Invoke(EventBus, new object[] { new object[] { message, effectivePacket } });
+
+            NetBananaConsole.Error("EXECUTED PACKET");
+        }
+
+        private void RelayForward(NetworkPacket packet, IPEndPoint senderIp)
+        {
+            NetBananaConsole.Error("I'M RELATYING IT");
+            BroadcastExcept(packet, packet.clientId);
+
+            if (!packet.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
+            {
+                if (packet.packetMetadata.HasFlag(PacketMetadata.Critical))
+                {
+                    NetworkPacket ack = PacketFactory.BuildCriticalAcknowledge(packet.packetType, packet.packetId, packet.clientId);
+                    SendToConnection(ack, senderIp);
+                }
+                else if (packet.packetMetadata.HasFlag(PacketMetadata.Important) && packet.packetMetadata.HasFlag(PacketMetadata.Sortable))
+                {
+                    NetworkPacket ack = PacketFactory.BuildImportantSortableAcknowledge(packet.packetType, packet.packetId, packet.clientId);
+                    SendToConnection(ack, senderIp);
+                }
+                else if (packet.packetMetadata.HasFlag(PacketMetadata.Important))
+                {
+                    NetworkPacket ack = PacketFactory.BuildImportantAcknowledge(packet.packetType, packet.packetId, packet.clientId);
+                    SendToConnection(ack, senderIp);
+                }
+            }
+        }
+
+        public void SendToConnection(NetworkPacket packet, IPEndPoint ip)
+        {
+            _connection.Send(packet.SerializePacket(), ip);
+        }
+
+        public void SendToServer(NetworkPacket packet)
+        {
+            _connection.Send(packet.SerializePacket());
+        }
+
+        public void StartClientOnGameServer(IPAddress ip, int port, string name)
+        {
+            IsServer = false;
+            _connection = new UdpConnection(ip, port, this);
+            ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
+            InitializeConnection();
+            NetworkPacket handshake = PacketFactory.BuildHandshakeClient(name);
+            SendToServer(handshake);
+        }
+
+        public void SendServerRedirect(IPAddress address, int port, int clientId, IPEndPoint to)
+        {
+            NetworkPacket packet = PacketFactory.BuildServerRedirect(address, port, clientId);
+            SendToConnection(packet, to);
+        }
+
+        public void SendMatchRequestRejected(string reason, int clientId, IPEndPoint to)
+        {
+            NetworkPacket packet = PacketFactory.BuildMatchRequestRejected(reason, clientId);
+            SendToConnection(packet, to);
+        }
+
+        public void Broadcast(NetworkPacket packet)
+        {
+            using (var iterator = Connections.GetEnumerator())
+            {
+                while (iterator.MoveNext())
+                {
+                    SendToConnection(packet, iterator.Current.Value.ipEndPoint);
+                }
+            }
+        }
+
+        public void BroadcastExcept(NetworkPacket packet, int excludedClientId)
+        {
+            packet.clientId = -1;
+            foreach (KeyValuePair<int, Client> kv in Connections)
+            {
+                if (kv.Key == excludedClientId) continue;
+                if (kv.Value.ipEndPoint == null) continue;
+                NetworkPacket copy = packet;
+                if (!_relayMode) copy.clientId = -1;
+                SendToConnection(copy, kv.Value.ipEndPoint);
+            }
+        }
+
+        public void RelayGameplayTest(PacketMetadata tier, int senderId, string text)
+        {
+            NetBananaConsole.Error($"RELAY [{tier}] from senderId={senderId} to {Connections.Count - 1} recipients");
+            foreach (KeyValuePair<int, Client> kv in Connections)
+            {
+                if (kv.Key == senderId) continue;
+                if (kv.Value.ipEndPoint == null) continue;
+                NetBananaConsole.Error($"RELAY SEND [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
+                NetworkPacket fwd = PacketFactory.BuildGameplayTest(tier, senderId, text, kv.Key);
+                SendToConnection(fwd, kv.Value.ipEndPoint);
+            }
+        }
+
+        public void SendGameplayTest(PacketMetadata tier, string text)
+        {
+            if (IsServer)
+            {
+                NetBananaConsole.Error($"SEND SERVER BROADCAST [{tier}] to {Connections.Count} clients");
+                foreach (KeyValuePair<int, Client> kv in Connections)
+                {
+                    if (kv.Value.ipEndPoint == null) continue;
+                    NetBananaConsole.Error($"SEND SERVER [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
+                    NetworkPacket outgoing = PacketFactory.BuildGameplayTest(tier, -1, text, kv.Key);
+                    SendToConnection(outgoing, kv.Value.ipEndPoint);
+                }
+                return;
+            }
+
+            int myId = ClientManager.MyID;
+            NetBananaConsole.Error($"SEND CLIENT [{tier}] myId={myId} text=\"{text}\"");
+            NetworkPacket clientPacket = PacketFactory.BuildGameplayTest(tier, -1, text, myId);
+            SendToServer(clientPacket);
+        }
+
+        public void SimplePacket()
+        {
+            SendGameplayTest(PacketMetadata.Simple, $"test Simple {DateTime.UtcNow:HH:mm:ss.fff}");
+        }
+
+        public void SortablePacket()
+        {
+            SendGameplayTest(PacketMetadata.Sortable, $"test Sortable {DateTime.UtcNow:HH:mm:ss.fff}");
+        }
+
+        public void ImportantPacket()
+        {
+            SendGameplayTest(PacketMetadata.Important, $"test Important {DateTime.UtcNow:HH:mm:ss.fff}");
+        }
+
+        public void ImportantSortablePacket()
+        {
+            SendGameplayTest(PacketMetadata.ImportantSortable, $"test ImportantSortable {DateTime.UtcNow:HH:mm:ss.fff}");
+        }
+
+        public void CriticalPacket()
+        {
+            SendGameplayTest(PacketMetadata.Critical, $"test Critical {DateTime.UtcNow:HH:mm:ss.fff}");
+        }
+
+        public void CriticalEncryptedPacket()
+        {
+            SendGameplayTest(PacketMetadata.CriticalEncrypted, $"test CriticalEncrypted {DateTime.UtcNow:HH:mm:ss.fff}");
+        }
+
+        public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
+        {
+            packetToRead = NetworkPacket.DeserializePacket(data);
+
+            if (packetToRead.packetType == PacketType.CorruptedMessage)
+            {
+                NetBananaConsole.Error("Corrupted packet received and declined.");
+                return;
+            }
+
+            bool isKnownClient = Connections.ContainsKey(packetToRead.clientId)
+                && (!IsServer || packetToRead.clientId != -1);
+
+            if (isKnownClient && IsServer && Connections.TryGetValue(packetToRead.clientId, out Client activeClient))
+            {
+                activeClient.lastPingElapsed = 0;
+                activeClient.lastActivityElapsed = 0;
+            }
+
+            NetBananaConsole.Error($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
+
+            if (!isKnownClient)
+            {
+                PacketHandler.HandleFirstPacket(packetToRead, ipEndpoint);
+            }
+            else
+            {
+                if (IsServer && _relayMode
+                    && !_nonForwardablePacketTypes.Contains(packetToRead.packetType.Value)
+                    && !packetToRead.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
+                {
+                    RelayForward(packetToRead, ipEndpoint);
+                    return;
+                }
+                PacketHandler.HandlePacket(packetToRead, ipEndpoint);
+            }
+        }
+
+        public void AcknowledgeHandshake(IPEndPoint ip, int id)
+        {
+            NetworkPacket packet = PacketFactory.BuildHandshakeServer(ServerManager.Clients, id, RandSeed);
+            SendToConnection(packet, ip);
+        }
+
+        public void RemoveClient(IPEndPoint ip, bool voluntarily = true)
+        {
+            if (IsServer)
+            {
+                if (_ipToId.ContainsKey(ip))
+                {
+                    int id = _ipToId[ip];
+                    _ipToId.Remove(ip);
+                    Connections.Remove(id);
+
+                    NetBananaConsole.Error($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
+                }
+            }
+            else
+            {
+                _ipToId.Clear();
+                Connections.Clear();
+                _connection?.Close();
+                _connection = null;
+            }
+        }
+
+        public NetworkPacket CustomPacket(PacketType packetType, PacketMetadata metadata, int clientId, byte[] payload)
+        {
+            return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
+        }
+
+        public int MyClientId => IsServer ? -1 : ClientManager.MyID;
+
+        public void SendMatchRequest(string name, int trackId)
+        {
+            NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId);
+            SendToServer(packet);
+        }
+
+        public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
+        {
+            PacketType packetType = new PacketType(id);
+            PacketHandler.RegisterMessage(packetType, prototype);
+            _messageHandlers[packetType] = handler;
+        }
+
+        public void UnregisterPacketType(int id)
+        {
+            PacketType packetType = new PacketType(id);
+            PacketHandler.UnregisterMessage(packetType);
+            _messageHandlers.Remove(packetType);
+        }
+
+
+
+        public void Dispose()
+        {
+            SendDisconnectNotify();
+
+            _ipToId.Clear();
+            Connections.Clear();
+            _connection?.Close();
+            _connection = null;
+        }
+
+        private void SendDisconnectNotify()
+        {
+            if (_connection != null)
+            {
+                if (!IsServer)
+                {
+                    int MyID = ClientManager.MyID;
+                    NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
+                        PacketMetadata.Simple,
+                        MyID, Array.Empty<byte>());
+
+                    SendToServer(packet);
+                }
+                else
+                {
+                    int MyID = 0;
+
+                    NetworkPacket packet = PacketFactory.GetCustomPacket(PacketType.DisconnectNotify,
+                        PacketMetadata.Critical,
+                        MyID, Array.Empty<byte>());
+
+                    Broadcast(packet);
+                }
+            }
+        }
+    }
 }
