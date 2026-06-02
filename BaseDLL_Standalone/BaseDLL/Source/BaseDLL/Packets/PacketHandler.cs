@@ -30,6 +30,8 @@ namespace NetBanana
 
 		public static void Init()
 		{
+			Teardown();
+
 			_messageHandlers = new Dictionary<int, IMessage>()
 			{
 				{ PacketType.HandshakeClient.Value, new NetHandShake() },
@@ -57,6 +59,19 @@ namespace NetBanana
 				{ PacketMetadata.ImportantSortable, new ImportantSortablePacketHandler()},
 				{ PacketMetadata.Critical, new CriticalPacketHandler()},
 			};
+		}
+
+		public static void Teardown()
+		{
+			if (_metadataHandlers != null)
+			{
+				foreach (MetadataHandler handler in _metadataHandlers.Values)
+				{
+					handler.Teardown();
+				}
+
+				_metadataHandlers = null;
+			}
 		}
 
 		public static void RegisterMessage(PacketType packetType, IMessage prototype)

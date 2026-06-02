@@ -16,6 +16,11 @@ namespace NetBanana.Packets
             EventBus.Subscribe<ReceivedSimplePacketEvent>(Handle);
         }
 
+        public override void Teardown()
+        {
+            EventBus.UnSubscribe<ReceivedSimplePacketEvent>(Handle);
+        }
+
         private void Handle(in ReceivedSimplePacketEvent callback)
         {
             EventBus.Raise<ExecutePacketEvent>(callback.netPacket, callback.address, callback.port);

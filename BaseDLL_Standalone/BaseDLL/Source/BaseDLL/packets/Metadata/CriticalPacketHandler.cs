@@ -31,6 +31,14 @@ namespace NetBanana.Packets
             EventBus.Subscribe<SentCriticalPacketEvent>(HandleSend);
         }
 
+        public override void Teardown()
+        {
+            EventBus.UnSubscribe<ReceivedFirstCriticalPacketEvent>(HandleFirstReceive);
+            EventBus.UnSubscribe<ReceivedCriticalPacketEvent>(HandleReceive);
+            EventBus.UnSubscribe<ReceivedAcknowledgeCriticalPacketEvent>(HandleReceiveAcknowledge);
+            EventBus.UnSubscribe<SentCriticalPacketEvent>(HandleSend);
+        }
+
         private void HandleFirstReceive(in ReceivedFirstCriticalPacketEvent receivedCriticalPacketEvent)
         {
             NetBananaConsole.Error("Handling critical packet");
@@ -129,6 +137,7 @@ namespace NetBanana.Packets
 
             bool newEntry = false;
             bool executeFlag = false;
+            bool buffered = false;
 
             PacketType packetType = receivedCriticalPacketEvent.netPacket.packetType;
             int clientId = receivedCriticalPacketEvent.netPacket.clientId;
@@ -172,6 +181,8 @@ namespace NetBanana.Packets
                     {
                         toExecutePackets[clientId][packetType].Add(receivedCriticalPacketEvent.netPacket.packetId, receivedCriticalPacketEvent.netPacket);
                     }
+
+                    buffered = true;
                 }
             }
 
@@ -184,9 +195,13 @@ namespace NetBanana.Packets
                 lastPacketIds[clientId][packetType] = receivedCriticalPacketEvent.netPacket.packetId;
                 ExecutePendingPackets(clientId, packetType);
             }
+            else if (buffered)
+            {
+                NetBananaConsole.Error($"CRITICAL WAITING type={packetType} clientId={clientId} missing earlier packet, saved id={receivedCriticalPacketEvent.netPacket.packetId} to execute later (need id={lastPacketIds[clientId][packetType] + 1} next, lastId={lastPacketIds[clientId][packetType]})");
+            }
             else
             {
-                NetBananaConsole.Error($"CRITICAL DROPPED type={packetType} clientId={clientId} packetId={receivedCriticalPacketEvent.netPacket.packetId} lastId={lastPacketIds[clientId][packetType]}");
+                NetBananaConsole.Error($"CRITICAL DROPPED type={packetType} clientId={clientId} packetId={receivedCriticalPacketEvent.netPacket.packetId} already processed (lastId={lastPacketIds[clientId][packetType]})");
             }
 
         }

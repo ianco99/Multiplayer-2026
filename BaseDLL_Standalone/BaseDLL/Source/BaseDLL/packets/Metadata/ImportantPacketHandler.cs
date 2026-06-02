@@ -28,6 +28,13 @@ namespace NetBanana.Packets
             EventBus.Subscribe<SentImportantPacketEvent>(HandleSend);
         }
 
+        public override void Teardown()
+        {
+            EventBus.UnSubscribe<ReceivedImportantPacketEvent>(HandleReceive);
+            EventBus.UnSubscribe<ReceivedImportantAcknowledgePacketEvent>(HandleReceiveAcknowledge);
+            EventBus.UnSubscribe<SentImportantPacketEvent>(HandleSend);
+        }
+
         public void HandleReceive(in ReceivedImportantPacketEvent receivePacketEvent)
         {
             NetBananaConsole.Log("Handling important packet");

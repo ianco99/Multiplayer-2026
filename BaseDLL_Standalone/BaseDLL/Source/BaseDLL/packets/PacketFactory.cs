@@ -131,11 +131,11 @@ namespace NetBanana.Packets
 				payload);
 		}
 
-		public NetworkPacket BuildSpawnRequest(int networkId, int typeId, int ownerId, Vector3 spawnPosition, Quaternion spawnRotation)
+		public NetworkPacket BuildSpawnRequest(int senderId, int typeId, int ownerId, Vector3 spawnPosition, Quaternion spawnRotation)
 		{
 			byte[] payload = new NetSpawnRequest(typeId,ownerId, spawnPosition, spawnRotation).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.SpawnRequest, PacketMetadata.Critical,
-				NextIdFor(PacketType.SpawnRequest), networkId, payload);
+				NextIdFor(PacketType.SpawnRequest), senderId, payload);
 		}
 
 		public NetworkPacket BuildSpawnApproval(int typeId, int ownerClientId, uint entityInstanceId, Vector3 spawnPosition, Quaternion spawnRotation)

@@ -24,6 +24,11 @@ namespace NetBanana.Packets
             EventBus.Subscribe<ReceivedSortablePacketEvent>(Handle);
         }
 
+        public override void Teardown()
+        {
+            EventBus.UnSubscribe<ReceivedSortablePacketEvent>(Handle);
+        }
+
         public void Handle(in ReceivedSortablePacketEvent receivePacketEvent)
         {
             NetBananaConsole.Log("Handling sortable packet");

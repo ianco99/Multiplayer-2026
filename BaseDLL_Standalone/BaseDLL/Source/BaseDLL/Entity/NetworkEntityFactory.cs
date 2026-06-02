@@ -10,17 +10,6 @@ namespace NetBanana.Entities
     internal class NetworkEntityFactory : IService, IDisposable
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkEntityRegistry NetworkEntityRegistry => ServiceProvider.Instance.GetService<NetworkEntityRegistry>();
-
-        private Dictionary<string, Type> entityClassNameToType;
-        private Dictionary<string, Type> entityTypeNameToType;
-        private Dictionary<Type, ConstructorInfo> entityConstructors;
-        private MethodInfo registerEntityMethod;
-        private MethodInfo raiseEntityCreatedMethod;
-
-        private MethodInfo subscribeToCreationMethod;
-        private MethodInfo unsubscribeMethod;
-        private MethodInfo raiseEntityRequestAcceptedMethod;
 
         private uint lastAssignedEntityId;
 

@@ -3,6 +3,7 @@ using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
+using NetBanana.Entities;
 using NetBanana.Events;
 using NetBanana.Logs;
 using NetBanana.Messages.Handlers;
@@ -51,6 +52,7 @@ namespace NetBanana.BaseDLL
             60,
             101,
             102,
+            120,
         };
 
         public void EnableRelayMode() { _relayMode = true; }
@@ -68,6 +70,8 @@ namespace NetBanana.BaseDLL
 
         public void StartClient(IPAddress ip, int port, string name)
         {
+            TeardownConnection();
+
             IsServer = false;
             _connection = new UdpConnection(ip, port, this);
 
@@ -81,6 +85,8 @@ namespace NetBanana.BaseDLL
 
         public void StartServer(int port)
         {
+            TeardownConnection();
+
             IsServer = true;
             _connection = new UdpConnection(port, this);
 
@@ -98,7 +104,6 @@ namespace NetBanana.BaseDLL
         private void InitializeConnection()
         {
             ServiceProvider.Instance.AddService<NetworkRandomRegistry>(new NetworkRandomRegistry());
-
             PacketHandler.Init();
 
             InitializeMetadataHandlers();
@@ -109,6 +114,7 @@ namespace NetBanana.BaseDLL
             ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
+            ServiceProvider.Instance.AddService<NetworkEntityFactory>(new NetworkEntityFactory());
         }
 
         public void LateInit()
@@ -139,6 +145,30 @@ namespace NetBanana.BaseDLL
             EventBus.Subscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
             EventBus.Subscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
             EventBus.Subscribe<ExecutePacketEvent>(ExecutePacket);
+        }
+
+        private void TeardownMetadataHandlers()
+        {
+            EventBus.UnSubscribe<AcknowledgeImportantPacketEvent>(AcknowledgeImportantPacket);
+            EventBus.UnSubscribe<SendAcknowledgeImportantSortablePacketEvent>(AcknowledgeImportantSortablePacket);
+            EventBus.UnSubscribe<SendAcknowledgeCriticalPacketEvent>(AcknowledgeCriticalPacket);
+            EventBus.UnSubscribe<SendAcknowledgeFirstCriticalPacketEvent>(AcknowledgeFirstCriticalPacket);
+            EventBus.UnSubscribe<ExecutePacketEvent>(ExecutePacket);
+        }
+
+        private void TeardownConnection()
+        {
+            TeardownMetadataHandlers();
+            PacketHandler.Teardown();
+
+            _ipToId.Clear();
+            Connections.Clear();
+
+            if (_connection != null)
+            {
+                _connection.Close();
+                _connection = null;
+            }
         }
 
         public void Tick(float deltaTime)
@@ -301,6 +331,8 @@ namespace NetBanana.BaseDLL
 
         public void StartClientOnGameServer(IPAddress ip, int port, string name)
         {
+            TeardownConnection();
+
             IsServer = false;
             _connection = new UdpConnection(ip, port, this);
             ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
@@ -334,7 +366,6 @@ namespace NetBanana.BaseDLL
 
         public void BroadcastExcept(NetworkPacket packet, int excludedClientId)
         {
-            packet.clientId = -1;
             foreach (KeyValuePair<int, Client> kv in Connections)
             {
                 if (kv.Key == excludedClientId) continue;
@@ -411,14 +442,30 @@ namespace NetBanana.BaseDLL
 
         public void SpawnRequestPacket(int typeId, Vector3 spawnPosition, Quaternion spawnRotation)
         {
-            PacketFactory.BuildSpawnRequest(MyClientId, typeId, MyClientId, spawnPosition, spawnRotation);
+            if (!IsServer)
+            {
+                NetworkPacket packete = PacketFactory.BuildSpawnRequest(MyClientId, typeId, MyClientId, spawnPosition, spawnRotation);
+                SendToServer(packete);
+            }
+            else
+            {
+                NetBananaConsole.Error("Tried to request spawn while being server!");
+            }
         }
 
-        public void SpawnApprovalPacket(int typeId, uint entityInstanceId, Vector3 spawnPosition, Quaternion spawnRotation)
+        public void SpawnApprovalPacket(int typeId, uint entityInstanceId, int entityOwner, Vector3 spawnPosition, Quaternion spawnRotation)
         {
-            PacketFactory.BuildSpawnApproval(typeId, MyClientId, entityInstanceId, spawnPosition, spawnRotation);
+            if (IsServer)
+            {
+                NetworkPacket packete = PacketFactory.BuildSpawnApproval(typeId, entityOwner, entityInstanceId, spawnPosition, spawnRotation);
+                Broadcast(packete);
+            }
+            else
+            {
+                NetBananaConsole.Error("Tried to approve spawn while not being server!");
+            }
         }
-        
+
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
             packetToRead = NetworkPacket.DeserializePacket(data);
@@ -427,6 +474,14 @@ namespace NetBanana.BaseDLL
             {
                 NetBananaConsole.Error("Corrupted packet received and declined.");
                 return;
+            }
+
+            if (!IsServer
+                && packetToRead.clientId >= 0
+                && !Connections.ContainsKey(packetToRead.clientId))
+            {
+                Connections.Add(packetToRead.clientId, new Client(ipEndpoint, packetToRead.clientId, 0f, "RelayedPeer"));
+                NetBananaConsole.Error($"Registered relayed peer source clientId={packetToRead.clientId} via {ipEndpoint}");
             }
 
             bool isKnownClient = Connections.ContainsKey(packetToRead.clientId)

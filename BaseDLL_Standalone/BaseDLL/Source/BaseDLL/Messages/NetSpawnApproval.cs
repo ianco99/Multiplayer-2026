@@ -51,7 +51,7 @@ namespace NetBanana.Messages
             TypeId = BitConverter.ToInt32(message, sizeof(uint));
             OwnerClientId = BitConverter.ToInt32(message, sizeof(uint) + sizeof(int));
             Position = BitConverterExtensions.ToVector3(message, sizeof(uint) + sizeof(int) + sizeof(int));
-            Rotation = BitConverterExtensions.ToQuaternion(message, sizeof(uint) + sizeof(int) + sizeof(int) + BitConverterExtensions.SIZE_OF_QUATERNION);
+            Rotation = BitConverterExtensions.ToQuaternion(message, sizeof(uint) + sizeof(int) + sizeof(int) + BitConverterExtensions.SIZE_OF_VECTOR3);
         }
 
         public override void LogData()

@@ -15,9 +15,9 @@ namespace NetBanana.Entities
         {
             networkEntityTypeId = (int)parameters[0];
             networkEntityInstanceId = (uint)parameters[1];
-            networkEntityOwnerId = (int)parameters[1];
-            position = (Vector3)parameters[2];
-            rotation = (Quaternion)parameters[3];
+            networkEntityOwnerId = (int)parameters[2];
+            position = (Vector3)parameters[3];
+            rotation = (Quaternion)parameters[4];
         }
 
         public void Reset()

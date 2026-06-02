@@ -24,7 +24,9 @@ namespace NetBanana.Messages.Handlers
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            if (NetworkService.IsServer) return;
+            if (!NetworkService.IsServer) 
+                return;
+            
             int senderClientId = NetworkService.CurrentlyHandlingPacket.clientId;
             NetSpawnRequest request = (NetSpawnRequest)message;
             NetworkEntityFactory.CreateInstance(request.TypeId, request.SpawnPosition, request.SpawnRotation, senderClientId);
@@ -38,7 +40,7 @@ namespace NetBanana.Messages.Handlers
                 networkEntityCreatedEvent.position,
                 networkEntityCreatedEvent.rotation);
 
-            NetworkService.Broadcast(packet);
+            NetworkService.SpawnApprovalPacket(networkEntityCreatedEvent.networkEntityTypeId, networkEntityCreatedEvent.networkEntityInstanceId, networkEntityCreatedEvent.networkEntityOwnerId,networkEntityCreatedEvent.position, networkEntityCreatedEvent.rotation);
         }
     }
 }

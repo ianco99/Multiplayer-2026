@@ -11,4 +11,8 @@
     </Reference>
   </ItemGroup>
 
+  <Target Name="DeployBaseDll" AfterTargets="Build">
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\..\deploy-basedll.bat&quot; &quot;$(TargetPath)&quot;" />
+  </Target>
+
 </Project>

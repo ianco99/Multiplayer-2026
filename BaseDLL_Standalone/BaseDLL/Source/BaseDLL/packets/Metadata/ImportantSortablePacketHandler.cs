@@ -25,6 +25,13 @@ namespace NetBanana.Packets
             EventBus.Subscribe<SentImportantSortablePacketEvent>(HandleSend);
         }
 
+        public override void Teardown()
+        {
+            EventBus.UnSubscribe<ReceivedImportantSortablePacketEvent>(HandleReceive);
+            EventBus.UnSubscribe<SendAcknowledgeImportantSortablePacketEvent>(HandleReceiveAcknowledge);
+            EventBus.UnSubscribe<SentImportantSortablePacketEvent>(HandleSend);
+        }
+
         private void HandleSend(in SentImportantSortablePacketEvent sentImportantSortablePacket)
         {
             PacketType packetType = sentImportantSortablePacket.netPacket.packetType;
