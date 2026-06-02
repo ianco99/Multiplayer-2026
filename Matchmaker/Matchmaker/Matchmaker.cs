@@ -31,6 +31,8 @@ namespace Matchmaker
             Environment.GetEnvironmentVariable("RELAY_SERVER_EXE")
             ?? @"..\..\..\Server\Server\bin\Release\net8.0\Server.exe";
 
+        //Path is outPath\ServerBuild\ServerBuild.exe
+
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         
 
