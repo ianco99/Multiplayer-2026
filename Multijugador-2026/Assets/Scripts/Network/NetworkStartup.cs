@@ -36,42 +36,17 @@ namespace Gameplay
 			DontDestroyOnLoad(gameObject);
 
 			SetupNetworkServices();
-			RegisterGameplayTypes();
 		}
 
-
-		private void BroadcastRaceStart()
+		private IEnumerator StartConnectionFlow(float waitTime)
 		{
-			List<KeyValuePair<int, Client>> connections =
-				new List<KeyValuePair<int, Client>>(NetworkService.Connections);
-			NetBananaConsole.Error($"[NetworkStartup] Broadcasting race start to {connections.Count} connections");
-			for (int i = 0; i < connections.Count; i++)
-			{
-				if (connections[i].Value.ipEndPoint == null) continue;
-				NetworkPacket packet = NetworkService.CustomPacket(
-					new PacketType(0),
-					PacketMetadata.Critical,
-					connections[i].Key,
-					Array.Empty<byte>());
-				NetworkService.SendToConnection(packet, connections[i].Value.ipEndPoint);
-			}
-		}
+			yield return new WaitForSeconds(waitTime);
+			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnGameServerHandshakeAck);
 
-		private void HandshakeAckReceived(in ProcessPacketEvent<NetHandshakeAcknowledge> context)
-		{
-			if (IsGameServer)
-				RegisterGameplayTypes();
-		}
-
-
-		private IEnumerator StartConnectionFlow()
-		{
-			yield return new WaitForSeconds(5.0f);
 			NetBananaConsole.Error(
 				$"SENDING HANDSHAKE WITH INFORMATION: {GameSession.RedirectAddress} , {GameSession.RedirectPort} , {GameSession.PlayerName}");
 			NetworkService.StartClientOnGameServer(GameSession.RedirectAddress, GameSession.RedirectPort,
 				GameSession.PlayerName);
-			RegisterGameplayTypes();
 		}
 
 		private void OnGameServerHandshakeAck(in ProcessPacketEvent<NetHandshakeAcknowledge> context)
@@ -95,16 +70,21 @@ namespace Gameplay
 		private void OnLoggii(in ProcessPacketEvent<NetSpawnApproval> callback)
 		{
 			Debug.LogError("SEXO POR EL ORTO");
-		}
 
-		private void RegisterGameplayTypes()
-		{
+			Vector3 data = new Vector3(callback.message.Position.X, callback.message.Position.Y,
+				callback.message.Position.Z);
+			
+			Quaternion rotatt = new Quaternion(callback.message.Rotation.X, callback.message.Rotation.Y, callback.message.Rotation.Z, callback.message.Rotation.W);
+			
+			GameObject.Instantiate(carPrefabs[0], data, rotatt);
 		}
 
 		private void OnHandshakeAcknowledged(in ProcessPacketEvent<NetHandshakeAcknowledge> e)
 		{
-			NetworkService.SendMatchRequest(GameSession.PlayerName, GameSession.TrackId);
+			if (GameSession.bootstrappedSession == false)
+				NetworkService.SendMatchRequest(GameSession.PlayerName, GameSession.TrackId);
 		}
+
 
 		private void OnServerRedirect(in ProcessPacketEvent<NetServerRedirect> e)
 		{
@@ -113,16 +93,7 @@ namespace Gameplay
 			GameSession.RedirectPort = e.message.port;
 			string sceneName = GameSession.TrackId == 0 ? "Track0" : "Track1";
 			SceneManager.LoadScene(sceneName);
-			StartCoroutine(TryHandhsake());
-		}
-
-		private IEnumerator TryHandhsake()
-		{
-			yield return new WaitForSeconds(5.0f);
-
-			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnGameServerHandshakeAck);
-			StartCoroutine(StartConnectionFlow());
-			//BroadcastRaceStart();
+			StartCoroutine(StartConnectionFlow(5.0f));
 		}
 
 		private void OnGameplayTest(in ProcessPacketEvent<NetGameplayTest> e)
@@ -143,7 +114,7 @@ namespace Gameplay
 			{
 				Debug.LogError("[KEY G] Sending Spawn Request");
 
-				NetworkService.SpawnRequestPacket(0, System.Numerics.Vector3.Zero, System.Numerics.Quaternion.Identity);
+				NetworkService.SpawnRequestPacket(0, System.Numerics.Vector3.One * 5, System.Numerics.Quaternion.Identity);
 			}
 
 			if (Input.GetKeyDown(KeyCode.H))
@@ -181,6 +152,14 @@ namespace Gameplay
 		{
 			NetworkService.Dispose();
 			ServiceProvider.Instance.ClearAllServices();
+		}
+
+		public void ServerConnectionBootstrapper()
+		{
+			NetBananaConsole.Error("Redirecting!");
+			string sceneName = "Track0";
+			SceneManager.LoadScene(sceneName);
+			StartCoroutine(StartConnectionFlow(0.0f));
 		}
 	}
 }

@@ -49,7 +49,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!4 &3636103192064620457
 Transform:
   m_ObjectHideFlags: 0
@@ -690,7 +690,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7989805195648247861}
-  - component: {fileID: 6884744625044730717}
+  - component: {fileID: 2416394133837955508}
   m_Layer: 0
   m_Name: Player1
   m_TagString: Untagged
@@ -717,7 +717,7 @@ Transform:
   - {fileID: 9093467353170439378}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &6884744625044730717
+--- !u!114 &2416394133837955508
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -726,11 +726,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 6766223244974481894}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 86789e2cead6e5547b51ac4c6b2b43a8, type: 3}
+  m_Script: {fileID: 11500000, guid: 14dfa90469493e04d919dc88b7553611, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.NetPlayerCar
-  model: {fileID: 5071433664228600014}
-  camera: {fileID: 1263834961349937108}
+  m_EditorClassIdentifier: Assembly-CSharp::CarController
+  moveSpeed: 50
+  turnSpeed: 100
 --- !u!1 &9004189430245614823
 GameObject:
   m_ObjectHideFlags: 0

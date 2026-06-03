@@ -5,15 +5,17 @@ using NetBanana.BaseDLL;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
+internal sealed class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 {
     public Button connectBtn;
     public Button startServerBtn;
+    public Toggle serverToggle;
     public InputField addressInputField;
     public InputField portInputField;
     public InputField usernameInputField;
     public InputField trackIdInputField;
-
+    public NetworkStartup networkStartup;
+    
     NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
     protected override void Initialize()
@@ -33,7 +35,18 @@ public class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
             trackId = parsedTrack;
         GameSession.TrackId = trackId;
 
-        NetworkService.StartClient(ipAddress, port, usernameInputField.text);
+        if (serverToggle.isOn)
+        {
+            GameSession.RedirectAddress = ipAddress;
+            GameSession.RedirectPort = port;
+            GameSession.bootstrappedSession = true;
+            networkStartup.ServerConnectionBootstrapper();
+        }
+        else
+        {
+        NetworkService.StartClient(ipAddress, port, GameSession.PlayerName);
+        }
+
         SwitchToChatScreen();
     }
 

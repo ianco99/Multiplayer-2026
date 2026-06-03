@@ -8,5 +8,6 @@ namespace Gameplay
         public static IPAddress RedirectAddress;
         public static int RedirectPort;
         public static string PlayerName;
+        public static bool bootstrappedSession;
     }
 }

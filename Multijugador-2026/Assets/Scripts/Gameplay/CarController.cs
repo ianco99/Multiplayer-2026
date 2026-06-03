@@ -29,14 +29,6 @@ public class CarController : MonoBehaviour
 
     private void Movement()
     {
-        if (Mathf.Abs(moveInput) > 0.05f)
-        {
-            rb.AddForce(rb.transform.forward * moveInput * moveSpeed, ForceMode.Acceleration);
-        }
-
-        if (Mathf.Abs(turnInput) > 0.05f)
-        {
-            rb.AddTorque(rb.transform.up * turnInput * turnSpeed, ForceMode.VelocityChange);
-        }
+        //REPLACE WITH CHARACTER CONTROLLER MOVEMENT (GOAT)
     }
 }
