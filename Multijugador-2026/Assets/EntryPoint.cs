@@ -10,13 +10,41 @@ using UnityEngine;
 
 public class Node
 {
+    private Node parent;
     private int id;
     private List<Node> childNodes;
 
+    public Node(int id)
+    {
+        //root
+        id = id;
+        parent = this;
+        childNodes = new List<Node>();
+    }
+
+    public Node(Node parent, int id)
+    {
+        this.parent = parent;
+        this.id = id;
+        childNodes = new List<Node>();
+    }
+
     public void AddChild(Node childNode)
     {
-
+        childNodes.Add(childNode);
     }
+
+    public void RemoveChild(Node childNode)
+    {
+        childNodes.Remove(childNode);
+    }
+
+    public void GetChild(int id)
+    {
+        childNodes[id] = this;
+    }
+
+    public int GetChildCount() => childNodes.Count;
 }
 
 internal class EntryPoint : MonoBehaviour
@@ -30,11 +58,16 @@ internal class EntryPoint : MonoBehaviour
         object currentNode = this;
         Type currentType = GetType();
 
-        Inspect(currentNode, currentType);
+
+        Node root = new Node(-1);
+
+        Inspect(currentNode, currentType, root);
+
+        Debug.Log(root.ToString());
     }
 
 
-    private void Inspect(object currentNode, Type currentType)
+    private void Inspect(object currentNode, Type currentType, Node parentNode)
     {
         //if(currentNode == null)
         //{
@@ -42,7 +75,6 @@ internal class EntryPoint : MonoBehaviour
         //return;
         //}
 
-        ConcurrentPool
 
         foreach (FieldInfo field in currentType.GetFields(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance))
         {
@@ -51,14 +83,17 @@ internal class EntryPoint : MonoBehaviour
             if (netAttribute != null)
             {
                 Debug.Log(netAttribute.id + " - " + field.Name);
+                Node newNode = new Node(parentNode, netAttribute.id);
+                parentNode.AddChild(newNode);
 
                 if (field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string))
                 {
                     //End of branch
+                    //[LEAVE]
                 }
                 else
                 {
-                    Inspect(field.GetValue(currentNode), field.FieldType);
+                    Inspect(field.GetValue(currentNode), field.FieldType, newNode);
                 }
             }
         }
@@ -84,7 +119,7 @@ class ClassC : ClassCBase
 public class ClassCBase
 {
     [Net(0)] public float h;
-    [Net(1)] public Node data = new();
+    [Net(1)] public Node data = new(-2);
 }
 
 public class NetAttribute : Attribute
