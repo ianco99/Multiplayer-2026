@@ -161,3 +161,12 @@ le hacemos una variable enum flag<
 
 
 Vamos a tener mensajes solo para los tipos fundamentales del lenguaje. En el header del mensaje, tenemos la dirección dentro del grafo para el que ese mensaje reemplaza el valor.
+
+Como hacemos para controlar cuando corre la game logic?
+
+en mi grafo, uso el id parametro de mi atributo, o uso uno propio? i++
+
+Cual es el root de mi grafo? game logic? puedo tener varias roots sino?
+
+
+Puedo tener varios roots
