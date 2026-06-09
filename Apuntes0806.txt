@@ -1,0 +1,163 @@
+Main
+|
+|-[0]--Class1--[0]--Class1A----[0]-float a
+|					  |--------[1]-float b
+|			
+|				
+				|---[1]----Struct 1b-----string c
+|						 |---[2]-double d
+|
+|
+|-[1]--Class2 ---[0]--float e
+|
+|
+|
+|
+|-[2]-string f
+|
+|-[3]-List<int> g
+
+
+
+
+
+
+Muchos frameworks no asignan identificador, sino que lo avisan ellos mismos
+Nosotros le asignamos un identificador, porque posiblemente el identificador que le ponga el framework sea problematico
+
+Los identificadores tienen que ser distintos entre los tipos.
+Tener precaucion en herencia, porque al compilar conviven en el mismo scope, y tampoco pueden compartir identificadores
+
+
+
+ICollection para colecciones
+
+El hashcode de object es consistente en mi misma maquina, no en otras
+
+El hashcode arma un integer con lo que contiene una instancia. Es el valor. Es todo lo que contiene esa instancia de estructura.
+El haschode de string especifico
+
+
+
+. Armo el grafo
+. De los datos finales, me guardo el path para llegar a él, y su hash
+- Accedo a todas las leaves y consulto su anterior hash con el actual. Cada frame.
+
+Tengo un hash por variable networkeada
+Tengo 100 leaves, tengo 100 hashes.
+Una clase networkeada no se hashea, sino que se buscan cada leave de tipo de dato fundacional y ese es el que se networkea.
+
+
+
+Lo siguiente no aplica para mensajes arquitecturales. Solo aplica para datos.
+Networkear datos:
+
+-me llega data
+-la guardo (Data to dispatch) sugerencia: ConcurrentBag
+
+
+
+Mi bucle de ejecución:
+-pull data
+-Game Logic
+-Push data
+
+Pull data:
+-Agarro todo lo guardado en data to dispath
+-Me llegó que la ruta [1][2] vale X. voy a [1][2] y lo piso.
+-me guardo el nuevo hash en mi snapshot
+
+
+
+Game Logic:
+
+
+Push data:
+-Leo el grafo
+-verifico hashes actuales contra los cacheados
+-Mando un mensaje por leave cambiado ( si fuera un mensaje grande con 20 variables cambiadas, a) es mas facil que se corrompa por entropía b) perder un paquete no es tan grave como perder un frame entero)
+
+
+una variable de atributo determina si la variable que quiero networkear es importante, ordenable, critica o demás.
+El tipo depende POR VARIABLE
+
+El usuario determina que variable es crítica, que variable es importante, simple, ordenable o otra cosa.
+
+
+
+Le doy prioridad a la flag mas fuerte
+si:
+[NORMAL] ClassA ----------------[IMPORTANTE] ClassB---------------- [NORMAL] float a
+
+si cambio float a, el mensaje es importante
+
+
+hago un or entre todas las flags de mi path. De la leave al root
+
+000010
+110001
+
+110011
+
+y con eso lo mando
+
+osea que tu variable es
+
+
+orden de prioridad:
+
+-Critico
+-Importante y ordenable
+-importante
+-ordenable
+-Simple
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Servidor autoritativo O Cliente Autoritativo
+Cambia la autoridad de quien puede pushear cambios en que datos
+
+server Autoritativo:
+Autoridad TOTAL de los datos
+los clientes mandan solicitudes de cambios a los datos
+
+pisas tu dato, y asumis que tu decision va a ser aceptada.
+pisas tu dato, mandas el cambio al servidor.
+El servidor te responde con tu dato viejo si te lo rechaza.
+Si no, no te manda nada. Aunque esto depende de la flag de importancia del mensaje. Si necesitas un acknowledge o no depende del tipo de importancia de la variable.
+
+Cliente autoritativo:
+Cada cliente es dueño de la data que él solicitó al network factory
+
+
+
+El servidor sabe que spawneo quien.
+por mas ambos clientes esten de acuerdo con una mentira, el servidor sabe la verdad, en cuanto a autoridad se refiere.
+
+
+que pasa si agrando o modifico el tamaño de una lista? que le pasa al grafo?
+Que pasa si nulleo una clase de mi grafo? que le pasa a las subleaves?
+
+
+attribute usage 
+
+los rpcs pueden tener importancia
+le hacemos una variable enum flag<
+
+
+Vamos a tener mensajes solo para los tipos fundamentales del lenguaje. En el header del mensaje, tenemos la dirección dentro del grafo para el que ese mensaje reemplaza el valor.
