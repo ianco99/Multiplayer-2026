@@ -5,6 +5,7 @@ using System.Collections.Generic;
 
 namespace NetBanana.Entities
 {
+    //TODO: Not being used
     internal class NetworkEntityRegistry : IService
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();

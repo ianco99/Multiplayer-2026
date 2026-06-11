@@ -1,4 +1,6 @@
-﻿using ianco99.ToolBox.Services;
+﻿using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana.Events;
 using NetBanana.Logs;
 using System;
 using System.Collections.Generic;
@@ -42,14 +44,26 @@ namespace NetBanana.Reflection
 
     internal class SnapshotTaker : IService
     {
+        private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
         public bool IsPersistance => true;
-        private List<Node> _roots;
+        private List<Node> _roots= new List<Node>();
 
-        public void TakeSnapshot(object entryPoint, Type entryType)
+        public SnapshotTaker()
         {
-            Node root = new Node();
+            EventBus.Subscribe<StartRootEvent>(TakeSnapshot);
+            NetBananaConsole.Error("ESTA ES LA DATA DONDE ME SUSCRIBO YO");
+        }
 
-            Inspect(entryPoint, entryType, root);
+        public void TakeSnapshot(in StartRootEvent startRootEvent)
+        {
+
+            Node root = new Node(-1);
+
+            NetBananaConsole.Error("ESTA ES LA DATA DONDE TIRO SNAPSHOT DE ESTA DATA:");
+            NetBananaConsole.Error($"TIPO: {startRootEvent.rootType} OBJETO: {startRootEvent.rootObject} NODO: {root}");
+
+            Inspect(startRootEvent.rootObject, startRootEvent.rootType, root);
 
             _roots.Add(root);
             NetBananaConsole.Error(root.ToString());
@@ -57,11 +71,9 @@ namespace NetBanana.Reflection
 
         private void Inspect(object currentNode, Type currentType, Node parentNode)
         {
-            //if(currentNode == null)
-            //{
-            //Debug.Log($"{currentType} is not an instanced variable!");
-            //return;
-            //}
+            int sasa = currentType.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
+                                                              BindingFlags.Instance).Length;
+                NetBananaConsole.Log($"{sasa} VARIABLES");
 
 
             foreach (FieldInfo field in currentType.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
@@ -69,6 +81,8 @@ namespace NetBanana.Reflection
             {
                 NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
 
+                NetBananaConsole.Log($"IS MY NETWORK ATTRIBUTE BEING FOUND? {netAttribute != null} ");
+                
                 if (netAttribute != null)
                 {
                     NetBananaConsole.Log(netAttribute.id + " - " + field.Name);

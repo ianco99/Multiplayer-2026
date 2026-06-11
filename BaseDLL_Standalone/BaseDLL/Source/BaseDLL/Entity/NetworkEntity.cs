@@ -1,4 +1,6 @@
-﻿using System.Numerics;
+﻿using ianco99.ToolBox.Services;
+using NetBanana.Reflection;
+using System.Numerics;
 
 namespace NetBanana.Entities
 {
@@ -10,5 +12,10 @@ namespace NetBanana.Entities
 
         public Vector3 position;
         public Quaternion rotation;
+
+        public NetworkEntity()
+        {
+        
+        }
     }
 }

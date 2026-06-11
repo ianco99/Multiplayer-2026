@@ -1,19 +1,32 @@
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana.Events;
+using NetBanana.Reflection;
 using UnityEngine;
 
+
+//TODO: revise circular references
+//TODO: Lists and collections
 public class CarController : MonoBehaviour
 {
-    public float moveSpeed = 50f;
+    EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+    
+    [Net(1)] public float moveSpeed = 50f;
     public float turnSpeed = 100f;
-
+    [Net(10020)] private pijita poto;
     private Rigidbody rb;
     
-    private float moveInput;
-    private float turnInput;
-
+    [Net(0)] private float moveInput;
+    [Net(3)] private float turnInput;
+    [Net(6000)] private garchita garchona;
+    
     void Awake()
     {
+        EventBus.Raise<StartRootEvent>(GetType(), this);
+        
         rb = GetComponent<Rigidbody>();
         if (rb == null) rb = GetComponentInChildren<Rigidbody>();
+        
     }
 
     void Update()
@@ -31,4 +44,15 @@ public class CarController : MonoBehaviour
     {
         //REPLACE WITH CHARACTER CONTROLLER MOVEMENT (GOAT)
     }
+}
+
+class pijita
+{
+    [Net(200)] public float dartada;
+}
+
+struct garchita
+{
+    [Net(600)] public float chotita;
+    [Net(602)] public pijita pititoni;
 }

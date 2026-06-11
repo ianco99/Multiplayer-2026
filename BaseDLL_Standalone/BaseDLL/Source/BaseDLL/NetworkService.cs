@@ -8,6 +8,7 @@ using NetBanana.Events;
 using NetBanana.Logs;
 using NetBanana.Messages.Handlers;
 using NetBanana.Packets;
+using NetBanana.Reflection;
 using NetBanana.Security;
 using System;
 using System.Collections.Generic;
@@ -115,6 +116,7 @@ namespace NetBanana.BaseDLL
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
             ServiceProvider.Instance.AddService<NetworkEntityFactory>(new NetworkEntityFactory());
+            ServiceProvider.Instance.AddService<SnapshotTaker>(new SnapshotTaker());
         }
 
         public void LateInit()

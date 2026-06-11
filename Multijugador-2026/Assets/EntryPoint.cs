@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using NetBanana.Reflection;
 using UnityEngine;
 
 //Array, pila cola lista y diccionario
@@ -114,14 +115,4 @@ public class ClassCBase
 {
 	[Net(0)] public float h;
 	[Net(1)] public Node data;
-}
-
-public class NetAttribute : Attribute
-{
-	public int id;
-
-	public NetAttribute(int id)
-	{
-		this.id = id;
-	}
 }
