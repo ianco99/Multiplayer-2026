@@ -13,12 +13,12 @@ public class CarController : MonoBehaviour
     
     [Net(1)] public float moveSpeed = 50f;
     public float turnSpeed = 100f;
-    [Net(10020)] private pijita poto;
+    [Net(10020)] private pijita poto = new();
     private Rigidbody rb;
     
-    [Net(0)] private float moveInput;
+    [Net(0)] private float moveInput = 0;
     [Net(3)] private float turnInput;
-    [Net(6000)] private garchita garchona;
+    [Net(6000)] private garchita garchona = new();
     
     void Awake()
     {
@@ -48,7 +48,7 @@ public class CarController : MonoBehaviour
 
 class pijita
 {
-    [Net(200)] public float dartada;
+    [Net(200)] public float dartada = 1;
 }
 
 struct garchita

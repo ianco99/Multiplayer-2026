@@ -6,6 +6,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using System.Net;
+using BaseDLL.Source.BaseDLL.Entity.Events;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using NetBanana.BaseDLL;
@@ -65,6 +66,12 @@ namespace Gameplay
 			EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
 			EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTest);
 			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnHandshakeAcknowledged);
+			EventBus.Subscribe<DebugRootEvent>(DebugRootHandle);
+		}
+
+		private void DebugRootHandle(in DebugRootEvent context)
+		{
+			context.node.ToString();
 		}
 
 		private void OnLoggii(in ProcessPacketEvent<NetSpawnApproval> callback)
