@@ -178,7 +178,7 @@ namespace NetBanana.BaseDLL
             if (_connection != null)
             {
                 _connection.FlushReceiveData();
-                
+
                 CheckLatency(deltaTime);
 
                 ServiceProvider.Instance.GetService<TaskerScheduler>().Tick(deltaTime);

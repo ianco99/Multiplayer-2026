@@ -5,7 +5,7 @@ namespace NetBanana.Reflection
 {
     public readonly struct Node
     {
-        private readonly List<Node> childNodes;
+        private readonly Dictionary<int, Node> childNodes;
         private readonly FieldInfo access;
         private readonly int id;
         private readonly int hashValue;
@@ -17,7 +17,7 @@ namespace NetBanana.Reflection
         {
             this.id = id;
             this.hashValue = 0;
-            childNodes = new List<Node>();
+            childNodes = new Dictionary<int, Node>();
             this.isLeaf = false;
             this.isNull = false;
             this.access = null;
@@ -28,7 +28,7 @@ namespace NetBanana.Reflection
         {
             this.id = id;
             this.hashValue = 0;
-            childNodes = new List<Node>();
+            childNodes = new Dictionary<int, Node>();
             this.isLeaf = false;
             this.isNull = false;
             this.access = access;
@@ -39,7 +39,7 @@ namespace NetBanana.Reflection
         {
             this.id = id;
             this.hashValue = hashValue;
-            this.childNodes = new List<Node>();
+            this.childNodes = new Dictionary<int, Node>();
             this.isLeaf = true;
             this.isNull = false;
             this.access = access;
@@ -50,7 +50,7 @@ namespace NetBanana.Reflection
         {
             this.id = id;
             this.hashValue = 0;
-            this.childNodes = new List<Node>();
+            this.childNodes = new Dictionary<int, Node>();
             this.isLeaf = true;
             this.isNull = true;
             this.access = access;
@@ -58,12 +58,12 @@ namespace NetBanana.Reflection
 
         public void AddChild(Node childNode)
         {
-            childNodes.Add(childNode);
+            childNodes.Add(childNode.id, childNode);
         }
 
         public void RemoveChild(Node childNode)
         {
-            childNodes.Remove(childNode);
+            childNodes.Remove(childNode.id);
         }
 
         public Node GetChild(int id)
@@ -76,6 +76,6 @@ namespace NetBanana.Reflection
         public int Id => id;
         public FieldInfo FieldInfo => access;
         public int HashValue => hashValue;
-        public int GetChildCount() => childNodes.Count;
+        public int GetChildCount() => childNodes.Count; 
     }
 }

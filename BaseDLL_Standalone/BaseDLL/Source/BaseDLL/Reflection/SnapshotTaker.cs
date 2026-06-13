@@ -6,7 +6,6 @@ using NetBanana.Events;
 using NetBanana.Logs;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Reflection;
 
 namespace NetBanana.Reflection
@@ -17,7 +16,9 @@ namespace NetBanana.Reflection
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
         public bool IsPersistance => true;
-        private Dictionary<Node, object> _roots = new Dictionary<Node, object>();
+        private Dictionary<int, (Node, object)> _roots = new Dictionary<int, (Node, object)>();
+
+        private static int rootIndex = int.MinValue;
 
         public SnapshotTaker()
         {
@@ -27,15 +28,15 @@ namespace NetBanana.Reflection
 
         public void TakeSnapshot(in StartRootEvent startRootEvent)
         {
-
-            Node root = new Node(-1);
+            rootIndex++;
+            Node root = new Node(rootIndex);
 
             NetBananaConsole.Error("ESTA ES LA DATA DONDE TIRO SNAPSHOT DE ESTA DATA:");
             NetBananaConsole.Error($"TIPO: {startRootEvent.rootType} OBJETO: {startRootEvent.rootObject} NODO: {root}");
 
             Inspect(startRootEvent.rootObject, startRootEvent.rootType, root);
 
-            _roots.Add(root, startRootEvent.rootObject);
+            _roots.Add(root.Id, (root, startRootEvent.rootObject));
 
             EventBus.Raise<DebugRootEvent>(root);
 
@@ -103,25 +104,29 @@ namespace NetBanana.Reflection
 
         public void Tick(float deltaTime)
         {
-            foreach (KeyValuePair<Node, object> root in _roots)
+
+            foreach (KeyValuePair<int, (Node, object)> root in _roots)
             {
-                RunNode(root.Key, root.Value);
+                List<int> path = new List<int>();
+                RunNode(root.Value.Item1, root.Value.Item2, path);
             }
         }
 
-        private void RunNode(in Node node, object instance)
+        private void RunNode(in Node node, object instance, List<int> path)
         {
+            path.Add(node.Id);
+
             if (!node.IsLeaf)
             {
                 for (int i = 0; i < node.GetChildCount(); i++)
                 {
                     if (node.GetChild(i).IsLeaf)
                     {
-                        RunNode(node.GetChild(i), instance);
+                        RunNode(node.GetChild(i), instance, path);
                     }
                     else
                     {
-                        RunNode(node.GetChild(i), node.GetChild(i).FieldInfo.GetValue(instance));
+                        RunNode(node.GetChild(i), node.GetChild(i).FieldInfo.GetValue(instance), path);
                     }
                 }
             }
@@ -140,14 +145,36 @@ namespace NetBanana.Reflection
                     if (node.HashValue != newValueHash)
                     {
                         NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
-                        //node = new Node(node.Id, node.FieldInfo.GetValue(instance).GetHashCode(), node.FieldInfo);
-                        //TODO: save as "in" parameter of method a List of integers to know how to reach this node again. Do it and replace node with another.
+                        Node newNode = new Node(node.Id, node.FieldInfo.GetValue(instance).GetHashCode(), node.FieldInfo);
+                        TravelGraph(path, (newNode,node.FieldInfo.GetValue(instance)));
                     }
                     else
                     {
-                    
+                        //Nothing changed lol
                     }
                 }
+            }
+        }
+
+        private void TravelGraph(List<int> path, (Node, object) newNode)
+        {
+            int index = 0;
+
+            SearchNode(_roots[index], path, ref index, newNode);
+        }
+
+        private void SearchNode((Node, object) node, List<int> path, ref int index, (Node newNode, object) newValue)
+        {
+
+            if (index == path.Count)//found leaf
+            {
+                node.Item1.GetChild(path[index]).FieldInfo.SetValue(node.Item2, newValue);
+            }
+            else
+            {
+                index++;
+                SearchNode((node.Item1.GetChild(path[index]),
+                            node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2)), path, ref index, newValue);
             }
         }
     }
