@@ -130,14 +130,11 @@ namespace NetBanana.Security
             if (!checksums[clientid].ContainsKey(packetType))
                 checksums[clientid].Add(packetType, new List<int>());
 
-            NetBananaConsole.Log($"CHECKSUM OPERATIONS FOR TYPE {packetType} IN CLIENT {clientid}: ");
-
             List<int> checksumOperations = new List<int>(10);
             for (int i = 0; i < 10; i++)
             {
                 _longBuffer = randomGen.GetLong(byteBuffer);
                 checksumOperations.Add((int)_longBuffer);
-            NetBananaConsole.Log($"{i}: {_longBuffer}");
             }
 
 

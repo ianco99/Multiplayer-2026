@@ -1,74 +1,18 @@
 ﻿using BaseDLL.Source.BaseDLL.Entity.Events;
+using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Events;
 using NetBanana.Logs;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
 
 namespace NetBanana.Reflection
 {
-    public readonly struct Node
-    {
-        private readonly int id;
-        private readonly List<Node> childNodes;
-        private readonly int hashValue;
-        private readonly bool isLeaf;
-        private readonly bool isNull;
 
-        //root/branch
-        public Node(int id)
-        {
-            this.id = id;
-            this.hashValue = 0;
-            childNodes = new List<Node>();
-            this.isLeaf = false;
-            this.isNull = false;
-        }
-
-        //Leaf
-        public Node(int id, int hashValue)
-        {
-            this.id = id;
-            this.hashValue = hashValue;
-            this.childNodes = new List<Node>();
-            this.isLeaf = true;
-            this.isNull = false;
-        }
-
-        //null leaf
-        public Node(int id, bool isNull)
-        {
-            this.id = id;
-            this.hashValue = 0;
-            this.childNodes = new List<Node>();
-            this.isLeaf = true;
-            this.isNull = true;
-        }
-
-        public void AddChild(Node childNode)
-        {
-            childNodes.Add(childNode);
-        }
-
-        public void RemoveChild(Node childNode)
-        {
-            childNodes.Remove(childNode);
-        }
-
-        public void GetChild(int id)
-        {
-            childNodes[id] = this;
-        }
-
-        public bool IsLeaf => isLeaf || childNodes.Count <= 0;
-        public int Id => id;
-
-        public int GetChildCount() => childNodes.Count;
-    }
-
-    internal class SnapshotTaker : IService
+    internal class SnapshotTaker : IService, ITickable
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
@@ -119,7 +63,7 @@ namespace NetBanana.Reflection
                     if (currentNode == null)
                     {
                         NetBananaConsole.Log($"NODE IS OF NULL VALUE");
-                        newNode = new Node(netAttribute.id, true);
+                        newNode = new Node(netAttribute.id, true, field);
                     }
                     else
                     {
@@ -127,7 +71,7 @@ namespace NetBanana.Reflection
                         {
                             int hashValue = field.GetValue(currentNode).GetHashCode();
 
-                            newNode = new Node(netAttribute.id, hashValue);
+                            newNode = new Node(netAttribute.id, hashValue, field);
                         }
                         else
                         {
@@ -138,21 +82,71 @@ namespace NetBanana.Reflection
 
                                 if (value != null)
                                 {
-                                    newNode = new Node(netAttribute.id);
+                                    newNode = new Node(netAttribute.id, field);
+
                                     Inspect(field.GetValue(currentNode), field.FieldType, newNode);
                                 }
                                 else
-                                    newNode = new Node(netAttribute.id, true);
+                                    newNode = new Node(netAttribute.id, true, field);
                             }
                             else
                             {
-                                newNode = new Node(netAttribute.id, true);
+                                newNode = new Node(netAttribute.id, true, field);
                             }
                         }
                     }
 
-
                     parentNode.AddChild(newNode);
+                }
+            }
+        }
+
+        public void Tick(float deltaTime)
+        {
+            foreach (KeyValuePair<Node, object> root in _roots)
+            {
+                RunNode(root.Key, root.Value);
+            }
+        }
+
+        private void RunNode(in Node node, object instance)
+        {
+            if (!node.IsLeaf)
+            {
+                for (int i = 0; i < node.GetChildCount(); i++)
+                {
+                    if (node.GetChild(i).IsLeaf)
+                    {
+                        RunNode(node.GetChild(i), instance);
+                    }
+                    else
+                    {
+                        RunNode(node.GetChild(i), node.GetChild(i).FieldInfo.GetValue(instance));
+                    }
+                }
+            }
+            else
+            {
+                NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
+
+                if (node.IsNull)
+                {
+                    NetBananaConsole.Error($"node is null");
+                }
+                else
+                {
+                    int newValueHash = node.FieldInfo.GetValue(instance).GetHashCode();
+
+                    if (node.HashValue != newValueHash)
+                    {
+                        NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
+                        //node = new Node(node.Id, node.FieldInfo.GetValue(instance).GetHashCode(), node.FieldInfo);
+                        //TODO: save as "in" parameter of method a List of integers to know how to reach this node again. Do it and replace node with another.
+                    }
+                    else
+                    {
+                    
+                    }
                 }
             }
         }

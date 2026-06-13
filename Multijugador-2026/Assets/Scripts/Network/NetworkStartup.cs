@@ -76,8 +76,6 @@ namespace Gameplay
 
 		private void OnLoggii(in ProcessPacketEvent<NetSpawnApproval> callback)
 		{
-			Debug.LogError("SEXO POR EL ORTO");
-
 			Vector3 data = new Vector3(callback.message.Position.X, callback.message.Position.Y,
 				callback.message.Position.Z);
 			
