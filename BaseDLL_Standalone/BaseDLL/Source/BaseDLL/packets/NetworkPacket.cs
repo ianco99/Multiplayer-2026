@@ -18,6 +18,7 @@ namespace NetBanana.Packets
 			Value = value;
 		}
 
+		//Architectural
 		public static readonly PacketType CorruptedMessage = new PacketType(-1);
 		public static readonly PacketType HandshakeClient = new PacketType(0);
 		public static readonly PacketType HandshakeServer = new PacketType(1);
@@ -25,17 +26,26 @@ namespace NetBanana.Packets
 		public static readonly PacketType ConsoleLog = new PacketType(30);
 		public static readonly PacketType Ping = new PacketType(40);
 		public static readonly PacketType Pong = new PacketType(41);
-		public static readonly PacketType MatchRequest = new PacketType(50);
-		public static readonly PacketType MatchFound = new PacketType(51);
-		public static readonly PacketType MatchRequestRejected = new PacketType(52);
-		public static readonly PacketType ServerRedirect = new PacketType(60);
-		public static readonly PacketType GameplayTest = new PacketType(70);
-		public static readonly PacketType DisconnectNotify = new PacketType(101);
-		public static readonly PacketType DisconnectTimeout = new PacketType(102);
+		public static readonly PacketType DisconnectNotify = new PacketType(50);
+		public static readonly PacketType DisconnectTimeout = new PacketType(51);
+
+
+		//Matchmaker
+		public static readonly PacketType MatchRequest = new PacketType(60);
+		public static readonly PacketType MatchFound = new PacketType(61);
+		public static readonly PacketType MatchRequestRejected = new PacketType(62);
+		public static readonly PacketType ServerRedirect = new PacketType(70);
+
+
+		//Test
+		public static readonly PacketType GameplayTest = new PacketType(80);
+		
+		
 		public static readonly PacketType SpawnRequest = new PacketType(120);
 		public static readonly PacketType SpawnApproval = new PacketType(121);
 		public static readonly PacketType DespawnRequest = new PacketType(122);
 		public static readonly PacketType Despawn = new PacketType(123);
+		public static readonly PacketType ReplicateField = new PacketType(200);
 
 		public bool Equals(PacketType other) => Value == other.Value;
 		public override bool Equals(object obj) => obj is PacketType o && Equals(o);

@@ -1,4 +1,5 @@
 ﻿using BaseDLL.Source.BaseDLL.Entity.Events;
+using BaseDLL.Source.BaseDLL.Reflection.Events;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
@@ -23,6 +24,7 @@ namespace NetBanana.Reflection
         public SnapshotTaker()
         {
             EventBus.Subscribe<StartRootEvent>(TakeSnapshot);
+            EventBus.Subscribe<SetValueNodeEvent>(TravelGraph);
             NetBananaConsole.Error("ESTA ES LA DATA DONDE ME SUSCRIBO YO");
         }
 
@@ -145,8 +147,7 @@ namespace NetBanana.Reflection
                     if (node.HashValue != newValueHash)
                     {
                         NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
-                        Node newNode = new Node(node.Id, node.FieldInfo.GetValue(instance).GetHashCode(), node.FieldInfo);
-                        TravelGraph(path, (newNode,node.FieldInfo.GetValue(instance)));
+                        EventBus.Raise<SetValueNodeEvent>(node.FieldInfo.GetValue(instance), path);
                     }
                     else
                     {
@@ -155,20 +156,26 @@ namespace NetBanana.Reflection
                 }
             }
         }
+        private void ReplicateValue(in SetValueNodeEvent setValueNodeEvent)
+        {
 
-        private void TravelGraph(List<int> path, (Node, object) newNode)
+        }
+
+        private void TravelGraph(in SetValueNodeEvent setValueNodeEvent)
         {
             int index = 0;
 
-            SearchNode(_roots[index], path, ref index, newNode);
+            SearchNode(_roots[setValueNodeEvent.path[0]], setValueNodeEvent.path, ref index, setValueNodeEvent.newValue);
         }
 
-        private void SearchNode((Node, object) node, List<int> path, ref int index, (Node newNode, object) newValue)
+        private void SearchNode((Node, object) node, List<int> path, ref int index, object newValue)
         {
 
             if (index == path.Count)//found leaf
             {
+                //Set value
                 node.Item1.GetChild(path[index]).FieldInfo.SetValue(node.Item2, newValue);
+                node.Item1.HashValue = node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2).GetHashCode();
             }
             else
             {

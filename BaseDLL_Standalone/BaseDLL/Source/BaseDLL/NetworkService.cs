@@ -471,6 +471,11 @@ namespace NetBanana.BaseDLL
             }
         }
 
+        public void ReplicateValuePacket(List<int> path, (Node, object) newNode)
+        {
+            
+        }
+
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
         {
             packetToRead = NetworkPacket.DeserializePacket(data);

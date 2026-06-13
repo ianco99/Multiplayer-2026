@@ -8,6 +8,7 @@ using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Messages;
 using NetBanana.Packets;
+using NetBanana.Reflection;
 
 namespace NetBanana.Packets
 {
@@ -157,6 +158,11 @@ namespace NetBanana.Packets
 			byte[] payload = new NetDespawn(networkId).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.Despawn, PacketMetadata.Critical,
 				NextIdFor(PacketType.Despawn), recipientClientId, payload);
+		}
+
+		public NetworkPacket BuildReplicate(List<int> path, (Node, object) newValue)
+		{
+			byte[] payload = new NetReplicate();
 		}
 	}
 }

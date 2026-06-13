@@ -3,12 +3,12 @@ using System.Reflection;
 
 namespace NetBanana.Reflection
 {
-    public readonly struct Node
+    public struct Node
     {
         private readonly Dictionary<int, Node> childNodes;
         private readonly FieldInfo access;
         private readonly int id;
-        private readonly int hashValue;
+        private int hashValue;
         private readonly bool isLeaf;
         private readonly bool isNull;
 
@@ -75,7 +75,7 @@ namespace NetBanana.Reflection
         public bool IsNull => isNull;
         public int Id => id;
         public FieldInfo FieldInfo => access;
-        public int HashValue => hashValue;
+        public int HashValue { get => hashValue; set { hashValue = value; } }
         public int GetChildCount() => childNodes.Count; 
     }
 }
