@@ -122,15 +122,15 @@ namespace NetBanana.Reflection
 
             if (!node.IsLeaf)
             {
-                for (int i = 0; i < node.GetChildCount(); i++)
+                foreach (Node child in node.GetChildren())
                 {
-                    if (node.GetChild(i).IsLeaf)
+                    if (child.IsLeaf)
                     {
-                        RunNode(node.GetChild(i), instance, path);
+                        RunNode(child, instance, path);
                     }
                     else
                     {
-                        RunNode(node.GetChild(i), node.GetChild(i).FieldInfo.GetValue(instance), path);
+                        RunNode(child, child.FieldInfo.GetValue(instance), path);
                     }
                 }
             }
@@ -157,6 +157,8 @@ namespace NetBanana.Reflection
                     }
                 }
             }
+
+            path.RemoveAt(path.Count - 1);
         }
         private void ReplicateValue(in SetValueNodeEvent setValueNodeEvent)
         {

@@ -71,6 +71,11 @@ namespace NetBanana.Reflection
             return childNodes[id];
         }
 
+        public Dictionary<int, Node>.ValueCollection GetChildren()
+        {
+            return childNodes.Values;
+        }
+
         public bool IsLeaf => isLeaf || childNodes.Count <= 0;
         public bool IsNull => isNull;
         public int Id => id;

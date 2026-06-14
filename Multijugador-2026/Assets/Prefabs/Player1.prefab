@@ -733,6 +733,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::CarController
   moveSpeed: 50
   turnSpeed: 100
+  carNumber: 0
 --- !u!54 &2778091623614737714
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -956,6 +957,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac7cfdfb4b4db3e4395c7830f0ebd7d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
+  car: {fileID: 2416394133837955508}
+  text: {fileID: 4844678668635835829}
 --- !u!1 &9004189430245614823
 GameObject:
   m_ObjectHideFlags: 0

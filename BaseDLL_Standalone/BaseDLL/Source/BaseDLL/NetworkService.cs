@@ -290,6 +290,10 @@ namespace NetBanana.BaseDLL
             {
                 _messageHandlers[PacketType.ReplicateField].Handle(message, ipEndPoint);
             }
+            else if (_messageHandlers.ContainsKey(packetEvent.netPacket.packetType))
+            {
+                _messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
+            }
 
             //TODO: change access to raise method to init. It should only occur one time
 
