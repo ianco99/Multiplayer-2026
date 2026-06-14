@@ -6,6 +6,7 @@ using ianco99.ToolBox.Services;
 using NetBanana.Entities;
 using NetBanana.Events;
 using NetBanana.Logs;
+using NetBanana.Messages;
 using NetBanana.Messages.Handlers;
 using NetBanana.Packets;
 using NetBanana.Reflection;
@@ -471,9 +472,10 @@ namespace NetBanana.BaseDLL
             }
         }
 
-        public void ReplicateValuePacket(List<int> path, (Node, object) newNode)
+        public void ReplicateValuePacket(List<int> path, object newValue, Type valueType)
         {
-            
+            NetworkPacket packet = PacketFactory.BuildReplicate(path, newValue, valueType);
+            Broadcast(packet);
         }
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)
@@ -576,8 +578,6 @@ namespace NetBanana.BaseDLL
             PacketHandler.UnregisterMessage(packetType);
             _messageHandlers.Remove(packetType);
         }
-
-
 
         public void Dispose()
         {

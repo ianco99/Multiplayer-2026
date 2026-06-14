@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Net;
 using System.Numerics;
 using System.Text;
+using BaseDLL.Source.BaseDLL.Messages;
 using ianco99.ToolBox.Pool;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Messages;
+using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
 using NetBanana.Reflection;
 
@@ -21,7 +23,12 @@ namespace NetBanana.Packets
 		private ConcurrentPool _packetPool = new ConcurrentPool();
 		private Dictionary<PacketType, uint> _nextPacketId = new Dictionary<PacketType, uint>();
 
-		private uint NextIdFor(PacketType packetType)
+		private Dictionary<Type, NetReplicate> _netReplicates = new Dictionary<Type, NetReplicate>()
+		{
+			(typeof(sbyte), new NetReplicateSByte()),
+		};
+
+        private uint NextIdFor(PacketType packetType)
 		{
 			if (!_nextPacketId.ContainsKey(packetType))
 			{
@@ -160,7 +167,7 @@ namespace NetBanana.Packets
 				NextIdFor(PacketType.Despawn), recipientClientId, payload);
 		}
 
-		public NetworkPacket BuildReplicate(List<int> path, (Node, object) newValue)
+		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType)
 		{
 			byte[] payload = new NetReplicate();
 		}

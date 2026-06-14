@@ -40,12 +40,30 @@ namespace NetBanana.Packets
 		//Test
 		public static readonly PacketType GameplayTest = new PacketType(80);
 		
-		
+
+		//Gameplay
 		public static readonly PacketType SpawnRequest = new PacketType(120);
 		public static readonly PacketType SpawnApproval = new PacketType(121);
 		public static readonly PacketType DespawnRequest = new PacketType(122);
 		public static readonly PacketType Despawn = new PacketType(123);
+		
+
+		//Replication
 		public static readonly PacketType ReplicateField = new PacketType(200);
+		public static readonly PacketType ReplicateSByte = new PacketType(201);
+		public static readonly PacketType ReplicateByte = new PacketType(202);
+		public static readonly PacketType ReplicateShort = new PacketType(203);
+		public static readonly PacketType ReplicateUShort = new PacketType(204);
+		public static readonly PacketType ReplicateInt = new PacketType(205);
+		public static readonly PacketType ReplicateUInt = new PacketType(206);
+		public static readonly PacketType ReplicateLong = new PacketType(207);
+		public static readonly PacketType ReplicateULong = new PacketType(208);
+		public static readonly PacketType ReplicateFloat = new PacketType(209);
+		public static readonly PacketType ReplicateDouble = new PacketType(210);
+		public static readonly PacketType ReplicateDecimal = new PacketType(211);
+		public static readonly PacketType ReplicateBool = new PacketType(212);
+		public static readonly PacketType ReplicateChar = new PacketType(213);
+		public static readonly PacketType ReplicateString = new PacketType(214);
 
 		public bool Equals(PacketType other) => Value == other.Value;
 		public override bool Equals(object obj) => obj is PacketType o && Equals(o);

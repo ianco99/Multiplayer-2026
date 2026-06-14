@@ -3,6 +3,7 @@ using BaseDLL.Source.BaseDLL.Reflection.Events;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Logs;
 using System;
@@ -15,6 +16,7 @@ namespace NetBanana.Reflection
     internal class SnapshotTaker : IService, ITickable
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
         public bool IsPersistance => true;
         private Dictionary<int, (Node, object)> _roots = new Dictionary<int, (Node, object)>();
@@ -176,6 +178,8 @@ namespace NetBanana.Reflection
                 //Set value
                 node.Item1.GetChild(path[index]).FieldInfo.SetValue(node.Item2, newValue);
                 node.Item1.HashValue = node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2).GetHashCode();
+
+                NetworkService.ReplicateValuePacket(path, node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2), node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2).GetType());
             }
             else
             {

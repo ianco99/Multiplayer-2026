@@ -1,0 +1,34 @@
+﻿using NetBanana.Packets;
+using System;
+using System.Collections.Generic;
+
+namespace NetBanana.Messages.FundamentalTypes
+{
+    internal class NetReplicateULong : NetReplicate
+    {
+        private ulong newValue;
+
+        public override PacketType GetReplicationType()
+        {
+            //useful in message handler
+            return PacketType.ReplicateULong;
+        }
+
+        public NetReplicateULong(List<int> path, ulong value) : base(path)
+        {
+            newValue = value;
+        }
+
+        public NetReplicateULong()
+        {
+            newValue = default;
+        }
+
+        public override void LoadData(byte[] message)
+        {
+            base.LoadData(message);
+
+            newValue = BitConverter.ToUInt64(message, 4 + 4 * path.Count);
+        }
+    }
+}

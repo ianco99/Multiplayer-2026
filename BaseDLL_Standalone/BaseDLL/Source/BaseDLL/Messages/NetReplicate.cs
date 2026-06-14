@@ -1,25 +1,42 @@
 ﻿using NetBanana.Logs;
 using NetBanana.Packets;
-using NetBanana.Reflection;
 using System;
 using System.Collections.Generic;
 using System.Text;
 
-namespace BaseDLL.Source.BaseDLL.Messages
+namespace NetBanana.Messages
 {
-    internal class NetReplicate : IMessage
+    internal abstract class NetReplicate : IMessage
     {
-        private List<int> path;
-        private (Node, object) newValue;
+        protected List<int> path;
+
+        public NetReplicate(List<int> path)
+        {
+            this.path = path;
+        }
+
+        public NetReplicate()
+        {
+            path = new List<int>();
+        }
 
         public PacketType GetPacketType()
         {
             return PacketType.ReplicateField;
         }
 
-        public void LoadData(byte[] message)
-        {
+        public abstract PacketType GetReplicationType();
 
+        public virtual void LoadData(byte[] message)
+        {
+            int pathCount = 0;
+
+            pathCount = BitConverter.ToInt32(message, 0);
+
+            for (int i = 0; i < pathCount; i++)
+            {
+                path.Add(BitConverter.ToInt32(message, 4 + (i * 4)));
+            }
         }
 
         public void LogData()
@@ -27,7 +44,7 @@ namespace BaseDLL.Source.BaseDLL.Messages
             NetBananaConsole.Error("THIS IS A TODO");
         }
 
-        public byte[] Serialize()
+        public virtual byte[] Serialize()
         {
             List<byte> bytes = new List<byte>();
 
@@ -38,9 +55,7 @@ namespace BaseDLL.Source.BaseDLL.Messages
                 bytes.AddRange(BitConverter.GetBytes(path[i]));
             }
 
-            bytes.AddRange(Node));
-
-            return new byte[0];
+            return bytes.ToArray();
         }
     }
 }

@@ -2,39 +2,41 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Events;
 using NetBanana.Packets;
-using System;
 
-public interface IMessage
+namespace NetBanana.Messages
 {
-    //Could this be achievable through reflection? Cacheing types and saving constructors?
-    void LoadData(byte[] message);
-    PacketType GetPacketType();
-    byte[] Serialize();
-
-    void LogData();
-}
-
-public abstract class BaseMessage : IMessage
-{
-    public PacketType packetType;
-    EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-
-
-    public BaseMessage(PacketType packetType)
+    public interface IMessage
     {
-        this.packetType = packetType;
+        //Could this be achievable through reflection? Cacheing types and saving constructors?
+        void LoadData(byte[] message);
+        PacketType GetPacketType();
+        byte[] Serialize();
 
-        EventBus.Raise<CreatedPacketTypeClassEvent>(packetType);
+        void LogData();
     }
 
-    public PacketType GetPacketType()
+    public abstract class BaseMessage : IMessage
     {
-        return packetType;
+        public PacketType packetType;
+        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
+
+        public BaseMessage(PacketType packetType)
+        {
+            this.packetType = packetType;
+
+            EventBus.Raise<CreatedPacketTypeClassEvent>(packetType);
+        }
+
+        public PacketType GetPacketType()
+        {
+            return packetType;
+        }
+
+        public abstract void LoadData(byte[] message);
+
+        public abstract void LogData();
+
+        public abstract byte[] Serialize();
     }
-
-    public abstract void LoadData(byte[] message);
-
-    public abstract void LogData();
-
-    public abstract byte[] Serialize();
 }
