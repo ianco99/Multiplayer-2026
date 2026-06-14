@@ -502,7 +502,7 @@
       <HintPath>C:\Users\Ian\Image\2026\Multijugador\Multiplayer-2026\Multijugador-2026\Library\PackageCache\com.unity.visualscripting@eb6004dcc707\Runtime\VisualScripting.Flow\Dependencies\NCalc\Unity.VisualScripting.Antlr3.Runtime.dll</HintPath>
     </Reference>
     <Reference Include="0Harmony">
-      <HintPath>C:\Users\Ian\Image\2026\Multijugador\Multiplayer-2026\Multijugador-2026\Assets\0Harmony.dll</HintPath>
+      <HintPath>C:\Users\Ian\Image\2026\Multijugador\Multiplayer-2026\Multijugador-2026\Assets\Plugins\0Harmony.dll</HintPath>
     </Reference>
     <Reference Include="BaseDLL">
       <HintPath>C:\Users\Ian\Image\2026\Multijugador\Multiplayer-2026\Multijugador-2026\Assets\Plugins\BaseDLL.dll</HintPath>

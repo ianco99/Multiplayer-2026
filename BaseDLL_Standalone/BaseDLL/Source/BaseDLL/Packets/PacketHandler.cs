@@ -48,6 +48,7 @@ namespace NetBanana
 				{ PacketType.SpawnApproval.Value, new NetSpawnApproval() },
 				{ PacketType.DespawnRequest.Value, new NetDespawnRequest() },
 				{ PacketType.Despawn.Value, new NetDespawn() },
+				{ PacketType.ReplicateField.Value, new NetReplicate() },
 			};
 
 			_metadataHandlers = new Dictionary<PacketMetadata, MetadataHandler>()

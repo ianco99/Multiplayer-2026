@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using HarmonyLib;
 using System;
 using System.Collections.Generic;
@@ -30,3 +31,4 @@ public static class RPCHooker
 		}
 	}
 }
+#endif

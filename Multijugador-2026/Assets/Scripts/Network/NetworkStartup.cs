@@ -1,18 +1,15 @@
-using System;
 using System.Collections;
-using System.Collections.Generic;
-using BaseDLL.Source.BaseDLL.Events;
-using ianco99.ToolBox.Events;
-using ianco99.ToolBox.Services;
-using NetBanana.Logs;
 using System.Net;
 using BaseDLL.Source.BaseDLL.Entity.Events;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana.BaseDLL;
+using NetBanana.Events;
+using NetBanana.Logs;
+using NetBanana.Messages;
+using NetBanana.Packets;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using NetBanana.BaseDLL;
-using NetBanana.Messages;
-using NetBanana;
-using NetBanana.Packets;
 
 namespace Gameplay
 {
@@ -81,7 +78,7 @@ namespace Gameplay
 			
 			Quaternion rotatt = new Quaternion(callback.message.Rotation.X, callback.message.Rotation.Y, callback.message.Rotation.Z, callback.message.Rotation.W);
 			
-			GameObject.Instantiate(carPrefabs[0], data, rotatt);
+			Instantiate(carPrefabs[0], data, rotatt);
 		}
 
 		private void OnHandshakeAcknowledged(in ProcessPacketEvent<NetHandshakeAcknowledge> e)

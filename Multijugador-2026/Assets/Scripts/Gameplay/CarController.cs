@@ -18,6 +18,7 @@ public class CarController : MonoBehaviour
     
     [Net(0)] private float moveInput = 0;
     [Net(3)] private float turnInput;
+    [Net(4)] public int carNumber;
     [Net(6000)] private garchita garchona = new();
     
     void Awake()

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 
 namespace NetBanana.Messages
 {
-    internal abstract class NetReplicate : IMessage
+    internal class NetReplicate : IMessage
     {
         protected List<int> path;
 
@@ -24,11 +24,11 @@ namespace NetBanana.Messages
             return PacketType.ReplicateField;
         }
 
-        public abstract PacketType GetReplicationType();
+        public virtual PacketType GetReplicationType() { return default; }
 
         public List<int> Path => path;
-        public abstract object GetReplicateValue();
-        public abstract object GetReplicateType();
+        public virtual object GetReplicateValue() { return default; }
+        public virtual object GetReplicateType() { return default; }
 
         public virtual void LoadData(byte[] message)
         {
