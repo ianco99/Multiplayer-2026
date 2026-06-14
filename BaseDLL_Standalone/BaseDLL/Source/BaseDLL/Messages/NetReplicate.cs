@@ -2,7 +2,6 @@
 using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
-using System.Text;
 
 namespace NetBanana.Messages
 {
@@ -26,6 +25,10 @@ namespace NetBanana.Messages
         }
 
         public abstract PacketType GetReplicationType();
+
+        public List<int> Path => path;
+        public abstract object GetReplicateValue();
+        public abstract object GetReplicateType();
 
         public virtual void LoadData(byte[] message)
         {

@@ -1,8 +1,8 @@
 ﻿using ianco99.ToolBox.Events;
+using NetBanana.Messages;
 using NetBanana.Packets;
-using System;
 
-namespace BaseDLL.Source.BaseDLL.Events
+namespace NetBanana.Events
 {
     public struct ProcessPacketEvent<T> : IEvent where T : IMessage
     {

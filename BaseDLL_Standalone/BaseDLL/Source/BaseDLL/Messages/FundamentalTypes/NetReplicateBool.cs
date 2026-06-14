@@ -36,5 +36,15 @@ namespace NetBanana.Messages.FundamentalTypes
 
             newValue = BitConverter.ToBoolean(message, 4 + 4 * path.Count);
         }
+
+        public override object GetReplicateValue()
+        {
+            return newValue;
+        }
+
+        public override object GetReplicateType()
+        {
+            return typeof(bool);
+        }
     }
 }

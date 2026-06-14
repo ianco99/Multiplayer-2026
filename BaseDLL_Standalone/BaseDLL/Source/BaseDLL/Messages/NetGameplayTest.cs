@@ -4,38 +4,41 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-public class NetGameplayTest : BaseMessage
+namespace NetBanana.Messages
 {
-    public int senderClientId;
-    public string text;
-
-    public NetGameplayTest(int senderClientId, string text) : base(PacketType.GameplayTest)
+    public class NetGameplayTest : BaseMessage
     {
-        this.senderClientId = senderClientId;
-        this.text = text;
-    }
+        public int senderClientId;
+        public string text;
 
-    public NetGameplayTest() : base(PacketType.GameplayTest) { }
+        public NetGameplayTest(int senderClientId, string text) : base(PacketType.GameplayTest)
+        {
+            this.senderClientId = senderClientId;
+            this.text = text;
+        }
 
-    public override byte[] Serialize()
-    {
-        List<byte> outData = new List<byte>();
-        outData.AddRange(BitConverter.GetBytes(senderClientId));
-        byte[] textBytes = Encoding.UTF8.GetBytes(text ?? string.Empty);
-        outData.AddRange(BitConverter.GetBytes(textBytes.Length));
-        outData.AddRange(textBytes);
-        return outData.ToArray();
-    }
+        public NetGameplayTest() : base(PacketType.GameplayTest) { }
 
-    public override void LoadData(byte[] message)
-    {
-        senderClientId = BitConverter.ToInt32(message, 0);
-        int textLen = BitConverter.ToInt32(message, sizeof(int));
-        text = Encoding.UTF8.GetString(message, sizeof(int) * 2, textLen);
-    }
+        public override byte[] Serialize()
+        {
+            List<byte> outData = new List<byte>();
+            outData.AddRange(BitConverter.GetBytes(senderClientId));
+            byte[] textBytes = Encoding.UTF8.GetBytes(text ?? string.Empty);
+            outData.AddRange(BitConverter.GetBytes(textBytes.Length));
+            outData.AddRange(textBytes);
+            return outData.ToArray();
+        }
 
-    public override void LogData()
-    {
-        NetBananaConsole.Log($"NETGAMEPLAYTEST: sender={senderClientId} text=\"{text}\"");
+        public override void LoadData(byte[] message)
+        {
+            senderClientId = BitConverter.ToInt32(message, 0);
+            int textLen = BitConverter.ToInt32(message, sizeof(int));
+            text = Encoding.UTF8.GetString(message, sizeof(int) * 2, textLen);
+        }
+
+        public override void LogData()
+        {
+            NetBananaConsole.Log($"NETGAMEPLAYTEST: sender={senderClientId} text=\"{text}\"");
+        }
     }
 }

@@ -37,5 +37,15 @@ namespace NetBanana.Messages.FundamentalTypes
 
             newValue = System.Text.Encoding.UTF8.GetString(message, 4 + 4 * path.Count + 4, BitConverter.ToInt32(message, 4 + 4 * path.Count));
         }
+
+        public override object GetReplicateValue()
+        {
+            return newValue;
+        }
+
+        public override object GetReplicateType()
+        {
+            return typeof(string);
+        }
     }
 }

@@ -64,6 +64,7 @@ namespace NetBanana.Packets
 		public static readonly PacketType ReplicateBool = new PacketType(212);
 		public static readonly PacketType ReplicateChar = new PacketType(213);
 		public static readonly PacketType ReplicateString = new PacketType(214);
+		public static readonly PacketType ReplicateEnd = new PacketType(215);
 
 		public bool Equals(PacketType other) => Value == other.Value;
 		public override bool Equals(object obj) => obj is PacketType o && Equals(o);

@@ -1,15 +1,14 @@
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
-using NetBanana.Logs;
 using NetBanana.Events;
 using NetBanana.interfaces;
+using NetBanana.Logs;
 using NetBanana.Messages;
 using NetBanana.Packets;
+using NetBanana.Security;
 using System.Collections.Generic;
 using System.Net;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using NetBanana.Security;
 
 namespace NetBanana
 {
@@ -48,7 +47,7 @@ namespace NetBanana
 				{ PacketType.SpawnRequest.Value, new NetSpawnRequest() },
 				{ PacketType.SpawnApproval.Value, new NetSpawnApproval() },
 				{ PacketType.DespawnRequest.Value, new NetDespawnRequest() },
-				{ PacketType.Despawn.Value, new NetDespawn() }
+				{ PacketType.Despawn.Value, new NetDespawn() },
 			};
 
 			_metadataHandlers = new Dictionary<PacketMetadata, MetadataHandler>()

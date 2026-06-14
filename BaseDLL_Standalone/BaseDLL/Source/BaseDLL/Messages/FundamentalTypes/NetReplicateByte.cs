@@ -35,5 +35,15 @@ namespace NetBanana.Messages.FundamentalTypes
 
             newValue = message[4 + 4 * path.Count];
         }
+
+        public override object GetReplicateValue()
+        {
+            return newValue;
+        }
+
+        public override object GetReplicateType()
+        {
+            return typeof(byte);
+        }
     }
 }

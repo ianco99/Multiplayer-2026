@@ -4,47 +4,52 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-public class NetMatchFound : BaseMessage
+namespace NetBanana.Messages
 {
-    public string serverIp;
-    public int serverPort;
-
-    public NetMatchFound(string ip, int port) : base(PacketType.MatchFound)
+    public class NetMatchFound : BaseMessage
     {
-        serverIp = ip;
-        serverPort = port;
-    }
+        public string serverIp;
+        public int serverPort;
 
-    public NetMatchFound() : base(PacketType.MatchFound)
-    {
-    }
+        public NetMatchFound(string ip, int port) : base(PacketType.MatchFound)
+        {
+            serverIp = ip;
+            serverPort = port;
+        }
 
-    public override byte[] Serialize()
-    {
-        List<byte> outData = new List<byte>();
+        public NetMatchFound() : base(PacketType.MatchFound)
+        {
+            serverIp = default;
+            serverPort = default;
+        }
 
-        byte[] ipBytes = Encoding.UTF8.GetBytes(serverIp);
-        outData.AddRange(BitConverter.GetBytes(ipBytes.Length));
-        outData.AddRange(ipBytes);
-        outData.AddRange(BitConverter.GetBytes(serverPort));
+        public override byte[] Serialize()
+        {
+            List<byte> outData = new List<byte>();
 
-        return outData.ToArray();
-    }
+            byte[] ipBytes = Encoding.UTF8.GetBytes(serverIp);
+            outData.AddRange(BitConverter.GetBytes(ipBytes.Length));
+            outData.AddRange(ipBytes);
+            outData.AddRange(BitConverter.GetBytes(serverPort));
 
-    public override void LoadData(byte[] message)
-    {
-        int index = 0;
-        int ipLength = BitConverter.ToInt32(message, index);
-        index += sizeof(int);
+            return outData.ToArray();
+        }
 
-        serverIp = Encoding.UTF8.GetString(message, index, ipLength);
-        index += ipLength;
+        public override void LoadData(byte[] message)
+        {
+            int index = 0;
+            int ipLength = BitConverter.ToInt32(message, index);
+            index += sizeof(int);
 
-        serverPort = BitConverter.ToInt32(message, index);
-    }
+            serverIp = Encoding.UTF8.GetString(message, index, ipLength);
+            index += ipLength;
 
-    public override void LogData()
-    {
-        NetBananaConsole.Log($"NETMATCHFOUND: Server={serverIp}:{serverPort}");
+            serverPort = BitConverter.ToInt32(message, index);
+        }
+
+        public override void LogData()
+        {
+            NetBananaConsole.Log($"NETMATCHFOUND: Server={serverIp}:{serverPort}");
+        }
     }
 }

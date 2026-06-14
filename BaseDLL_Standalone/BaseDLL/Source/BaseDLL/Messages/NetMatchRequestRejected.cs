@@ -4,36 +4,40 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-public class NetMatchRequestRejected : BaseMessage
+namespace NetBanana.Messages
 {
-    public string reason;
-
-    public NetMatchRequestRejected(string reason) : base(PacketType.MatchRequestRejected)
+    public class NetMatchRequestRejected : BaseMessage
     {
-        this.reason = reason;
-    }
+        public string reason;
 
-    public NetMatchRequestRejected() : base(PacketType.MatchRequestRejected)
-    {
-    }
+        public NetMatchRequestRejected(string reason) : base(PacketType.MatchRequestRejected)
+        {
+            this.reason = reason;
+        }
 
-    public override byte[] Serialize()
-    {
-        List<byte> outData = new List<byte>();
-        byte[] reasonBytes = Encoding.UTF8.GetBytes(reason ?? string.Empty);
-        outData.AddRange(BitConverter.GetBytes(reasonBytes.Length));
-        outData.AddRange(reasonBytes);
-        return outData.ToArray();
-    }
+        public NetMatchRequestRejected() : base(PacketType.MatchRequestRejected)
+        {
+            reason = null;
+        }
 
-    public override void LoadData(byte[] message)
-    {
-        int reasonLength = BitConverter.ToInt32(message, 0);
-        reason = Encoding.UTF8.GetString(message, sizeof(int), reasonLength);
-    }
+        public override byte[] Serialize()
+        {
+            List<byte> outData = new List<byte>();
+            byte[] reasonBytes = Encoding.UTF8.GetBytes(reason ?? string.Empty);
+            outData.AddRange(BitConverter.GetBytes(reasonBytes.Length));
+            outData.AddRange(reasonBytes);
+            return outData.ToArray();
+        }
 
-    public override void LogData()
-    {
-        NetBananaConsole.Log($"NETMATCHREQUESTREJECTED: reason={reason}");
+        public override void LoadData(byte[] message)
+        {
+            int reasonLength = BitConverter.ToInt32(message, 0);
+            reason = Encoding.UTF8.GetString(message, sizeof(int), reasonLength);
+        }
+
+        public override void LogData()
+        {
+            NetBananaConsole.Log($"NETMATCHREQUESTREJECTED: reason={reason}");
+        }
     }
 }

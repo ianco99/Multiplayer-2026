@@ -4,47 +4,52 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 
-public class NetMatchRequest : BaseMessage
+namespace NetBanana.Messages
 {
-    public string clientName;
-    public int trackId;
-
-    public NetMatchRequest(string name, int track) : base(PacketType.MatchRequest)
+    public class NetMatchRequest : BaseMessage
     {
-        clientName = name;
-        trackId = track;
-    }
+        public string clientName;
+        public int trackId;
 
-    public NetMatchRequest() : base(PacketType.MatchRequest)
-    {
-    }
+        public NetMatchRequest(string name, int track) : base(PacketType.MatchRequest)
+        {
+            clientName = name;
+            trackId = track;
+        }
 
-    public override byte[] Serialize()
-    {
-        List<byte> outData = new List<byte>();
+        public NetMatchRequest() : base(PacketType.MatchRequest)
+        {
+            clientName = null;
+            trackId = -1;
+        }
 
-        byte[] nameBytes = Encoding.UTF8.GetBytes(clientName);
-        outData.AddRange(BitConverter.GetBytes(nameBytes.Length));
-        outData.AddRange(nameBytes);
-        outData.AddRange(BitConverter.GetBytes(trackId));
+        public override byte[] Serialize()
+        {
+            List<byte> outData = new List<byte>();
 
-        return outData.ToArray();
-    }
+            byte[] nameBytes = Encoding.UTF8.GetBytes(clientName);
+            outData.AddRange(BitConverter.GetBytes(nameBytes.Length));
+            outData.AddRange(nameBytes);
+            outData.AddRange(BitConverter.GetBytes(trackId));
 
-    public override void LoadData(byte[] message)
-    {
-        int index = 0;
-        int nameLength = BitConverter.ToInt32(message, index);
-        index += sizeof(int);
+            return outData.ToArray();
+        }
 
-        clientName = Encoding.UTF8.GetString(message, index, nameLength);
-        index += nameLength;
+        public override void LoadData(byte[] message)
+        {
+            int index = 0;
+            int nameLength = BitConverter.ToInt32(message, index);
+            index += sizeof(int);
 
-        trackId = BitConverter.ToInt32(message, index);
-    }
+            clientName = Encoding.UTF8.GetString(message, index, nameLength);
+            index += nameLength;
 
-    public override void LogData()
-    {
-        NetBananaConsole.Log($"NETMATCHREQUEST: Name={clientName}, Track={trackId}");
+            trackId = BitConverter.ToInt32(message, index);
+        }
+
+        public override void LogData()
+        {
+            NetBananaConsole.Log($"NETMATCHREQUEST: Name={clientName}, Track={trackId}");
+        }
     }
 }

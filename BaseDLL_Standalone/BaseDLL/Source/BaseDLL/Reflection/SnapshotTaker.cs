@@ -149,7 +149,7 @@ namespace NetBanana.Reflection
                     if (node.HashValue != newValueHash)
                     {
                         NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
-                        EventBus.Raise<SetValueNodeEvent>(node.FieldInfo.GetValue(instance), path);
+                        NetworkService.ReplicateValuePacket(path, node.FieldInfo.GetValue(instance), node.FieldInfo.FieldType);
                     }
                     else
                     {

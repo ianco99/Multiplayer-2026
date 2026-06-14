@@ -25,7 +25,20 @@ namespace NetBanana.Packets
 
 		private Dictionary<Type, NetReplicate> _netReplicates = new Dictionary<Type, NetReplicate>()
 		{
-			(typeof(sbyte), new NetReplicateSByte()),
+			{ typeof(sbyte), new NetReplicateSByte() },
+			{ typeof(byte), new NetReplicateByte() },
+			{ typeof(short), new NetReplicateShort() },
+			{ typeof(ushort), new NetReplicateUShort() },
+			{ typeof(int), new NetReplicateInt() },
+			{ typeof(uint), new NetReplicateUInt() },
+			{ typeof(long), new NetReplicateLong() },
+			{ typeof(ulong), new NetReplicateULong() },
+			{ typeof(float), new NetReplicateFloat() },
+			{ typeof(double), new NetReplicateDouble() },
+			{ typeof(decimal), new NetReplicateDecimal() },
+			{ typeof(bool), new NetReplicateBool() },
+			{ typeof(char), new NetReplicateChar() },
+			{ typeof(string), new NetReplicateString() },
 		};
 
         private uint NextIdFor(PacketType packetType)
@@ -169,7 +182,11 @@ namespace NetBanana.Packets
 
 		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType)
 		{
-			byte[] payload = new NetReplicate();
-		}
+			_netReplicates.TryGetValue(valueType, out NetReplicate replicate);
+            
+			byte[] payload = replicate.Serialize();
+			return _packetPool.Get<NetworkPacket>(replicate.GetReplicationType(), PacketMetadata.Important, 
+				NextIdFor(replicate.GetReplicationType()), NetworkService.MyClientId, payload);
+        }
 	}
 }

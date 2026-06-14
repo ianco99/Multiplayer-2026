@@ -15,6 +15,12 @@ namespace NetBanana.Messages.FundamentalTypes
         {
             this.newValue = newValue;
         }
+
+        public NetReplicateDecimal()
+        {
+            newValue = default;
+        }
+
         public override byte[] Serialize()
         {
             List<byte> output = new List<byte>();
@@ -28,6 +34,16 @@ namespace NetBanana.Messages.FundamentalTypes
             base.LoadData(message);
 
             //TODO:
+        }
+
+        public override object GetReplicateValue()
+        {
+            return newValue;
+        }
+
+        public override object GetReplicateType()
+        {
+            return typeof(decimal);
         }
     }
 }

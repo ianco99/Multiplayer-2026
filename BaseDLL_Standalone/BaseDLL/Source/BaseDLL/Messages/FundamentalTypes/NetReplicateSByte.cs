@@ -40,5 +40,15 @@ namespace NetBanana.Messages.FundamentalTypes
             //TODO:
             //newValue = (sbyte)(message, 4 + 4 * path.Count);
         }
+
+        public override object GetReplicateValue()
+        {
+            return newValue;
+        }
+
+        public override object GetReplicateType()
+        {
+            return typeof(sbyte);
+        }
     }
 }

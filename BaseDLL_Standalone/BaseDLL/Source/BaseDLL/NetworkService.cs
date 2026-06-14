@@ -1,10 +1,9 @@
-using BaseDLL.Source.BaseDLL.Events;
+using NetBanana.Events;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Entities;
-using NetBanana.Events;
 using NetBanana.Logs;
 using NetBanana.Messages;
 using NetBanana.Messages.Handlers;
@@ -137,7 +136,8 @@ namespace NetBanana.BaseDLL
                 { PacketType.SpawnRequest, new SpawnRequestHandler() },
                 { PacketType.SpawnApproval, new SpawnApprovalHandler() },
                 { PacketType.DespawnRequest, new DespawnRequestHandler() },
-                { PacketType.Despawn, new DespawnHandler() }
+                { PacketType.Despawn, new DespawnHandler() },
+                { PacketType.ReplicateField, new ReplicateHandler() }
             };
         }
 
@@ -285,7 +285,11 @@ namespace NetBanana.BaseDLL
             }
 
             CurrentlyHandlingPacket = effectivePacket;
-            _messageHandlers[packetEvent.netPacket.packetType].Handle(message, ipEndPoint);
+
+            if(packetEvent.netPacket.packetType.Value > PacketType.ReplicateField.Value && packetEvent.netPacket.packetType.Value < PacketType.ReplicateEnd.Value)
+            {
+                _messageHandlers[PacketType.ReplicateField].Handle(message, ipEndPoint);
+            }
 
             //TODO: change access to raise method to init. It should only occur one time
 
