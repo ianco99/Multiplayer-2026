@@ -1,11 +1,10 @@
-﻿using BaseDLL.Source.BaseDLL.Reflection.Events;
-using ianco99.ToolBox.Events;
+﻿using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
-using NetBanana.Reflection;
+using NetBanana.Reflection.Events;
 using System.Collections.Generic;
-using System.IO;
 using System.Net;
 
 namespace NetBanana.Messages.Handlers
@@ -34,12 +33,16 @@ namespace NetBanana.Messages.Handlers
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            NetReplicate netReplicate = (NetReplicate)message;
+            PacketType replic = _netReplicates[message.GetPacketType()].GetReplicationType();
+            
+            NetBananaConsole.Log($"Handling replicate message {replic}");
+            
 
-            if (_netReplicates.TryGetValue(netReplicate.GetReplicationType(), out NetReplicate replicate))
+            if (_netReplicates.TryGetValue(replic, out NetReplicate replicate))
             {
+                NetBananaConsole.Log($"Found replication type for packet {replicate.GetReplicationType()}");
                 replicate.LoadData(message.Serialize());
-                EventBus.Raise<SetValueNodeEvent>(replicate.GetReplicateValue(), replicate.Path);
+                EventBus.Raise<SetValueNodeEvent>(replicate.Path, replicate.GetReplicateValue());
             }
 
         }

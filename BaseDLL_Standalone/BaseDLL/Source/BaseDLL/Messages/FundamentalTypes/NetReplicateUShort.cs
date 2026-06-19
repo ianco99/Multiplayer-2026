@@ -42,6 +42,11 @@ namespace NetBanana.Messages.FundamentalTypes
             return newValue;
         }
 
+        protected override void SetReplicateValue(object newValue)
+        {
+            this.newValue = (ushort)newValue;
+        }
+
         public override object GetReplicateType()
         {
             return typeof(ushort);

@@ -1,11 +1,11 @@
 ﻿using BaseDLL.Source.BaseDLL.Entity.Events;
-using BaseDLL.Source.BaseDLL.Reflection.Events;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Logs;
+using NetBanana.Reflection.Events;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
@@ -23,11 +23,12 @@ namespace NetBanana.Reflection
 
         private static int rootIndex = int.MinValue;
 
+        private float elapsed = 0;
         public SnapshotTaker()
         {
             EventBus.Subscribe<StartRootEvent>(TakeSnapshot);
             EventBus.Subscribe<SetValueNodeEvent>(TravelGraph);
-            NetBananaConsole.Error("ESTA ES LA DATA DONDE ME SUSCRIBO YO");
+            //NetBananaConsole.Error("ESTA ES LA DATA DONDE ME SUSCRIBO YO");
         }
 
         public void TakeSnapshot(in StartRootEvent startRootEvent)
@@ -35,8 +36,7 @@ namespace NetBanana.Reflection
             rootIndex++;
             Node root = new Node(rootIndex);
 
-            NetBananaConsole.Error("ESTA ES LA DATA DONDE TIRO SNAPSHOT DE ESTA DATA:");
-            NetBananaConsole.Error($"TIPO: {startRootEvent.rootType} OBJETO: {startRootEvent.rootObject} NODO: {root}");
+            //NetBananaConsole.Error($"TIPO: {startRootEvent.rootType} OBJETO: {startRootEvent.rootObject} NODO: {root}");
 
             Inspect(startRootEvent.rootObject, startRootEvent.rootType, root);
 
@@ -51,7 +51,7 @@ namespace NetBanana.Reflection
         {
             int sasa = currentType.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
                                                               BindingFlags.Instance).Length;
-            NetBananaConsole.Log($"{sasa} VARIABLES");
+            //NetBananaConsole.Log($"{sasa} VARIABLES");
             Node newNode;
 
             foreach (FieldInfo field in currentType.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
@@ -59,15 +59,15 @@ namespace NetBanana.Reflection
             {
                 NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
 
-                NetBananaConsole.Log($"IS MY NETWORK ATTRIBUTE BEING FOUND? {netAttribute != null} ");
+                // NetBananaConsole.Log($"IS MY NETWORK ATTRIBUTE BEING FOUND? {netAttribute != null} ");
 
                 if (netAttribute != null)
                 {
-                    NetBananaConsole.Log(netAttribute.id + " - " + field.Name);
+                    // NetBananaConsole.Log(netAttribute.id + " - " + field.Name);
 
                     if (currentNode == null)
                     {
-                        NetBananaConsole.Log($"NODE IS OF NULL VALUE");
+                        //  NetBananaConsole.Log($"NODE IS OF NULL VALUE");
                         newNode = new Node(netAttribute.id, true, field);
                     }
                     else
@@ -108,15 +108,22 @@ namespace NetBanana.Reflection
 
         public void Tick(float deltaTime)
         {
+            elapsed += deltaTime;
 
-            foreach (KeyValuePair<int, (Node, object)> root in _roots)
+            if(elapsed >= 0)
             {
-                List<int> path = new List<int>();
-                RunNode(root.Value.Item1, root.Value.Item2, path);
+                elapsed = 0;
+
+                foreach (KeyValuePair<int, (Node, object)> root in _roots)
+                {
+                    List<int> path = new List<int>();
+                    RunNode(root.Value.Item1, root.Value.Item2, path);
+                }
             }
+            
         }
 
-        private void RunNode(in Node node, object instance, List<int> path)
+        private void RunNode(Node node, object instance, List<int> path)
         {
             path.Add(node.Id);
 
@@ -136,11 +143,11 @@ namespace NetBanana.Reflection
             }
             else
             {
-                NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
+                //NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
 
                 if (node.IsNull)
                 {
-                    NetBananaConsole.Error($"node is null");
+                    //NetBananaConsole.Error($"node is null");
                 }
                 else
                 {
@@ -148,8 +155,12 @@ namespace NetBanana.Reflection
 
                     if (node.HashValue != newValueHash)
                     {
-                        NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
-                        NetworkService.ReplicateValuePacket(path, node.FieldInfo.GetValue(instance), node.FieldInfo.FieldType);
+                        //NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
+
+                        object changedValue = node.FieldInfo.GetValue(instance);
+                        node.HashValue = newValueHash;
+
+                        NetworkService.ReplicateValuePacket(path, changedValue, node.FieldInfo.FieldType);
                     }
                     else
                     {
@@ -160,35 +171,40 @@ namespace NetBanana.Reflection
 
             path.RemoveAt(path.Count - 1);
         }
-        private void ReplicateValue(in SetValueNodeEvent setValueNodeEvent)
-        {
-
-        }
 
         private void TravelGraph(in SetValueNodeEvent setValueNodeEvent)
         {
-            int index = 0;
+            NetBananaConsole.Log("Replicate: Traveling graph");
 
-            SearchNode(_roots[setValueNodeEvent.path[0]], setValueNodeEvent.path, ref index, setValueNodeEvent.newValue);
-        }
+            List<int> path = setValueNodeEvent.path;
 
-        private void SearchNode((Node, object) node, List<int> path, ref int index, object newValue)
-        {
-
-            if (index == path.Count)//found leaf
+            if (path == null || path.Count < 2)
             {
-                //Set value
-                node.Item1.GetChild(path[index]).FieldInfo.SetValue(node.Item2, newValue);
-                node.Item1.HashValue = node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2).GetHashCode();
+                NetBananaConsole.Error("Replicate: received path too short to resolve a leaf");
+                return;
+            }
 
-                NetworkService.ReplicateValuePacket(path, node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2), node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2).GetType());
-            }
-            else
+            if (!_roots.TryGetValue(path[0], out (Node, object) root))
             {
-                index++;
-                SearchNode((node.Item1.GetChild(path[index]),
-                            node.Item1.GetChild(path[index]).FieldInfo.GetValue(node.Item2)), path, ref index, newValue);
+                NetBananaConsole.Error($"Replicate: no root registered for id {path[0]}");
+                return;
             }
+
+            Node currentNode = root.Item1;
+            object currentInstance = root.Item2;
+
+            for (int i = 1; i < path.Count - 1; i++)
+            {
+                currentNode = currentNode.GetChild(path[i]);
+                currentInstance = currentNode.FieldInfo.GetValue(currentInstance);
+            }
+
+            Node leaf = currentNode.GetChild(path[path.Count - 1]);
+
+            NetBananaConsole.Log("Replicate: FOUND AND SETTING REPLICATE VALUE");
+
+            leaf.FieldInfo.SetValue(currentInstance, setValueNodeEvent.newValue);
+            leaf.HashValue = leaf.FieldInfo.GetValue(currentInstance).GetHashCode();
         }
     }
 }

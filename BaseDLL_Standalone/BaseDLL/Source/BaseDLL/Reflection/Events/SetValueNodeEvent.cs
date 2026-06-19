@@ -1,8 +1,7 @@
 ﻿using ianco99.ToolBox.Events;
-using NetBanana.Reflection;
 using System.Collections.Generic;
 
-namespace BaseDLL.Source.BaseDLL.Reflection.Events
+namespace NetBanana.Reflection.Events
 {
     internal struct SetValueNodeEvent : IEvent
     {

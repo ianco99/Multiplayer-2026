@@ -1,4 +1,5 @@
-﻿using NetBanana.Packets;
+﻿using NetBanana.Logs;
+using NetBanana.Packets;
 using System;
 using System.Collections.Generic;
 
@@ -46,5 +47,21 @@ namespace NetBanana.Messages.FundamentalTypes
         {
             return typeof(int);
         }
+
+        protected override void SetReplicateValue(object newValue)
+        {
+            this.newValue = (int)newValue;
+        }
+
+        public override PacketType GetPacketType()
+        {
+            return PacketType.ReplicateInt;
+        }
+
+        public override void LogData()
+        {
+            NetBananaConsole.Log($"Replicate int with path {string.Join(",", path)} and new value {newValue}");
+        }
+
     }
 }

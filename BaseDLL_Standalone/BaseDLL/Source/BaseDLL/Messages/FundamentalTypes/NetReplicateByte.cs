@@ -41,6 +41,11 @@ namespace NetBanana.Messages.FundamentalTypes
             return newValue;
         }
 
+        protected override void SetReplicateValue(object newValue)
+        {
+            this.newValue = (byte)newValue;
+        }
+
         public override object GetReplicateType()
         {
             return typeof(byte);

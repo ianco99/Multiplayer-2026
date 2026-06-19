@@ -47,5 +47,10 @@ namespace NetBanana.Messages.FundamentalTypes
         {
             return typeof(string);
         }
+
+        protected override void SetReplicateValue(object newValue)
+        {
+            this.newValue = (string)newValue;
+        }
     }
 }

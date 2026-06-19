@@ -3,7 +3,7 @@ using System.Reflection;
 
 namespace NetBanana.Reflection
 {
-    public struct Node
+    public class Node
     {
         private readonly Dictionary<int, Node> childNodes;
         private readonly FieldInfo access;

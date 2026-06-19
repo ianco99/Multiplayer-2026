@@ -19,7 +19,7 @@ namespace NetBanana.Messages
             path = new List<int>();
         }
 
-        public PacketType GetPacketType()
+        public virtual PacketType GetPacketType()
         {
             return PacketType.ReplicateField;
         }
@@ -30,8 +30,18 @@ namespace NetBanana.Messages
         public virtual object GetReplicateValue() { return default; }
         public virtual object GetReplicateType() { return default; }
 
+        public void SetReplicateData(List<int> path, object newValue)
+        {
+            this.path = new List<int>(path);
+            SetReplicateValue(newValue);
+        }
+
+        protected virtual void SetReplicateValue(object newValue) { }
+
         public virtual void LoadData(byte[] message)
         {
+            path.Clear();
+
             int pathCount = 0;
 
             pathCount = BitConverter.ToInt32(message, 0);
@@ -42,7 +52,7 @@ namespace NetBanana.Messages
             }
         }
 
-        public void LogData()
+        public virtual void LogData()
         {
             NetBananaConsole.Error("THIS IS A TODO");
         }

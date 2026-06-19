@@ -36,6 +36,11 @@ namespace NetBanana.Messages.FundamentalTypes
             return newValue;
         }
 
+        protected override void SetReplicateValue(object newValue)
+        {
+            this.newValue = (ulong)newValue;
+        }
+
         public override object GetReplicateType()
         {
             return typeof(ulong);

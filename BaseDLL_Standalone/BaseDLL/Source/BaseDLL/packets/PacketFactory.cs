@@ -183,7 +183,9 @@ namespace NetBanana.Packets
 		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType)
 		{
 			_netReplicates.TryGetValue(valueType, out NetReplicate replicate);
-            
+
+			replicate.SetReplicateData(path, newValue);
+
 			byte[] payload = replicate.Serialize();
 			return _packetPool.Get<NetworkPacket>(replicate.GetReplicationType(), PacketMetadata.Important, 
 				NextIdFor(replicate.GetReplicationType()), NetworkService.MyClientId, payload);

@@ -238,7 +238,10 @@ namespace NetBanana.BaseDLL
                 sendAcknowledgeCriticalPacketEvent.netPacket.packetId,
                 sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
 
-            SendToConnection(netPacket, Connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
+            if (IsServer)
+                SendToConnection(netPacket, Connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
+            else
+                SendToServer(netPacket);
         }
 
         private void AcknowledgeImportantSortablePacket(
@@ -252,7 +255,10 @@ namespace NetBanana.BaseDLL
                 sendAcknowledgeImportantSortablePacketEvent.packetID,
                 sendAcknowledgeImportantSortablePacketEvent.clientId);
 
-            SendToConnection(netPacket, Connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
+            if (IsServer)
+                SendToConnection(netPacket, Connections[sendAcknowledgeImportantSortablePacketEvent.clientId].ipEndPoint);
+            else
+                SendToServer(netPacket);
         }
 
         private void AcknowledgeImportantPacket(in AcknowledgeImportantPacketEvent acknowledgeImportantPacketEvent)
@@ -261,7 +267,10 @@ namespace NetBanana.BaseDLL
                 acknowledgeImportantPacketEvent.packetType, acknowledgeImportantPacketEvent.packetID,
                 acknowledgeImportantPacketEvent.clientId);
 
-            SendToConnection(netPacket, Connections[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
+            if (IsServer)
+                SendToConnection(netPacket, Connections[acknowledgeImportantPacketEvent.clientId].ipEndPoint);
+            else
+                SendToServer(netPacket);
 
             NetBananaConsole.Error("ACKNOWLEDGE PACKET");
         }
@@ -286,7 +295,7 @@ namespace NetBanana.BaseDLL
 
             CurrentlyHandlingPacket = effectivePacket;
 
-            if(packetEvent.netPacket.packetType.Value > PacketType.ReplicateField.Value && packetEvent.netPacket.packetType.Value < PacketType.ReplicateEnd.Value)
+            if (packetEvent.netPacket.packetType.Value > PacketType.ReplicateField.Value && packetEvent.netPacket.packetType.Value < PacketType.ReplicateEnd.Value)
             {
                 _messageHandlers[PacketType.ReplicateField].Handle(message, ipEndPoint);
             }
@@ -483,7 +492,11 @@ namespace NetBanana.BaseDLL
         public void ReplicateValuePacket(List<int> path, object newValue, Type valueType)
         {
             NetworkPacket packet = PacketFactory.BuildReplicate(path, newValue, valueType);
-            Broadcast(packet);
+
+            if (IsServer)
+                Broadcast(packet);
+            else
+                SendToServer(packet);
         }
 
         public void OnReceiveData(byte[] data, IPEndPoint ipEndpoint)

@@ -45,9 +45,14 @@ namespace NetBanana.Messages.FundamentalTypes
             return newValue;
         }
 
+        protected override void SetReplicateValue(object newValue)
+        {
+            this.newValue = (float)newValue;
+        }
+
         public override object GetReplicateType()
         {
-            return newValue;
+            return typeof(float);
         }
     }
 }
