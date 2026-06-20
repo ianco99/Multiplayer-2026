@@ -117,6 +117,7 @@ namespace NetBanana.BaseDLL
             ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
             ServiceProvider.Instance.AddService<NetworkEntityFactory>(new NetworkEntityFactory());
             ServiceProvider.Instance.AddService<SnapshotTaker>(new SnapshotTaker());
+            ServiceProvider.Instance.AddService<RPCMapper>(new RPCMapper());
         }
 
         public void LateInit()
@@ -576,6 +577,11 @@ namespace NetBanana.BaseDLL
         public NetworkPacket CustomPacket(PacketType packetType, PacketMetadata metadata, int clientId, byte[] payload)
         {
             return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
+        }
+
+        public void SendSyncMethod()
+        {
+            SimplePacket();
         }
 
         public int MyClientId => IsServer ? -1 : ClientManager.MyID;

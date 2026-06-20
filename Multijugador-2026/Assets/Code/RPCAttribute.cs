@@ -1,4 +1,4 @@
 using System;
 
 [AttributeUsage(AttributeTargets.Method)]
-public class RPCAttribute : Attribute { }
+public class RPCTESTAttribute : Attribute { }

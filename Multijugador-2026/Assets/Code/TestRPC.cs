@@ -14,7 +14,7 @@ public class TestRPC : MonoBehaviour
 		Original();
 	}
 
-	[RPC]
+	[RPCTEST]
 	public void Original()
 	{
 		Debug.Log("Original");

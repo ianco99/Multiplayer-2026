@@ -19,7 +19,7 @@ public static class RPCHooker
 			.SelectMany(types => types.GetMethods(
 				BindingFlags.Public | BindingFlags.NonPublic |
 				BindingFlags.Instance | BindingFlags.Static))
-			.Where(methods => methods.GetCustomAttribute<RPCAttribute>() != null &&
+			.Where(methods => methods.GetCustomAttribute<RPCTESTAttribute>() != null &&
 						methods.ReturnType == typeof(void) &&
 						methods.GetParameters().Length == 0)
 			.ToList();
