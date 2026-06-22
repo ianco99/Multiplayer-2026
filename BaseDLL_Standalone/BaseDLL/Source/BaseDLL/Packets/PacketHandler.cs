@@ -65,6 +65,8 @@ namespace NetBanana
                 { PacketType.ReplicateBool.Value, new NetReplicateBool() },
                 { PacketType.ReplicateChar.Value, new NetReplicateChar() },
                 { PacketType.ReplicateString.Value, new NetReplicateString() },
+
+                { PacketType.RPCInvoke.Value, new NetRPCInvoke() },
             };
 
             _metadataHandlers = new Dictionary<PacketMetadata, MetadataHandler>()

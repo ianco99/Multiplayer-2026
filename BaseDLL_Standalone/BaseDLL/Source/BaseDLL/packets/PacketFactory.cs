@@ -180,6 +180,13 @@ namespace NetBanana.Packets
 				NextIdFor(PacketType.Despawn), recipientClientId, payload);
 		}
 
+		public NetworkPacket BuildRPCInvoke(List<int> path, int rpcId, PacketMetadata metadata)
+		{
+			byte[] payload = new NetRPCInvoke(path, rpcId).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.RPCInvoke, metadata,
+				NextIdFor(PacketType.RPCInvoke), NetworkService.MyClientId, payload);
+		}
+
 		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType)
 		{
 			_netReplicates.TryGetValue(valueType, out NetReplicate replicate);

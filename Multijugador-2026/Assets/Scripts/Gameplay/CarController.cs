@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Events;
@@ -15,6 +16,8 @@ public class CarController : MonoBehaviour
 	public float turnSpeed = 100f;
 	[Net(10020)] private pijita poto = new();
 	private Rigidbody rb;
+	
+	[Net(013013)] private Dictionary<int, garchita> datat;
 
 	[Net(0)] private float moveInput = 0;
 	[Net(3)] private float turnInput;
@@ -52,7 +55,7 @@ public class CarController : MonoBehaviour
 	}
 
 
-	[RPC]
+	[RPC(1)]
 	private void SynchroMethod()
 	{
 		Debug.Log("synchroMethod");

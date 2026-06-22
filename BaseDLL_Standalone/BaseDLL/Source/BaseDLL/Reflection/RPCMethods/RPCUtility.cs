@@ -1,6 +1,7 @@
-﻿using ianco99.ToolBox.Services;
+using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Logs;
+using System.Collections.Generic;
 using System.Reflection;
 
 namespace NetBanana.Reflection
@@ -8,16 +9,40 @@ namespace NetBanana.Reflection
     internal static class RPCUtility
     {
         private static NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        private static SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
+
+        internal static bool SuppressSend = false;
 
         internal static void PostSyncInstanceMethod(object __instance, MethodBase __originalMethod)
         {
-            NetBananaConsole.Error($"RPC Method called: {__originalMethod.Name} in {__originalMethod.DeclaringType.Name} on instance {__instance}");
-            NetworkService.SendSyncMethod();
+            if (SuppressSend)
+                return;
+
+            RPCAttribute attribute = __originalMethod.GetCustomAttribute<RPCAttribute>();
+
+            if (attribute == null)
+                return;
+
+            if (!SnapshotTaker.TryGetInstancePath(__instance, out List<int> path))
+            {
+                NetBananaConsole.Error($"RPC: instance for {__originalMethod.Name} is not reachable from any root");
+                return;
+            }
+
+            NetworkService.SendRPCInvoke(path, attribute.id, attribute.metadata);
         }
 
-        internal static void PostSyncStaticMethod()
+        internal static void PostSyncStaticMethod(MethodBase __originalMethod)
         {
-            
+            if (SuppressSend)
+                return;
+
+            RPCAttribute attribute = __originalMethod.GetCustomAttribute<RPCAttribute>();
+
+            if (attribute == null)
+                return;
+
+            NetworkService.SendRPCInvoke(new List<int>(), attribute.id, attribute.metadata);
         }
     }
 }

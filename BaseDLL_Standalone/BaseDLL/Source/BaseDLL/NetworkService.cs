@@ -138,7 +138,8 @@ namespace NetBanana.BaseDLL
                 { PacketType.SpawnApproval, new SpawnApprovalHandler() },
                 { PacketType.DespawnRequest, new DespawnRequestHandler() },
                 { PacketType.Despawn, new DespawnHandler() },
-                { PacketType.ReplicateField, new ReplicateHandler() }
+                { PacketType.ReplicateField, new ReplicateHandler() },
+                { PacketType.RPCInvoke, new RPCInvokeHandler() }
             };
         }
 
@@ -579,9 +580,14 @@ namespace NetBanana.BaseDLL
             return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
         }
 
-        public void SendSyncMethod()
+        public void SendRPCInvoke(List<int> path, int rpcId, PacketMetadata metadata)
         {
-            SimplePacket();
+            NetworkPacket packet = PacketFactory.BuildRPCInvoke(path, rpcId, metadata);
+
+            if (IsServer)
+                Broadcast(packet);
+            else
+                SendToServer(packet);
         }
 
         public int MyClientId => IsServer ? -1 : ClientManager.MyID;

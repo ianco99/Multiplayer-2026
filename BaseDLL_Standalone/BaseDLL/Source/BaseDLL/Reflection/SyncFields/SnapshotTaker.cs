@@ -38,7 +38,10 @@ namespace NetBanana.Reflection
 
             //NetBananaConsole.Error($"TIPO: {startRootEvent.rootType} OBJETO: {startRootEvent.rootObject} NODO: {root}");
 
-            Inspect(startRootEvent.rootObject, startRootEvent.rootType, root);
+            HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+            visited.Add(startRootEvent.rootObject);
+
+            Inspect(startRootEvent.rootObject, startRootEvent.rootType, root, visited);
 
             _roots.Add(root.Id, (root, startRootEvent.rootObject));
 
@@ -47,63 +50,188 @@ namespace NetBanana.Reflection
             NetBananaConsole.Error(root.ToString());
         }
 
-        private void Inspect(object currentNode, Type currentType, Node parentNode)
+        private void Inspect(object currentNode, Type currentType, Node parentNode, HashSet<object> visited)
         {
-            int sasa = currentType.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
-                                                              BindingFlags.Instance).Length;
-            //NetBananaConsole.Log($"{sasa} VARIABLES");
-            Node newNode;
-
-            foreach (FieldInfo field in currentType.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
-                                                              BindingFlags.Instance))
+            foreach (FieldInfo field in GetAllFields(currentType))
             {
                 NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
 
-                // NetBananaConsole.Log($"IS MY NETWORK ATTRIBUTE BEING FOUND? {netAttribute != null} ");
+                if (netAttribute == null)
+                    continue;
 
-                if (netAttribute != null)
+                Node newNode;
+
+                if (currentNode == null)
                 {
-                    // NetBananaConsole.Log(netAttribute.id + " - " + field.Name);
+                    newNode = new Node(netAttribute.id, true, field);
+                }
+                else if (field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string))
+                {
+                    int hashValue = field.GetValue(currentNode).GetHashCode();
+                    newNode = new Node(netAttribute.id, hashValue, field);
+                }
+                else
+                {
+                    object value = field.GetValue(currentNode);
 
-                    if (currentNode == null)
+                    if (value == null)
                     {
-                        //  NetBananaConsole.Log($"NODE IS OF NULL VALUE");
+                        newNode = new Node(netAttribute.id, true, field);
+                    }
+                    else if (!field.FieldType.IsValueType && (IsRegisteredRoot(value) || !visited.Add(value)))
+                    {
                         newNode = new Node(netAttribute.id, true, field);
                     }
                     else
                     {
-                        if (field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string))
-                        {
-                            int hashValue = field.GetValue(currentNode).GetHashCode();
-
-                            newNode = new Node(netAttribute.id, hashValue, field);
-                        }
-                        else
-                        {
-
-                            if (currentNode != null)
-                            {
-                                object value = field.GetValue(currentNode);
-
-                                if (value != null)
-                                {
-                                    newNode = new Node(netAttribute.id, field);
-
-                                    Inspect(field.GetValue(currentNode), field.FieldType, newNode);
-                                }
-                                else
-                                    newNode = new Node(netAttribute.id, true, field);
-                            }
-                            else
-                            {
-                                newNode = new Node(netAttribute.id, true, field);
-                            }
-                        }
+                        newNode = new Node(netAttribute.id, field);
+                        Inspect(value, field.FieldType, newNode, visited);
                     }
+                }
 
-                    parentNode.AddChild(newNode);
+                parentNode.AddChild(newNode);
+            }
+        }
+
+        private static List<FieldInfo> GetAllFields(Type type)
+        {
+            List<FieldInfo> fields = new List<FieldInfo>();
+
+            Type current = type;
+            while (current != null && current != typeof(object))
+            {
+                FieldInfo[] declared = current.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
+                                                         BindingFlags.Instance | BindingFlags.DeclaredOnly);
+
+                for (int i = 0; i < declared.Length; i++)
+                {
+                    fields.Add(declared[i]);
+                }
+
+                current = current.BaseType;
+            }
+
+            return fields;
+        }
+
+        private bool IsRegisteredRoot(object instance)
+        {
+            foreach (KeyValuePair<int, (Node, object)> root in _roots)
+            {
+                if (ReferenceEquals(root.Value.Item2, instance))
+                    return true;
+            }
+
+            return false;
+        }
+
+        public bool TryGetInstancePath(object target, out List<int> path)
+        {
+            path = new List<int>();
+
+            if (target == null)
+                return false;
+
+            foreach (KeyValuePair<int, (Node, object)> root in _roots)
+            {
+                if (ReferenceEquals(root.Value.Item2, target))
+                {
+                    path.Add(root.Key);
+                    return true;
                 }
             }
+
+            foreach (KeyValuePair<int, (Node, object)> root in _roots)
+            {
+                path.Clear();
+                path.Add(root.Key);
+
+                HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                visited.Add(root.Value.Item2);
+
+                if (SearchInstance(root.Value.Item2, target, path, visited))
+                    return true;
+            }
+
+            path = null;
+            return false;
+        }
+
+        private bool SearchInstance(object instance, object target, List<int> path, HashSet<object> visited)
+        {
+            foreach (FieldInfo field in GetAllFields(instance.GetType()))
+            {
+                NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
+
+                if (netAttribute == null)
+                    continue;
+
+                if (field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string))
+                    continue;
+
+                object child = field.GetValue(instance);
+
+                if (child == null)
+                    continue;
+
+                if (ReferenceEquals(child, target))
+                {
+                    path.Add(netAttribute.id);
+                    return true;
+                }
+
+                if (!field.FieldType.IsValueType)
+                {
+                    if (IsRegisteredRoot(child))
+                        continue;
+
+                    if (!visited.Add(child))
+                        continue;
+                }
+
+                path.Add(netAttribute.id);
+
+                if (SearchInstance(child, target, path, visited))
+                    return true;
+
+                path.RemoveAt(path.Count - 1);
+            }
+
+            return false;
+        }
+
+        public object ResolveInstancePath(List<int> path)
+        {
+            if (path == null || path.Count == 0)
+                return null;
+
+            if (!_roots.TryGetValue(path[0], out (Node, object) root))
+                return null;
+
+            object current = root.Item2;
+
+            for (int i = 1; i < path.Count; i++)
+            {
+                current = GetNetChild(current, path[i]);
+
+                if (current == null)
+                    return null;
+            }
+
+            return current;
+        }
+
+        private object GetNetChild(object instance, int netId)
+        {
+            foreach (FieldInfo field in GetAllFields(instance.GetType()))
+            {
+                NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
+
+                if (netAttribute != null && netAttribute.id == netId)
+                    return field.GetValue(instance);
+            }
+
+            return null;
         }
 
         public void Tick(float deltaTime)
