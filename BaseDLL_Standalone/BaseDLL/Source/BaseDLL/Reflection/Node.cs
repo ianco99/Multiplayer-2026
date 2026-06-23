@@ -45,6 +45,7 @@ namespace NetBanana.Reflection
             this.access = access;
         }
 
+
         //null leaf
         public Node(int id, bool isNull, FieldInfo access)
         {
@@ -76,7 +77,8 @@ namespace NetBanana.Reflection
             return childNodes.Values;
         }
 
-        public bool IsLeaf => isLeaf || childNodes.Count <= 0;
+        public bool IsLeaf => isLeaf;
+        public bool HasChilds => childNodes.Count > 0;
         public bool IsNull => isNull;
         public int Id => id;
         public FieldInfo FieldInfo => access;

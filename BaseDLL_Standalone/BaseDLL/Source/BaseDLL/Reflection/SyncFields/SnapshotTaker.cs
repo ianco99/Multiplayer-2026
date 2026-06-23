@@ -7,6 +7,7 @@ using NetBanana.Events;
 using NetBanana.Logs;
 using NetBanana.Reflection.Events;
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -65,13 +66,23 @@ namespace NetBanana.Reflection
                 {
                     newNode = new Node(netAttribute.id, true, field);
                 }
-                else if (field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string))
+                else if ((field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string)) && field.FieldType != typeof(Array))
                 {
                     int hashValue = field.GetValue(currentNode).GetHashCode();
                     newNode = new Node(netAttribute.id, hashValue, field);
                 }
                 else
                 {
+                    bool inheritsCollection = false;
+
+                    foreach (var item in field.FieldType.GetInterfaces())
+                    {
+                        inheritsCollection = item == typeof(ICollection);
+
+                        if (inheritsCollection)
+                            break;
+                    }
+
                     object value = field.GetValue(currentNode);
 
                     if (value == null)
@@ -81,6 +92,18 @@ namespace NetBanana.Reflection
                     else if (!field.FieldType.IsValueType && (IsRegisteredRoot(value) || !visited.Add(value)))
                     {
                         newNode = new Node(netAttribute.id, true, field);
+                    }
+                    else if (inheritsCollection)
+                    {
+                        int hashValue = field.GetValue(currentNode).GetHashCode();
+                        NetBananaConsole.Error($"Found a collection in {field.Name}");
+                        newNode = new Node(netAttribute.id, hashValue, field);
+
+                        foreach (var item in (value as ICollection))
+                        {
+                            NetBananaConsole.Error($"Inspecting child of collection {field.Name}");
+                            Inspect(item, field.FieldType, newNode, visited);
+                        }
                     }
                     else
                     {
@@ -238,7 +261,7 @@ namespace NetBanana.Reflection
         {
             elapsed += deltaTime;
 
-            if(elapsed >= 0)
+            if (elapsed >= 0)
             {
                 elapsed = 0;
 
@@ -248,7 +271,7 @@ namespace NetBanana.Reflection
                     RunNode(root.Value.Item1, root.Value.Item2, path);
                 }
             }
-            
+
         }
 
         private void RunNode(Node node, object instance, List<int> path)
@@ -269,13 +292,38 @@ namespace NetBanana.Reflection
                     }
                 }
             }
+            else if (node.IsLeaf && node.HasChilds)    //Collection
+            {
+                if(node.IsNull)
+                {
+                    NetBananaConsole.Error($"node is null");
+                }
+                else
+                {
+                    int newValueHash = node.FieldInfo.GetValue(instance).GetHashCode();
+
+                    if (node.HashValue != newValueHash)
+                    {
+                        //NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
+
+                        object changedValue = node.FieldInfo.GetValue(instance);
+                        node.HashValue = newValueHash;
+
+                        NetworkService.ReplicateValuePacket(path, changedValue, node.FieldInfo.FieldType);
+                    }
+                    else
+                    {
+                        //Nothing changed lol
+                    }
+                }
+            }
             else
             {
-                //NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
+                NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
 
                 if (node.IsNull)
                 {
-                    //NetBananaConsole.Error($"node is null");
+                    NetBananaConsole.Error($"node is null");
                 }
                 else
                 {
