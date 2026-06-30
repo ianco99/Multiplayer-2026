@@ -11,82 +11,119 @@ using UnityEngine;
 //TODO: Lists and collections
 public class CarController : MonoBehaviour
 {
-	EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+    EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-	[Net(1)] public float moveSpeed = 50f;
-	public float turnSpeed = 100f;
-	//[Net(10020)] private pijita[] poto = new pijita[0];
-	[Net(10022)]
-	private List<pijita> potosi = new List<pijita>()
-	{
-		new pijita(),
-		new pijita(),
-		new pijita(),
-		new pijita()
-	};
+    //[Net(1)] public float moveSpeed = 50f;
+    public float turnSpeed = 100f;
+    //[Net(10020)] private pijita[] poto = new pijita[0];
+    [Net(10022)]
+    private List<SynchroClass> potosi = new List<SynchroClass>()
+    {
+        new SynchroClass(),
+        new SynchroClass(),
+        new SynchroClass(),
+        new SynchroClass()
+    };
 
-	//[Net(14522)] private Dictionary<garchita, pijita> potositos = new Dictionary<garchita, pijita>();
-	private Rigidbody rb;
-	
-	//[Net(013013)] private Dictionary<int, garchita> datat;
+    [Net(20230)] public Dictionary<int, List<SynchroClass>> synchroDictionary;
 
-	[Net(0)] private float moveInput = 0;
-	[Net(3)] private float turnInput;
-	[Net(4)] public int carNumber;
-	[Net(6000)] private garchita garchona = new();
+    private Rigidbody rb;
 
-	void Awake()
-	{
-		EventBus.Raise<StartRootEvent>(GetType(), this);
+    private float moveInput = 0;
+    private float turnInput;
+    [Net(4)] public int carNumber;
 
-		rb = GetComponent<Rigidbody>();
-		if (rb == null) rb = GetComponentInChildren<Rigidbody>();
-	}
+    private float dictionarytimer = 3.0f;
 
-	void Update()
-	{
-		moveInput = Input.GetAxis("Vertical");
-		turnInput = Input.GetAxis("Horizontal");
-	}
+    private float elapsed;
+    private bool startCounting = false;
+    private bool done = false;
 
-	void FixedUpdate()
-	{
-		Movement();
-	}
+    void Awake()
+    {
+        EventBus.Raise<StartRootEvent>(GetType(), this);
 
-	private void Movement()
-	{
-		//REPLACE WITH CHARACTER CONTROLLER MOVEMENT (GOAT)
-	}
+        rb = GetComponent<Rigidbody>();
+        if (rb == null) rb = GetComponentInChildren<Rigidbody>();
+    }
 
-	[ContextMenu("Pull the hook")]
-	private void SynchroHook()
-	{
-		SynchroMethod();
-	}
+    void Update()
+    {
+        moveInput = Input.GetAxis("Vertical");
+        turnInput = Input.GetAxis("Horizontal");
+
+        if (!startCounting)
+            return;
+
+        elapsed += Time.deltaTime;
+
+        if (elapsed >= dictionarytimer && done == false)
+        {
+            Debug.LogError("Changed dictionary value");
+            synchroDictionary = new Dictionary<int, List<SynchroClass>>() 
+            {
+                { 2,new List < SynchroClass >() {new SynchroClass(2), new SynchroClass()} },
+                { 0,new List<SynchroClass>() { new SynchroClass(699), new SynchroClass(2), new SynchroClass(61770) } }
+            };
+
+            done = true;
+        }
+
+    }
+
+    void FixedUpdate()
+    {
+        if (Input.GetKeyDown(KeyCode.K))
+            SynchroHook();
+
+        if(Input.GetKeyDown(KeyCode.P))
+            startCounting = true;
+
+        Movement();
+    }
+
+    private void Movement()
+    {
+        //REPLACE WITH CHARACTER CONTROLLER MOVEMENT (GOAT)
+    }
+
+    [ContextMenu("Pull the hook")]
+    private void SynchroHook()
+    {
+        SynchroMethod();
+    }
 
 
-	[RPC(1)]
-	private void SynchroMethod()
-	{
-		Debug.Log("synchroMethod");
+    [RPC(1)]
+    private void SynchroMethod()
+    {
+        Debug.Log("synchroMethod");
 
-		int[] adssda = new int[0];
+        potosi[0] = new SynchroClass();
 
-		Debug.Log("Type of array: " + adssda.GetType());
-		bool daad = adssda.GetType() == typeof(Array);
+        potosi[1] = new SynchroClass(2.0f);
 
-        Debug.Log("Is of array: " + daad);
-	}
+        potosi[2].dartada = 5.0f;
+    }
 }
 
-class pijita
+[Serializable]
+public class SynchroClass
 {
-	[Net(200)] public float dartada = 1;
+    public SynchroClass()
+    {
+    }
+
+    public SynchroClass(float value)
+    {
+        dartada = value;
+    }
+
+    [Net(200)] public float dartada;
 }
 
 struct garchita
 {
-	[Net(600)] public float chotita;
-	[Net(602)] public pijita pititoni;
+    [Net(600)] public float chotita;
+    [Net(602)] public SynchroClass pititoni;
 }

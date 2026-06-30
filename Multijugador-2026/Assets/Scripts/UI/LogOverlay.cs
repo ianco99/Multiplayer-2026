@@ -39,14 +39,14 @@ namespace UI
                 _style.richText = false;
             }
 
-            GUI.Box(new Rect(5, 5, 300, MaxLines * 8 + 10), GUIContent.none);
+            GUI.Box(new Rect(400, 5, 300, MaxLines * 8 + 10), GUIContent.none);
 
             lock (_lines)
             {
                 int y = 8;
                 foreach (string line in _lines)
                 {
-                    GUI.Label(new Rect(10, y, 290, 20), line, _style);
+                    GUI.Label(new Rect(405, y, 290, 20), line, _style);
                     y += 18;
                 }
             }

@@ -693,6 +693,7 @@ GameObject:
   - component: {fileID: 7989805195648247861}
   - component: {fileID: 2416394133837955508}
   - component: {fileID: 2778091623614737714}
+  - component: {fileID: 6017104376584517491}
   m_Layer: 0
   m_Name: Player1
   m_TagString: Untagged
@@ -731,7 +732,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 14dfa90469493e04d919dc88b7553611, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CarController
-  moveSpeed: 50
   turnSpeed: 100
   carNumber: 0
 --- !u!54 &2778091623614737714
@@ -761,6 +761,19 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &6017104376584517491
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6766223244974481894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 88c08b350a258e4418148ca93a8a85ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TestDictionaryGUI
+  carController: {fileID: 2416394133837955508}
 --- !u!1 &8824184493035794227
 GameObject:
   m_ObjectHideFlags: 0

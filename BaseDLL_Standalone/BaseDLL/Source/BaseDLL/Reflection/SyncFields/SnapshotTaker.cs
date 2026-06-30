@@ -87,10 +87,12 @@ namespace NetBanana.Reflection
 
                     if (value == null)
                     {
+                        NetBananaConsole.Error($"Found a null node in {field.Name}");
                         newNode = new Node(netAttribute.id, true, field);
                     }
                     else if (!field.FieldType.IsValueType && (IsRegisteredRoot(value) || !visited.Add(value)))
                     {
+                        NetBananaConsole.Error($"Found a null node reference type in {field.Name}");
                         newNode = new Node(netAttribute.id, true, field);
                     }
                     else if (inheritsCollection)
@@ -296,7 +298,20 @@ namespace NetBanana.Reflection
             {
                 if(node.IsNull)
                 {
-                    NetBananaConsole.Error($"node is null");
+                    object newValue = node.FieldInfo.GetValue(instance);
+
+                    if(newValue != null)
+                    {
+                        NetBananaConsole.Error($"FLAG: Node: {node.Id} is NOT null");
+                        HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                        visited.Add(newValue);
+
+                        Inspect(newValue, node.FieldInfo.FieldType, node, visited);
+                    }
+                    else
+                    {
+                        //NetBananaConsole.Error($"Node: {node.Id} is null");
+                    }
                 }
                 else
                 {
@@ -319,11 +334,25 @@ namespace NetBanana.Reflection
             }
             else
             {
-                NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
+                //NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
 
                 if (node.IsNull)
                 {
-                    NetBananaConsole.Error($"node is null");
+                    object newValue = node.FieldInfo.GetValue(instance);
+
+                    if (newValue != null)
+                    {
+
+                        NetBananaConsole.Error($"FLAG01: Node: {node.Id} of type {node.FieldInfo.FieldType} is NOT null");
+                        HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                        visited.Add(newValue);
+
+                        Inspect(newValue, node.FieldInfo.FieldType, node, visited);
+                    }
+                    else
+                    {
+                        //NetBananaConsole.Error($"Node: {node.Id} is null");
+                    }
                 }
                 else
                 {

@@ -7,6 +7,7 @@ using BaseDLL.Source.BaseDLL.Messages;
 using ianco99.ToolBox.Pool;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
+using NetBanana.Logs;
 using NetBanana.Messages;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
@@ -189,11 +190,15 @@ namespace NetBanana.Packets
 
 		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType)
 		{
+			NetBananaConsole.Error("1");
 			_netReplicates.TryGetValue(valueType, out NetReplicate replicate);
+			NetBananaConsole.Error("2");
 
 			replicate.SetReplicateData(path, newValue);
+			NetBananaConsole.Error("3");
 
 			byte[] payload = replicate.Serialize();
+			NetBananaConsole.Error("4");
 			return _packetPool.Get<NetworkPacket>(replicate.GetReplicationType(), PacketMetadata.Important, 
 				NextIdFor(replicate.GetReplicationType()), NetworkService.MyClientId, payload);
         }
