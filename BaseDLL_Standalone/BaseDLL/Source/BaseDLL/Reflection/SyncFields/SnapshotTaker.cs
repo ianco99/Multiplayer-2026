@@ -1,4 +1,4 @@
-﻿using BaseDLL.Source.BaseDLL.Entity.Events;
+using BaseDLL.Source.BaseDLL.Entity.Events;
 using ianco99.ToolBox.DataFlow;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
@@ -29,15 +29,12 @@ namespace NetBanana.Reflection
         {
             EventBus.Subscribe<StartRootEvent>(TakeSnapshot);
             EventBus.Subscribe<SetValueNodeEvent>(TravelGraph);
-            //NetBananaConsole.Error("ESTA ES LA DATA DONDE ME SUSCRIBO YO");
         }
 
         public void TakeSnapshot(in StartRootEvent startRootEvent)
         {
             rootIndex++;
             Node root = new Node(rootIndex);
-
-            //NetBananaConsole.Error($"TIPO: {startRootEvent.rootType} OBJETO: {startRootEvent.rootObject} NODO: {root}");
 
             HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
             visited.Add(startRootEvent.rootObject);
@@ -51,8 +48,11 @@ namespace NetBanana.Reflection
             NetBananaConsole.Error(root.ToString());
         }
 
-        private void Inspect(object currentNode, Type currentType, Node parentNode, HashSet<object> visited)
+        private void Inspect(object currentInstance, Type currentType, Node parentNode, HashSet<object> visited)
         {
+            if (currentInstance == null)
+                return;
+
             foreach (FieldInfo field in GetAllFields(currentType))
             {
                 NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
@@ -60,61 +60,239 @@ namespace NetBanana.Reflection
                 if (netAttribute == null)
                     continue;
 
-                Node newNode;
+                object value = field.GetValue(currentInstance);
 
-                if (currentNode == null)
-                {
-                    newNode = new Node(netAttribute.id, true, field);
-                }
-                else if ((field.FieldType.IsPrimitive || field.FieldType.IsEnum || field.FieldType == typeof(string)) && field.FieldType != typeof(Array))
-                {
-                    int hashValue = field.GetValue(currentNode).GetHashCode();
-                    newNode = new Node(netAttribute.id, hashValue, field);
-                }
-                else
-                {
-                    bool inheritsCollection = false;
-
-                    foreach (var item in field.FieldType.GetInterfaces())
-                    {
-                        inheritsCollection = item == typeof(ICollection);
-
-                        if (inheritsCollection)
-                            break;
-                    }
-
-                    object value = field.GetValue(currentNode);
-
-                    if (value == null)
-                    {
-                        NetBananaConsole.Error($"Found a null node in {field.Name}");
-                        newNode = new Node(netAttribute.id, true, field);
-                    }
-                    else if (!field.FieldType.IsValueType && (IsRegisteredRoot(value) || !visited.Add(value)))
-                    {
-                        NetBananaConsole.Error($"Found a null node reference type in {field.Name}");
-                        newNode = new Node(netAttribute.id, true, field);
-                    }
-                    else if (inheritsCollection)
-                    {
-                        int hashValue = field.GetValue(currentNode).GetHashCode();
-                        NetBananaConsole.Error($"Found a collection in {field.Name}");
-                        newNode = new Node(netAttribute.id, hashValue, field);
-
-                        foreach (var item in (value as ICollection))
-                        {
-                            NetBananaConsole.Error($"Inspecting child of collection {field.Name}");
-                            Inspect(item, field.FieldType, newNode, visited);
-                        }
-                    }
-                    else
-                    {
-                        newNode = new Node(netAttribute.id, field);
-                        Inspect(value, field.FieldType, newNode, visited);
-                    }
-                }
+                Node newNode = BuildFieldNode(netAttribute.id, field, value, visited);
 
                 parentNode.AddChild(newNode);
+            }
+        }
+
+        private Node BuildFieldNode(int id, FieldInfo field, object value, HashSet<object> visited)
+        {
+            if (IsPrimitiveLike(field.FieldType))
+            {
+                return value == null
+                    ? new Node(id, true, field)
+                    : new Node(id, value.GetHashCode(), field);
+            }
+
+            if (value == null)
+                return new Node(id, true, field);
+
+            if (!field.FieldType.IsValueType && (IsRegisteredRoot(value) || !visited.Add(value)))
+                return new Node(id, true, field);
+
+            if (IsCollectionType(field.FieldType))
+            {
+                Node collectionNode = new Node(id, field);
+                collectionNode.SetCollection(GetCollectionCount(value));
+                InspectCollection(collectionNode, value, visited);
+                return collectionNode;
+            }
+
+            Node branchNode = new Node(id, field);
+            Inspect(value, field.FieldType, branchNode, visited);
+            return branchNode;
+        }
+
+        private void InspectCollection(Node collectionNode, object collection, HashSet<object> visited)
+        {
+            int index = 0;
+
+            if (collection is IDictionary dictionary)
+            {
+                IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
+
+                while (enumerator.MoveNext())
+                {
+                    Node elementNode = BuildElementNode(index, enumerator.Value, visited);
+                    collectionNode.AddChild(elementNode);
+                    index++;
+                }
+
+                return;
+            }
+
+            foreach (object item in (IEnumerable)collection)
+            {
+                Node elementNode = BuildElementNode(index, item, visited);
+                collectionNode.AddChild(elementNode);
+                index++;
+            }
+        }
+
+        private Node BuildElementNode(int index, object elementValue, HashSet<object> visited)
+        {
+            Node node = Node.CreateElement(index);
+
+            if (elementValue == null)
+            {
+                node.MarkNull();
+                return node;
+            }
+
+            Type elementType = elementValue.GetType();
+
+            if (IsPrimitiveLike(elementType))
+            {
+                node.SetLeaf(elementValue.GetHashCode());
+                return node;
+            }
+
+            if (!elementType.IsValueType && (IsRegisteredRoot(elementValue) || !visited.Add(elementValue)))
+            {
+                node.MarkNull();
+                return node;
+            }
+
+            if (IsCollectionType(elementType))
+            {
+                node.SetCollection(GetCollectionCount(elementValue));
+                InspectCollection(node, elementValue, visited);
+                return node;
+            }
+
+            node.SetBranch();
+            Inspect(elementValue, elementType, node, visited);
+            return node;
+        }
+
+        private void RebuildNode(Node node, object value, Type declaredType, HashSet<object> visited)
+        {
+            if (IsPrimitiveLike(declaredType))
+            {
+                node.SetLeaf(value.GetHashCode());
+                return;
+            }
+
+            if (!declaredType.IsValueType && (IsRegisteredRoot(value) || !visited.Add(value)))
+            {
+                node.MarkNull();
+                return;
+            }
+
+            if (IsCollectionType(declaredType))
+            {
+                node.SetCollection(GetCollectionCount(value));
+                InspectCollection(node, value, visited);
+                return;
+            }
+
+            node.SetBranch();
+            Inspect(value, declaredType, node, visited);
+        }
+
+        private static bool IsPrimitiveLike(Type type)
+        {
+            return (type.IsPrimitive || type.IsEnum || type == typeof(string)) && type != typeof(Array);
+        }
+
+        private static bool IsCollectionType(Type type)
+        {
+            foreach (Type item in type.GetInterfaces())
+            {
+                if (item == typeof(ICollection))
+                    return true;
+            }
+
+            return false;
+        }
+
+        private static int GetCollectionCount(object value)
+        {
+            return ((ICollection)value).Count;
+        }
+
+        private static object GetElementAt(object collection, int index)
+        {
+            if (collection is IDictionary dictionary)
+            {
+                IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
+                int current = 0;
+
+                while (enumerator.MoveNext())
+                {
+                    if (current == index)
+                        return enumerator.Value;
+
+                    current++;
+                }
+
+                return null;
+            }
+
+            int i = 0;
+
+            foreach (object item in (IEnumerable)collection)
+            {
+                if (i == index)
+                    return item;
+
+                i++;
+            }
+
+            return null;
+        }
+
+        private static void SetElementAt(object collection, int index, object newValue)
+        {
+            if (collection is IList list)
+            {
+                list[index] = newValue;
+                return;
+            }
+
+            if (collection is IDictionary dictionary)
+            {
+                IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
+                int current = 0;
+
+                while (enumerator.MoveNext())
+                {
+                    if (current == index)
+                    {
+                        dictionary[enumerator.Key] = newValue;
+                        return;
+                    }
+
+                    current++;
+                }
+            }
+        }
+
+        private static object ResolveNodeValue(Node node, object incomingInstance)
+        {
+            if (node.IsRoot)
+                return incomingInstance;
+
+            if (node.IsElement)
+                return GetElementAt(incomingInstance, node.ElementIndex);
+
+            return node.FieldInfo.GetValue(incomingInstance);
+        }
+
+        private void ReconcileCollection(Node collectionNode, object collection, int newCount)
+        {
+            int oldCount = collectionNode.TrackedCount;
+
+            if (newCount > oldCount)
+            {
+                HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+
+                for (int index = oldCount; index < newCount; index++)
+                {
+                    object elementValue = GetElementAt(collection, index);
+                    Node elementNode = BuildElementNode(index, elementValue, visited);
+                    collectionNode.AddChild(elementNode);
+                }
+            }
+            else if (newCount < oldCount)
+            {
+                for (int index = newCount; index < oldCount; index++)
+                {
+                    collectionNode.RemoveChild(index);
+                }
             }
         }
 
@@ -276,101 +454,71 @@ namespace NetBanana.Reflection
 
         }
 
-        private void RunNode(Node node, object instance, List<int> path)
+        private void RunNode(Node node, object incomingInstance, List<int> path)
         {
             path.Add(node.Id);
 
-            if (!node.IsLeaf)
+            object value = ResolveNodeValue(node, incomingInstance);
+
+            if (node.IsRoot)
             {
                 foreach (Node child in node.GetChildren())
                 {
-                    if (child.IsLeaf)
-                    {
-                        RunNode(child, instance, path);
-                    }
-                    else
-                    {
-                        RunNode(child, child.FieldInfo.GetValue(instance), path);
-                    }
+                    RunNode(child, value, path);
                 }
             }
-            else if (node.IsLeaf && node.HasChilds)    //Collection
+            else if (value == null && !node.IsNull)
             {
-                if(node.IsNull)
+                node.MarkNull();
+            }
+            else if (value != null && node.IsNull)
+            {
+                Type declaredType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
+
+                HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+
+                RebuildNode(node, value, declaredType, visited);
+
+                if (node.IsLeaf)
                 {
-                    object newValue = node.FieldInfo.GetValue(instance);
-
-                    if(newValue != null)
-                    {
-                        NetBananaConsole.Error($"FLAG: Node: {node.Id} is NOT null");
-                        HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
-                        visited.Add(newValue);
-
-                        Inspect(newValue, node.FieldInfo.FieldType, node, visited);
-                    }
-                    else
-                    {
-                        //NetBananaConsole.Error($"Node: {node.Id} is null");
-                    }
+                    NetworkService.ReplicateValuePacket(path, value, declaredType);
                 }
-                else
+            }
+            else if (value == null && node.IsNull)
+            {
+            }
+            else if (node.IsCollection)
+            {
+                int count = GetCollectionCount(value);
+
+                if (count != node.TrackedCount)
                 {
-                    int newValueHash = node.FieldInfo.GetValue(instance).GetHashCode();
+                    ReconcileCollection(node, value, count);
+                    node.TrackedCount = count;
+                }
 
-                    if (node.HashValue != newValueHash)
-                    {
-                        //NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
+                foreach (Node child in node.GetChildren())
+                {
+                    RunNode(child, value, path);
+                }
+            }
+            else if (node.IsLeaf)
+            {
+                int newValueHash = value.GetHashCode();
 
-                        object changedValue = node.FieldInfo.GetValue(instance);
-                        node.HashValue = newValueHash;
+                if (node.HashValue != newValueHash)
+                {
+                    node.HashValue = newValueHash;
 
-                        NetworkService.ReplicateValuePacket(path, changedValue, node.FieldInfo.FieldType);
-                    }
-                    else
-                    {
-                        //Nothing changed lol
-                    }
+                    Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
+                    NetworkService.ReplicateValuePacket(path, value, valueType);
                 }
             }
             else
             {
-                //NetBananaConsole.Error($"Reviewing value({node.HashValue} of leaf: {node.Id} with fieldinfo: {node.FieldInfo.Name} of instance {instance}");
-
-                if (node.IsNull)
+                foreach (Node child in node.GetChildren())
                 {
-                    object newValue = node.FieldInfo.GetValue(instance);
-
-                    if (newValue != null)
-                    {
-
-                        NetBananaConsole.Error($"FLAG01: Node: {node.Id} of type {node.FieldInfo.FieldType} is NOT null");
-                        HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
-                        visited.Add(newValue);
-
-                        Inspect(newValue, node.FieldInfo.FieldType, node, visited);
-                    }
-                    else
-                    {
-                        //NetBananaConsole.Error($"Node: {node.Id} is null");
-                    }
-                }
-                else
-                {
-                    int newValueHash = node.FieldInfo.GetValue(instance).GetHashCode();
-
-                    if (node.HashValue != newValueHash)
-                    {
-                        //NetBananaConsole.Log("HOLY SHIT DID YOU JUST CHANGE SOMETHING??");
-
-                        object changedValue = node.FieldInfo.GetValue(instance);
-                        node.HashValue = newValueHash;
-
-                        NetworkService.ReplicateValuePacket(path, changedValue, node.FieldInfo.FieldType);
-                    }
-                    else
-                    {
-                        //Nothing changed lol
-                    }
+                    RunNode(child, value, path);
                 }
             }
 
@@ -401,15 +549,23 @@ namespace NetBanana.Reflection
             for (int i = 1; i < path.Count - 1; i++)
             {
                 currentNode = currentNode.GetChild(path[i]);
-                currentInstance = currentNode.FieldInfo.GetValue(currentInstance);
+                currentInstance = ResolveNodeValue(currentNode, currentInstance);
             }
 
             Node leaf = currentNode.GetChild(path[path.Count - 1]);
 
             NetBananaConsole.Log("Replicate: FOUND AND SETTING REPLICATE VALUE");
 
-            leaf.FieldInfo.SetValue(currentInstance, setValueNodeEvent.newValue);
-            leaf.HashValue = leaf.FieldInfo.GetValue(currentInstance).GetHashCode();
+            if (leaf.FieldInfo != null)
+            {
+                leaf.FieldInfo.SetValue(currentInstance, setValueNodeEvent.newValue);
+                leaf.HashValue = leaf.FieldInfo.GetValue(currentInstance).GetHashCode();
+            }
+            else
+            {
+                SetElementAt(currentInstance, leaf.ElementIndex, setValueNodeEvent.newValue);
+                leaf.HashValue = GetElementAt(currentInstance, leaf.ElementIndex).GetHashCode();
+            }
         }
     }
 }

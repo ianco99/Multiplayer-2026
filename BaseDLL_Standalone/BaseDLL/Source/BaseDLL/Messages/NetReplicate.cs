@@ -21,7 +21,7 @@ namespace NetBanana.Messages
 
         public virtual PacketType GetPacketType()
         {
-            return PacketType.ReplicateField;
+            return GetReplicationType();
         }
 
         public virtual PacketType GetReplicationType() { return default; }
