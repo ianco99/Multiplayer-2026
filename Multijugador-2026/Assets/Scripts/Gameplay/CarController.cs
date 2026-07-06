@@ -11,7 +11,6 @@ using UnityEngine;
 
 
 //TODO: revise circular references
-//TODO: Lists and collections
 public class CarController : MonoBehaviour
 {
     EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();

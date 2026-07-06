@@ -26,6 +26,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/AuthoritativeServerScene.unity
     guid: b6fe7543ec1caf642b76bd4c9522b9ff
+  - enabled: 1
+    path: Assets/Scenes/TestingScene.unity
+    guid: 4c41a52bfc299b24aab1c8d3c392d4e3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

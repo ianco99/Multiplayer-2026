@@ -581,6 +581,7 @@ namespace NetBanana.BaseDLL
                 serverConnection.lastActivityElapsed = 0;
             }
 
+            if(packetToRead.packetMetadata != PacketMetadata.Simple || packetToRead.packetType != PacketType.Ping)
             NetBananaConsole.Log($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
 
             if (!isKnownClient)
