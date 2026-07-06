@@ -28,6 +28,9 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
 
     private void OnDestroy()
     {
+        if (!ServiceProvider.Instance.ContainsService<EventBus>())
+            return;
+
         EventBus.UnSubscribe<ProcessPacketEvent<NetGameplayTest>>(OnChatMessageReceived);
     }
 

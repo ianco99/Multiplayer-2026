@@ -19,6 +19,9 @@ namespace Game.Net
 
         private void OnDestroy()
         {
+            if (!ServiceProvider.Instance.ContainsService<EventBus>())
+                return;
+
             EventBus.UnSubscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTestReceived);
         }
 

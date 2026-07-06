@@ -3,6 +3,7 @@ using Game.Model;
 using Game.Simulation;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Messages;
@@ -46,6 +47,9 @@ namespace Game.Net
 
         private void OnDestroy()
         {
+            if (!ServiceProvider.Instance.ContainsService<EventBus>())
+                return;
+
             EventBus.UnSubscribe<ProcessPacketEvent<NetCommandRequest>>(OnCommandReceived);
             EventBus.UnSubscribe<ProcessPacketEvent<NetCommandRejected>>(OnCommandRejected);
             EventBus.UnSubscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTestReceived);
@@ -103,6 +107,17 @@ namespace Game.Net
 
         private void TickLockstep()
         {
+            if (peerClientId == int.MinValue)
+            {
+                ClientManager clientManager = ServiceProvider.Instance.GetService<ClientManager>();
+
+                if (clientManager != null && clientManager.TryGetOtherClientId(out int knownPeerId))
+                {
+                    peerClientId = knownPeerId;
+                    Debug.Log("MatchDirector: found peer clientId=" + peerClientId + " via handshake client list");
+                }
+            }
+
             if (peerClientId != int.MinValue)
             {
                 if (!IsMatchReady)
@@ -110,6 +125,7 @@ namespace Game.Net
                     LocalFaction = NetworkService.MyClientId < peerClientId ? 0 : 1;
                     MatchSetup.Run(Model, NetworkService.RandSeed);
                     IsMatchReady = true;
+                    Debug.Log("MatchDirector: lockstep match ready, localFaction=" + LocalFaction);
                 }
 
                 return;
@@ -183,7 +199,10 @@ namespace Game.Net
             if (isLockstep && text == GameProtocolText.LockstepHello)
             {
                 if (peerClientId == int.MinValue)
+                {
                     peerClientId = callback.packet.clientId;
+                    Debug.Log("MatchDirector: found peer clientId=" + peerClientId + " via hello handshake");
+                }
 
                 return;
             }

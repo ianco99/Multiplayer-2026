@@ -40,6 +40,9 @@ namespace Game.View
 
         private void OnDestroy()
         {
+            if (!ServiceProvider.Instance.ContainsService<EventBus>())
+                return;
+
             EventBus.UnSubscribe<ProcessPacketEvent<NetMatchWinner>>(OnDisconnectWinner);
         }
 

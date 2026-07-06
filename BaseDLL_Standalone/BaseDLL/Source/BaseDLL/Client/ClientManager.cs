@@ -54,10 +54,10 @@ namespace NetBanana
 			MyName = clientName;
 
 			NetworkService.RandSeed = randSeed;
-          
-			NetworkService.Connections.Add(-1, new Client(-1, "Server"));
-			NetworkService.Connections.Add(clientId, new Client(clientId, clientName));
-          
+
+			NetworkService.Connections[-1] = new Client(-1, "Server");
+			NetworkService.Connections[clientId] = new Client(clientId, clientName);
+
 			// Pass 'false' for isServer
 			NetworkRandomRegistry.SetSeed(randSeed, -1, false);
 			NetworkRandomRegistry.SetSeed(randSeed, clientId, false);
@@ -71,6 +71,18 @@ namespace NetBanana
 			{
 				_clientNames.Add(clientId, clientName);
 			}
+		}
+
+		public bool TryGetOtherClientId(out int otherClientId)
+		{
+			foreach (int id in _clientNames.Keys)
+			{
+				otherClientId = id;
+				return true;
+			}
+
+			otherClientId = -1;
+			return false;
 		}
 
 		public void SendToServer(NetworkPacket netPacket)
