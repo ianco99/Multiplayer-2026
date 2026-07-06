@@ -22,14 +22,33 @@ namespace Game.View
 
         private void Update()
         {
-            if (matchDirector.Model == null || !matchDirector.IsMatchReady || !matchDirector.IsMyTurn)
-                return;
-
             if (!Input.GetMouseButtonDown(0))
                 return;
 
-            if (!TryRaycastToGrid(out int cellX, out int cellY))
+            if (matchDirector.Model == null)
+            {
+                Debug.Log("BoardInputController: click ignored, model not ready yet");
                 return;
+            }
+
+            if (!matchDirector.IsMatchReady)
+            {
+                Debug.Log("BoardInputController: click ignored, match not ready");
+                return;
+            }
+
+            if (!matchDirector.IsMyTurn)
+            {
+                Debug.Log("BoardInputController: click ignored, not your turn (localFaction="
+                    + matchDirector.LocalFaction + " currentTurnFaction=" + matchDirector.Model.currentTurnFaction + ")");
+                return;
+            }
+
+            if (!TryRaycastToGrid(out int cellX, out int cellY))
+            {
+                Debug.Log("BoardInputController: click did not hit the board");
+                return;
+            }
 
             HandleClick(cellX, cellY);
         }
@@ -54,18 +73,25 @@ namespace Game.View
         {
             GameModel model = matchDirector.Model;
 
+            Debug.Log("BoardInputController: clicked cell (" + cellX + "," + cellY + "), selectedUnitSlot=" + SelectedUnitSlot);
+
             if (model.TryGetUnitAt(cellX, cellY, out int clickedUnitSlot)
                 && model.units[clickedUnitSlot].factionId == matchDirector.LocalFaction)
             {
                 SelectedUnitSlot = clickedUnitSlot;
+                Debug.Log("BoardInputController: selected unit slot " + SelectedUnitSlot);
                 return;
             }
 
             if (SelectedUnitSlot < 0)
+            {
+                Debug.Log("BoardInputController: no unit selected, ignoring target click");
                 return;
+            }
 
             GameCommand command = BuildCommand(model, cellX, cellY);
-            matchDirector.SubmitCommand(command, out string reason);
+            bool accepted = matchDirector.SubmitCommand(command, out string reason);
+            Debug.Log("BoardInputController: submitted " + command.Type + " accepted=" + accepted + " reason=" + reason);
         }
 
         private GameCommand BuildCommand(GameModel model, int cellX, int cellY)

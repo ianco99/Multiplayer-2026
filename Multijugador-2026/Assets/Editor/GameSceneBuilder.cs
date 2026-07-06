@@ -90,6 +90,7 @@ public static class GameSceneBuilder
         GameObject root = GameObject.CreatePrimitive(PrimitiveType.Capsule);
         root.name = "UnitView";
         root.transform.localScale = new Vector3(0.6f, 0.5f, 0.6f);
+        UnityEngine.Object.DestroyImmediate(root.GetComponent<Collider>());
 
         TextMesh hpLabel = BuildHpLabel(root.transform, 0.9f);
 
@@ -113,6 +114,7 @@ public static class GameSceneBuilder
         GameObject root = GameObject.CreatePrimitive(PrimitiveType.Cube);
         root.name = "CastleView";
         root.transform.localScale = new Vector3(1.6f, 1.6f, 1.6f);
+        UnityEngine.Object.DestroyImmediate(root.GetComponent<Collider>());
 
         TextMesh hpLabel = BuildHpLabel(root.transform, 1.6f);
 

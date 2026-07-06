@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &461606979
+--- !u!1 &1586509039
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,9 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 461606982}
-  - component: {fileID: 461606981}
-  - component: {fileID: 461606980}
+  - component: {fileID: 1586509042}
+  - component: {fileID: 1586509041}
+  - component: {fileID: 1586509040}
   m_Layer: 0
   m_Name: ServerBootstrap
   m_TagString: Untagged
@@ -137,25 +137,25 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &461606980
+--- !u!114 &1586509040
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 461606979}
+  m_GameObject: {fileID: 1586509039}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3f56e68ea83bf1644aebe3413c80adfc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Net.AuthoritativeServerBootstrap
---- !u!114 &461606981
+--- !u!114 &1586509041
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 461606979}
+  m_GameObject: {fileID: 1586509039}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4f1b7db3e615cb84382e74f6b651f44a, type: 3}
@@ -168,13 +168,13 @@ MonoBehaviour:
   oilPatchPrefab: {fileID: 0}
   bulletPrefab: {fileID: 0}
   itemBoxSpawns: []
---- !u!4 &461606982
+--- !u!4 &1586509042
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 461606979}
+  m_GameObject: {fileID: 1586509039}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -187,4 +187,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 461606982}
+  - {fileID: 1586509042}

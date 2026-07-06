@@ -76,7 +76,8 @@ namespace Game.View
 
         private void OnEndTurnClicked()
         {
-            matchDirector.SubmitCommand(GameCommand.EndTurnCommand(), out string reason);
+            bool accepted = matchDirector.SubmitCommand(GameCommand.EndTurnCommand(), out string reason);
+            Debug.Log("TurnHudView: End Turn clicked, accepted=" + accepted + " reason=" + reason);
 
             if (!string.IsNullOrEmpty(reason))
                 rejectLabel.text = reason;
@@ -84,11 +85,13 @@ namespace Game.View
 
         private void OnMoveModeClicked()
         {
+            Debug.Log("TurnHudView: Move mode selected");
             inputController.SetMode(InteractionMode.Move);
         }
 
         private void OnCreateModeClicked()
         {
+            Debug.Log("TurnHudView: Create mode selected");
             inputController.SetMode(InteractionMode.Create);
         }
 
