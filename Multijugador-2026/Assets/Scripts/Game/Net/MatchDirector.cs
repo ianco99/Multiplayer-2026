@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using Game.Model;
 using Game.Simulation;
 using ianco99.ToolBox.Events;
@@ -24,10 +23,6 @@ namespace Game.Net
         public bool IsMyTurn => IsMatchReady && LocalFaction == Model.currentTurnFaction;
 
         private bool isLockstep;
-        private int peerClientId = int.MinValue;
-        private float helloResendElapsed;
-        private readonly int[] serverFactionClientIds = new int[2];
-        private bool factionsBroadcast;
 
         private void Start()
         {
@@ -36,7 +31,7 @@ namespace Game.Net
 
             EventBus.Subscribe<ProcessPacketEvent<NetCommandRequest>>(OnCommandReceived);
             EventBus.Subscribe<ProcessPacketEvent<NetCommandRejected>>(OnCommandRejected);
-            EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTestReceived);
+            EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnGameServerHandshakeAck);
 
             if (!isLockstep)
             {
@@ -51,7 +46,7 @@ namespace Game.Net
 
             EventBus.UnSubscribe<ProcessPacketEvent<NetCommandRequest>>(OnCommandReceived);
             EventBus.UnSubscribe<ProcessPacketEvent<NetCommandRejected>>(OnCommandRejected);
-            EventBus.UnSubscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTestReceived);
+            EventBus.UnSubscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnGameServerHandshakeAck);
         }
 
         private void Update()
@@ -65,66 +60,36 @@ namespace Game.Net
                 return;
             }
 
-            if (isLockstep)
+            if (!isLockstep)
             {
-                TickLockstep();
-            }
-            else
-            {
-                TickClientAuthoritative();
+                IsMatchReady = Model.matchPhase == MatchPhase.InProgress && LocalFaction >= 0;
             }
         }
 
         private void TickServerAuthoritative()
         {
-            if (Model.matchPhase == MatchPhase.WaitingForPlayers)
+            if (Model.matchPhase != MatchPhase.WaitingForPlayers)
+                return;
+
+            if (NetworkService.Connections.Count < 2)
+                return;
+
+            MatchSetup.Run(Model, NetworkService.RandSeed);
+        }
+
+        private void OnGameServerHandshakeAck(in ProcessPacketEvent<NetHandshakeAcknowledge> callback)
+        {
+            if (LocalFaction >= 0)
+                return;
+
+            LocalFaction = NetworkService.MyClientId;
+            Debug.Log("MatchDirector: localFaction=" + LocalFaction + " (own clientId)");
+
+            if (isLockstep)
             {
-                if (NetworkService.Connections.Count < 2)
-                    return;
-
-                List<int> clientIds = new List<int>(NetworkService.Connections.Keys);
-                clientIds.Sort();
-                serverFactionClientIds[0] = clientIds[0];
-                serverFactionClientIds[1] = clientIds[1];
-
                 MatchSetup.Run(Model, NetworkService.RandSeed);
-                return;
-            }
-
-            if (Model.matchPhase == MatchPhase.InProgress && !factionsBroadcast)
-            {
-                factionsBroadcast = true;
-                NetworkService.SendGameplayTest(PacketMetadata.Important,
-                    GameProtocolText.BuildFactionAssignment(serverFactionClientIds[0], serverFactionClientIds[1]));
-            }
-        }
-
-        private void TickClientAuthoritative()
-        {
-            IsMatchReady = Model.matchPhase == MatchPhase.InProgress && LocalFaction >= 0;
-        }
-
-        private void TickLockstep()
-        {
-            if (peerClientId != int.MinValue)
-            {
-                if (!IsMatchReady)
-                {
-                    LocalFaction = NetworkService.MyClientId < peerClientId ? 0 : 1;
-                    MatchSetup.Run(Model, NetworkService.RandSeed);
-                    IsMatchReady = true;
-                    Debug.Log("MatchDirector: lockstep match ready, localFaction=" + LocalFaction);
-                }
-
-                return;
-            }
-
-            helloResendElapsed += Time.deltaTime;
-
-            if (helloResendElapsed >= 0.5f)
-            {
-                helloResendElapsed = 0f;
-                NetworkService.SendGameplayTest(PacketMetadata.Important, GameProtocolText.LockstepHello);
+                IsMatchReady = true;
+                Debug.Log("MatchDirector: lockstep match ready");
             }
         }
 
@@ -156,7 +121,7 @@ namespace Game.Net
 
             if (NetworkService.IsServer)
             {
-                int requesterFaction = ResolveFactionForClient(callback.packet.clientId);
+                int requesterFaction = callback.packet.clientId;
 
                 if (!CommandController.TryValidate(Model, requesterFaction, command, out string reason))
                 {
@@ -178,32 +143,6 @@ namespace Game.Net
         private void OnCommandRejected(in ProcessPacketEvent<NetCommandRejected> callback)
         {
             LastRejectReason = callback.message.Reason;
-        }
-
-        private void OnGameplayTestReceived(in ProcessPacketEvent<NetGameplayTest> callback)
-        {
-            string text = callback.message.text;
-
-            if (isLockstep && text == GameProtocolText.LockstepHello)
-            {
-                if (peerClientId == int.MinValue)
-                {
-                    peerClientId = callback.packet.clientId;
-                    Debug.Log("MatchDirector: found peer clientId=" + peerClientId + " via hello handshake");
-                }
-
-                return;
-            }
-
-            if (!isLockstep && GameProtocolText.TryParseFactionAssignment(text, out int faction0Id, out int faction1Id))
-            {
-                LocalFaction = NetworkService.MyClientId == faction0Id ? 0 : 1;
-            }
-        }
-
-        private int ResolveFactionForClient(int clientId)
-        {
-            return serverFactionClientIds[0] == clientId ? 0 : 1;
         }
     }
 }

@@ -75,7 +75,6 @@
     <Compile Include="Assets\Scripts\Game\Simulation\GameCommand.cs" />
     <Compile Include="Assets\Code\TargetTestRPC.cs" />
     <Compile Include="Assets\Scripts\UI\LogOverlay.cs" />
-    <Compile Include="Assets\Scripts\Game\Net\GameProtocolText.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkPrefabRegistry.cs" />
     <Compile Include="Assets\Scripts\Game\Model\GameModel.cs" />
     <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />

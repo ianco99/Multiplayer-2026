@@ -1,5 +1,4 @@
 ﻿using System;
-using Game.Net;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
@@ -36,12 +35,7 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
 
     private void OnChatMessageReceived(in ProcessPacketEvent<NetGameplayTest> callback)
     {
-        string text = callback.message.text;
-
-        if (GameProtocolText.IsProtocolMessage(text))
-            return;
-
-        messages.text += callback.packet.clientId + ": " + text + Environment.NewLine;
+        messages.text += callback.packet.clientId + ": " + callback.message.text + Environment.NewLine;
     }
 
     void OnEndEdit(string str)
