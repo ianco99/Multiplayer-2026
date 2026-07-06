@@ -3,7 +3,6 @@ using Game.Model;
 using Game.Simulation;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
-using NetBanana;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Messages;
@@ -107,17 +106,6 @@ namespace Game.Net
 
         private void TickLockstep()
         {
-            if (peerClientId == int.MinValue)
-            {
-                ClientManager clientManager = ServiceProvider.Instance.GetService<ClientManager>();
-
-                if (clientManager != null && clientManager.TryGetOtherClientId(out int knownPeerId))
-                {
-                    peerClientId = knownPeerId;
-                    Debug.Log("MatchDirector: found peer clientId=" + peerClientId + " via handshake client list");
-                }
-            }
-
             if (peerClientId != int.MinValue)
             {
                 if (!IsMatchReady)
