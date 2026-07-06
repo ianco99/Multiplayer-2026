@@ -22,7 +22,8 @@ namespace NetBanana
 		private const string ElseConnectionMessageData = "Client connection";
 		private const string OwnConnectionMessageData = "Your connection";
 
-		private const float TIME_BETWEEN_PINGS = 1000;
+		private const float TIME_BETWEEN_PINGS = 1f;
+		private const float PING_TIMEOUT_SECONDS = 3f;
 
 		private readonly byte[] _connectionMessage = Encoding.UTF8.GetBytes("Client connection");
 
@@ -58,8 +59,10 @@ namespace NetBanana
 			NetworkService.Connections.Add(clientId, new Client(clientId, clientName));
           
 			// Pass 'false' for isServer
-			NetworkRandomRegistry.SetSeed(randSeed, -1, false); 
-			NetworkRandomRegistry.SetSeed(randSeed, clientId, false); 
+			NetworkRandomRegistry.SetSeed(randSeed, -1, false);
+			NetworkRandomRegistry.SetSeed(randSeed, clientId, false);
+
+			PingCallback();
 		}
 
 		public void AddClientToList(int clientId, string clientName)
@@ -79,15 +82,22 @@ namespace NetBanana
 
 		private void PingCallback()
 		{
-			NetworkPacket packet = PacketFactory.BuildPingClient();
-			_connection.Send(packet.SerializePacket());
+			NetworkPacket packet = PacketFactory.BuildPingClient(MyID);
+			NetworkService.SendToServer(packet);
 
 			TaskerScheduler.Schedule(PingCallback, TIME_BETWEEN_PINGS);
 		}
 
 		public void Tick(float deltaTime)
 		{
-			
+			if (!NetworkService.Connections.TryGetValue(-1, out Client serverConnection))
+				return;
+
+			if (serverConnection.lastPingElapsed > PING_TIMEOUT_SECONDS)
+			{
+				NetBananaConsole.Error("Client: No message from server for 3s, disconnecting.");
+				NetworkService.RemoveClient(null, false);
+			}
 		}
 	}
 }

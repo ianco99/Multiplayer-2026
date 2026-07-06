@@ -45,6 +45,8 @@ namespace NetBanana
                 { PacketType.ServerRedirect.Value, new NetServerRedirect() },
                 { PacketType.GameplayTest.Value, new NetGameplayTest() },
                 { PacketType.DisconnectNotify.Value, new NetDisconnectNotify() },
+                { PacketType.DisconnectTimeout.Value, new NetDisconnectTimeout() },
+                { PacketType.MatchWinner.Value, new NetMatchWinner() },
                 { PacketType.SpawnRequest.Value, new NetSpawnRequest() },
                 { PacketType.SpawnApproval.Value, new NetSpawnApproval() },
                 { PacketType.DespawnRequest.Value, new NetDespawnRequest() },

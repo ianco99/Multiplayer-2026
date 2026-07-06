@@ -83,10 +83,18 @@ namespace NetBanana.Packets
 				payload);
 		}
 
-		public NetworkPacket BuildPingClient()
+		public NetworkPacket BuildPingClient(int clientId)
 		{
-			return _packetPool.Get<NetworkPacket>(PacketType.Ping, PacketMetadata.Important, NextIdFor(PacketType.Ping), 0,
-				Array.Empty<byte>());
+			byte[] payload = new NetPing(DateTime.UtcNow.Ticks).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.Ping, PacketMetadata.Simple, NextIdFor(PacketType.Ping), clientId,
+				payload);
+		}
+
+		public NetworkPacket BuildPong(int clientId)
+		{
+			byte[] payload = new NetPong(DateTime.UtcNow.Ticks).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.Pong, PacketMetadata.Simple, NextIdFor(PacketType.Pong), clientId,
+				payload);
 		}
 
 		public NetworkPacket BuildImportantAcknowledge(PacketType packetType, uint packetId, int clientId)
@@ -181,6 +189,20 @@ namespace NetBanana.Packets
 				NextIdFor(PacketType.Despawn), recipientClientId, payload);
 		}
 
+		public NetworkPacket BuildDisconnectTimeout(int disconnectedClientId)
+		{
+			byte[] payload = new NetDisconnectTimeout(disconnectedClientId).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.DisconnectTimeout, PacketMetadata.Critical,
+				NextIdFor(PacketType.DisconnectTimeout), NetworkService.MyClientId, payload);
+		}
+
+		public NetworkPacket BuildMatchWinner(int winnerClientId)
+		{
+			byte[] payload = new NetMatchWinner(winnerClientId).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.MatchWinner, PacketMetadata.Critical,
+				NextIdFor(PacketType.MatchWinner), NetworkService.MyClientId, payload);
+		}
+
 		public NetworkPacket BuildRPCInvoke(List<int> path, int rpcId, PacketMetadata metadata)
 		{
 			byte[] payload = new NetRPCInvoke(path, rpcId).Serialize();
@@ -190,15 +212,14 @@ namespace NetBanana.Packets
 
 		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType, PacketMetadata metadata)
 		{
-			NetBananaConsole.Error("1");
-			_netReplicates.TryGetValue(valueType, out NetReplicate replicate);
-			NetBananaConsole.Error("2");
+			Type lookupType = valueType.IsEnum ? Enum.GetUnderlyingType(valueType) : valueType;
+			object replicateValue = valueType.IsEnum ? Convert.ChangeType(newValue, lookupType) : newValue;
 
-			replicate.SetReplicateData(path, newValue);
-			NetBananaConsole.Error("3");
+			_netReplicates.TryGetValue(lookupType, out NetReplicate replicate);
+
+			replicate.SetReplicateData(path, replicateValue);
 
 			byte[] payload = replicate.Serialize();
-			NetBananaConsole.Error("4");
 			return _packetPool.Get<NetworkPacket>(replicate.GetReplicationType(), metadata,
 				NextIdFor(replicate.GetReplicationType()), NetworkService.MyClientId, payload);
         }

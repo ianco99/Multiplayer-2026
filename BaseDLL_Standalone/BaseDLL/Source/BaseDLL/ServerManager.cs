@@ -43,7 +43,6 @@ public partial class ServerManager : IService, ITickable
 
 		foreach (var client in _clients.Values)
 		{
-			client.lastPingElapsed += deltaTime;
 			client.lastActivityElapsed += deltaTime;
 
 			// PDF Requirement: Disconnect if no ping for > 5s
@@ -66,6 +65,17 @@ public partial class ServerManager : IService, ITickable
 			{
 				NetworkService.RemoveClient(_clients[id].ipEndPoint, false);
 				_clients.Remove(id);
+
+				NetworkService.BroadcastDisconnectTimeout(id);
+
+				if (_clients.Count == 1)
+				{
+					foreach (KeyValuePair<int, Client> remaining in _clients)
+					{
+						NetworkService.BroadcastMatchWinner(remaining.Key);
+						break;
+					}
+				}
 			}
 		}
 	}

@@ -134,6 +134,8 @@ namespace NetBanana.BaseDLL
                 { PacketType.ServerRedirect, new ServerRedirectHandler() },
                 { PacketType.GameplayTest, new GameplayTestHandler() },
                 { PacketType.DisconnectNotify, new DisconnectNotifyHandler() },
+                { PacketType.DisconnectTimeout, new DisconnectTimeoutHandler() },
+                { PacketType.MatchWinner, new MatchWinnerHandler() },
                 { PacketType.SpawnRequest, new SpawnRequestHandler() },
                 { PacketType.SpawnApproval, new SpawnApprovalHandler() },
                 { PacketType.DespawnRequest, new DespawnRequestHandler() },
@@ -527,6 +529,11 @@ namespace NetBanana.BaseDLL
                 activeClient.lastPingElapsed = 0;
                 activeClient.lastActivityElapsed = 0;
             }
+            else if (!IsServer && Connections.TryGetValue(-1, out Client serverConnection))
+            {
+                serverConnection.lastPingElapsed = 0;
+                serverConnection.lastActivityElapsed = 0;
+            }
 
             NetBananaConsole.Error($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
 
@@ -573,6 +580,18 @@ namespace NetBanana.BaseDLL
                 _connection?.Close();
                 _connection = null;
             }
+        }
+
+        public void BroadcastDisconnectTimeout(int disconnectedClientId)
+        {
+            NetworkPacket packet = PacketFactory.BuildDisconnectTimeout(disconnectedClientId);
+            Broadcast(packet);
+        }
+
+        public void BroadcastMatchWinner(int winnerClientId)
+        {
+            NetworkPacket packet = PacketFactory.BuildMatchWinner(winnerClientId);
+            Broadcast(packet);
         }
 
         public NetworkPacket CustomPacket(PacketType packetType, PacketMetadata metadata, int clientId, byte[] payload)

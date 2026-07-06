@@ -28,6 +28,7 @@ namespace NetBanana.Packets
 		public static readonly PacketType Pong = new PacketType(41);
 		public static readonly PacketType DisconnectNotify = new PacketType(50);
 		public static readonly PacketType DisconnectTimeout = new PacketType(51);
+		public static readonly PacketType MatchWinner = new PacketType(52);
 
 
 		//Matchmaker

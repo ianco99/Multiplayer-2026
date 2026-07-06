@@ -346,7 +346,7 @@ namespace NetBanana.Reflection
             while (current != null && current != typeof(object))
             {
                 FieldInfo[] declared = current.GetFields(BindingFlags.Public | BindingFlags.NonPublic |
-                                                         BindingFlags.Instance | BindingFlags.DeclaredOnly);
+                                                         BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
 
                 for (int i = 0; i < declared.Length; i++)
                 {
@@ -753,7 +753,13 @@ namespace NetBanana.Reflection
 
             if (leaf.FieldInfo != null)
             {
-                leaf.FieldInfo.SetValue(currentInstance, setValueNodeEvent.newValue);
+                object valueToSet = setValueNodeEvent.newValue;
+                if (leaf.FieldInfo.FieldType.IsEnum && valueToSet != null)
+                {
+                    valueToSet = Enum.ToObject(leaf.FieldInfo.FieldType, valueToSet);
+                }
+
+                leaf.FieldInfo.SetValue(currentInstance, valueToSet);
                 leaf.HashValue = leaf.FieldInfo.GetValue(currentInstance).GetHashCode();
             }
             else
