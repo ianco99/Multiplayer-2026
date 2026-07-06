@@ -1,10 +1,18 @@
 ﻿using System;
-using System.Net;
-using System.Text;
+using Game.Net;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana.BaseDLL;
+using NetBanana.Events;
+using NetBanana.Messages;
+using NetBanana.Packets;
 using UnityEngine.UI;
 
 public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
 {
+    private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+    private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+
     public Text messages;
     public InputField inputMessage;
 
@@ -12,19 +20,31 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
     {
         inputMessage.onEndEdit.AddListener(OnEndEdit);
 
-        this.gameObject.SetActive(false);
-        
+        EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnChatMessageReceived);
     }
 
-    void OnReceiveDataEvent(byte[] data, IPEndPoint ep)
+    private void OnDestroy()
     {
-        messages.text += Encoding.UTF8.GetString(data) + Environment.NewLine;
+        EventBus.UnSubscribe<ProcessPacketEvent<NetGameplayTest>>(OnChatMessageReceived);
+    }
+
+    private void OnChatMessageReceived(in ProcessPacketEvent<NetGameplayTest> callback)
+    {
+        string text = callback.message.text;
+
+        if (GameProtocolText.IsProtocolMessage(text))
+            return;
+
+        messages.text += callback.packet.clientId + ": " + text + Environment.NewLine;
     }
 
     void OnEndEdit(string str)
     {
         if (inputMessage.text != "")
         {
+            NetworkService.SendGameplayTest(PacketMetadata.Important, inputMessage.text);
+            messages.text += "Me: " + inputMessage.text + Environment.NewLine;
+
             inputMessage.ActivateInputField();
             inputMessage.Select();
             inputMessage.text = "";

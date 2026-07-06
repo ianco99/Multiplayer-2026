@@ -113,8 +113,7 @@ namespace Gameplay
 			NetBananaConsole.Error("Redirecting!");
 			GameSession.RedirectAddress = new IPAddress(e.message.address);
 			GameSession.RedirectPort = e.message.port;
-			string sceneName = GameSession.TrackId == 0 ? "Track0" : "Track1";
-			SceneManager.LoadScene(sceneName);
+			SceneManager.LoadScene("GameScene");
 			StartCoroutine(StartConnectionFlow(5.0f));
 		}
 
@@ -179,8 +178,7 @@ namespace Gameplay
 		public void ServerConnectionBootstrapper()
 		{
 			NetBananaConsole.Error("Redirecting!");
-			string sceneName = "Track0";
-			SceneManager.LoadScene(sceneName);
+			SceneManager.LoadScene("GameScene");
 			StartCoroutine(StartConnectionFlow(0.0f));
 		}
 	}
