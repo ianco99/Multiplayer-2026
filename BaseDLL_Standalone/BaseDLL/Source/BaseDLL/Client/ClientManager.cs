@@ -82,6 +82,9 @@ namespace NetBanana
 		{
 			foreach (int id in _clientNames.Keys)
 			{
+				if (id == MyID)
+					continue;
+
 				otherClientId = id;
 				return true;
 			}
