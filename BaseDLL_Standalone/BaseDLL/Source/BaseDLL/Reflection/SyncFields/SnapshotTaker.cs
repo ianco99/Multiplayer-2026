@@ -98,21 +98,21 @@ namespace NetBanana.Reflection
 
         private void InspectCollection(Node collectionNode, object collection, HashSet<object> visited)
         {
-            int index = 0;
-
             if (collection is IDictionary dictionary)
             {
                 IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
 
                 while (enumerator.MoveNext())
                 {
-                    Node elementNode = BuildElementNode(index, enumerator.Value, visited);
+                    int key = Convert.ToInt32(enumerator.Key);
+                    Node elementNode = BuildElementNode(key, enumerator.Value, visited);
                     collectionNode.AddChild(elementNode);
-                    index++;
                 }
 
                 return;
             }
+
+            int index = 0;
 
             foreach (object item in (IEnumerable)collection)
             {
@@ -208,18 +208,8 @@ namespace NetBanana.Reflection
         {
             if (collection is IDictionary dictionary)
             {
-                IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
-                int current = 0;
-
-                while (enumerator.MoveNext())
-                {
-                    if (current == index)
-                        return enumerator.Value;
-
-                    current++;
-                }
-
-                return null;
+                object key = ConvertKey(dictionary, index);
+                return dictionary.Contains(key) ? dictionary[key] : null;
             }
 
             int i = 0;
@@ -237,28 +227,23 @@ namespace NetBanana.Reflection
 
         private static void SetElementAt(object collection, int index, object newValue)
         {
-            if (collection is IList list)
+            if (collection is IDictionary dictionary)
             {
-                list[index] = newValue;
+                object key = ConvertKey(dictionary, index);
+                dictionary[key] = newValue;
                 return;
             }
 
-            if (collection is IDictionary dictionary)
+            if (collection is IList list)
             {
-                IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
-                int current = 0;
-
-                while (enumerator.MoveNext())
-                {
-                    if (current == index)
-                    {
-                        dictionary[enumerator.Key] = newValue;
-                        return;
-                    }
-
-                    current++;
-                }
+                list[index] = newValue;
             }
+        }
+
+        private static object ConvertKey(IDictionary dictionary, int index)
+        {
+            Type keyType = dictionary.GetType().GetGenericArguments()[0];
+            return Convert.ChangeType(index, keyType);
         }
 
         private static object ResolveNodeValue(Node node, object incomingInstance)
@@ -274,6 +259,12 @@ namespace NetBanana.Reflection
 
         private void ReconcileCollection(Node collectionNode, object collection, int newCount)
         {
+            if (collection is IDictionary dictionary)
+            {
+                ReconcileDictionary(collectionNode, dictionary);
+                return;
+            }
+
             int oldCount = collectionNode.TrackedCount;
 
             if (newCount > oldCount)
@@ -292,6 +283,35 @@ namespace NetBanana.Reflection
                 for (int index = newCount; index < oldCount; index++)
                 {
                     collectionNode.RemoveChild(index);
+                }
+            }
+        }
+
+        private void ReconcileDictionary(Node collectionNode, IDictionary dictionary)
+        {
+            HashSet<int> liveKeys = new HashSet<int>();
+            IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
+
+            while (enumerator.MoveNext())
+            {
+                int key = Convert.ToInt32(enumerator.Key);
+                liveKeys.Add(key);
+
+                if (!collectionNode.TryGetChild(key, out Node _))
+                {
+                    HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                    Node elementNode = BuildElementNode(key, enumerator.Value, visited);
+                    collectionNode.AddChild(elementNode);
+                }
+            }
+
+            List<Node> existingChildren = new List<Node>(collectionNode.GetChildren());
+
+            foreach (Node child in existingChildren)
+            {
+                if (!liveKeys.Contains(child.Id))
+                {
+                    collectionNode.RemoveChild(child.Id);
                 }
             }
         }
@@ -479,10 +499,7 @@ namespace NetBanana.Reflection
 
                 RebuildNode(node, value, declaredType, visited);
 
-                if (node.IsLeaf)
-                {
-                    NetworkService.ReplicateValuePacket(path, value, declaredType);
-                }
+                PushAllLeaves(node, value, path);
             }
             else if (value == null && node.IsNull)
             {
@@ -525,11 +542,166 @@ namespace NetBanana.Reflection
             path.RemoveAt(path.Count - 1);
         }
 
+        private void PushAllLeaves(Node node, object value, List<int> path)
+        {
+            if (node.IsLeaf)
+            {
+                if (node.IsNull)
+                    return;
+
+                Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
+                NetworkService.ReplicateValuePacket(path, value, valueType);
+                return;
+            }
+
+            foreach (Node child in node.GetChildren())
+            {
+                object childValue = ResolveNodeValue(child, value);
+
+                path.Add(child.Id);
+                PushAllLeaves(child, childValue, path);
+                path.RemoveAt(path.Count - 1);
+            }
+        }
+
+        private static FieldInfo FindNetField(Type type, int netId)
+        {
+            foreach (FieldInfo field in GetAllFields(type))
+            {
+                NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
+
+                if (netAttribute != null && netAttribute.id == netId)
+                    return field;
+            }
+
+            return null;
+        }
+
+        private static object CreateMissingElement(object collection, int id)
+        {
+            Type collectionType = collection.GetType();
+
+            if (collection is IDictionary dictionary)
+            {
+                Type[] genericArgs = collectionType.GetGenericArguments();
+                Type valueType = genericArgs[1];
+
+                object key = ConvertKey(dictionary, id);
+                object newValue = Activator.CreateInstance(valueType);
+                dictionary[key] = newValue;
+                return newValue;
+            }
+
+            IList list = (IList)collection;
+            Type elementType = collectionType.GetGenericArguments()[0];
+
+            while (list.Count <= id)
+            {
+                list.Add(Activator.CreateInstance(elementType));
+            }
+
+            return list[id];
+        }
+
+        private void EnsureCollectionChildren(Node collectionNode, object collection, int upToIndexInclusive)
+        {
+            if (collection is IDictionary dictionary)
+            {
+                EnsureDictionaryChild(collectionNode, dictionary, upToIndexInclusive);
+                return;
+            }
+
+            int existingNodeCount = collectionNode.GetChildCount();
+
+            if (GetCollectionCount(collection) <= upToIndexInclusive)
+            {
+                CreateMissingElement(collection, upToIndexInclusive);
+            }
+
+            if (existingNodeCount <= upToIndexInclusive)
+            {
+                HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+
+                for (int index = existingNodeCount; index <= upToIndexInclusive; index++)
+                {
+                    object elementValue = GetElementAt(collection, index);
+                    Node elementNode = BuildElementNode(index, elementValue, visited);
+                    collectionNode.AddChild(elementNode);
+                }
+            }
+
+            collectionNode.TrackedCount = GetCollectionCount(collection);
+        }
+
+        private void EnsureDictionaryChild(Node collectionNode, IDictionary dictionary, int key)
+        {
+            if (!collectionNode.TryGetChild(key, out Node _))
+            {
+                object elementValue = GetElementAt(dictionary, key);
+
+                if (elementValue == null)
+                {
+                    elementValue = CreateMissingElement(dictionary, key);
+                }
+
+                HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                Node elementNode = BuildElementNode(key, elementValue, visited);
+                collectionNode.AddChild(elementNode);
+            }
+
+            collectionNode.TrackedCount = GetCollectionCount(dictionary);
+        }
+
+        private object EnsureChild(ref Node currentNode, object parentInstance, int childId, bool isLeaf)
+        {
+            if (currentNode.IsCollection)
+            {
+                EnsureCollectionChildren(currentNode, parentInstance, childId);
+
+                currentNode.TryGetChild(childId, out Node collectionChild);
+                object elementValue = GetElementAt(parentInstance, childId);
+
+                if (collectionChild.IsNull && elementValue != null)
+                {
+                    HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                    RebuildNode(collectionChild, elementValue, elementValue.GetType(), visited);
+                }
+
+                currentNode = collectionChild;
+                return elementValue;
+            }
+
+            bool exists = currentNode.TryGetChild(childId, out Node fieldChild);
+            FieldInfo field = exists ? fieldChild.FieldInfo : FindNetField(parentInstance.GetType(), childId);
+            object childValue = field.GetValue(parentInstance);
+
+            if (childValue == null && !isLeaf)
+            {
+                childValue = Activator.CreateInstance(field.FieldType);
+                field.SetValue(parentInstance, childValue);
+            }
+
+            if (!exists)
+            {
+                HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                fieldChild = BuildFieldNode(childId, field, childValue, visited);
+                currentNode.AddChild(fieldChild);
+            }
+            else if (fieldChild.IsNull && childValue != null)
+            {
+                HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
+                RebuildNode(fieldChild, childValue, field.FieldType, visited);
+            }
+
+            currentNode = fieldChild;
+            return childValue;
+        }
+
         private void TravelGraph(in SetValueNodeEvent setValueNodeEvent)
         {
-            NetBananaConsole.Log("Replicate: Traveling graph");
-
             List<int> path = setValueNodeEvent.path;
+
+            NetBananaConsole.Log("Replicate: Traveling graph");
 
             if (path == null || path.Count < 2)
             {
@@ -548,11 +720,12 @@ namespace NetBanana.Reflection
 
             for (int i = 1; i < path.Count - 1; i++)
             {
-                currentNode = currentNode.GetChild(path[i]);
-                currentInstance = ResolveNodeValue(currentNode, currentInstance);
+                currentInstance = EnsureChild(ref currentNode, currentInstance, path[i], false);
             }
 
-            Node leaf = currentNode.GetChild(path[path.Count - 1]);
+            EnsureChild(ref currentNode, currentInstance, path[path.Count - 1], true);
+
+            Node leaf = currentNode;
 
             NetBananaConsole.Log("Replicate: FOUND AND SETTING REPLICATE VALUE");
 

@@ -60,7 +60,7 @@ public class CarController : MonoBehaviour
         if (elapsed >= dictionarytimer && done == false)
         {
             Debug.LogError("Changed dictionary value");
-            synchroDictionary = new Dictionary<int, List<SynchroClass>>() 
+            synchroDictionary = new Dictionary<int, List<SynchroClass>>()
             {
                 { 2,new List < SynchroClass >() {new SynchroClass(2), new SynchroClass()} },
                 { 0,new List<SynchroClass>() { new SynchroClass(699), new SynchroClass(2), new SynchroClass(61770) } }

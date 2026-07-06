@@ -1,17 +1,8 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 public class TestDictionaryGUI : MonoBehaviour
 {
     public CarController carController;
-
-    private void Start()
-    {
-        if (carController != null && carController.synchroDictionary == null)
-        {
-            carController.synchroDictionary = new Dictionary<int, List<SynchroClass>>();
-        }
-    }
 
     private void OnGUI()
     {
