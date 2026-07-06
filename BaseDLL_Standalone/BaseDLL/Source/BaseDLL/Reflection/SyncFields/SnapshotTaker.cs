@@ -21,7 +21,7 @@ namespace NetBanana.Reflection
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
         public bool IsPersistance => true;
-        private Dictionary<int, (Node, object)> _roots = new Dictionary<int, (Node, object)>();
+        private Dictionary<int, (Node, object, int)> _roots = new Dictionary<int, (Node, object, int)>();
 
         private static int rootIndex = int.MinValue;
 
@@ -42,7 +42,7 @@ namespace NetBanana.Reflection
 
             Inspect(startRootEvent.rootObject, startRootEvent.rootType, root, visited);
 
-            _roots.Add(root.Id, (root, startRootEvent.rootObject));
+            _roots.Add(root.Id, (root, startRootEvent.rootObject, startRootEvent.ownerClientId));
 
             EventBus.Raise<DebugRootEvent>(root);
 
@@ -361,7 +361,7 @@ namespace NetBanana.Reflection
 
         private bool IsRegisteredRoot(object instance)
         {
-            foreach (KeyValuePair<int, (Node, object)> root in _roots)
+            foreach (KeyValuePair<int, (Node, object, int)> root in _roots)
             {
                 if (ReferenceEquals(root.Value.Item2, instance))
                     return true;
@@ -377,7 +377,7 @@ namespace NetBanana.Reflection
             if (target == null)
                 return false;
 
-            foreach (KeyValuePair<int, (Node, object)> root in _roots)
+            foreach (KeyValuePair<int, (Node, object, int)> root in _roots)
             {
                 if (ReferenceEquals(root.Value.Item2, target))
                 {
@@ -386,7 +386,7 @@ namespace NetBanana.Reflection
                 }
             }
 
-            foreach (KeyValuePair<int, (Node, object)> root in _roots)
+            foreach (KeyValuePair<int, (Node, object, int)> root in _roots)
             {
                 path.Clear();
                 path.Add(root.Key);
@@ -445,12 +445,20 @@ namespace NetBanana.Reflection
             return false;
         }
 
+        public int GetRootOwner(int rootId)
+        {
+            if (_roots.TryGetValue(rootId, out (Node, object, int) root))
+                return root.Item3;
+
+            return -1;
+        }
+
         public object ResolveInstancePath(List<int> path)
         {
             if (path == null || path.Count == 0)
                 return null;
 
-            if (!_roots.TryGetValue(path[0], out (Node, object) root))
+            if (!_roots.TryGetValue(path[0], out (Node, object, int) root))
                 return null;
 
             object current = root.Item2;
@@ -487,16 +495,16 @@ namespace NetBanana.Reflection
             {
                 elapsed = 0;
 
-                foreach (KeyValuePair<int, (Node, object)> root in _roots)
+                foreach (KeyValuePair<int, (Node, object, int)> root in _roots)
                 {
                     List<int> path = new List<int>();
-                    RunNode(root.Value.Item1, root.Value.Item2, path);
+                    RunNode(root.Value.Item1, root.Value.Item2, path, root.Value.Item3);
                 }
             }
 
         }
 
-        private void RunNode(Node node, object incomingInstance, List<int> path)
+        private void RunNode(Node node, object incomingInstance, List<int> path, int ownerId)
         {
             path.Add(node.Id);
 
@@ -506,7 +514,7 @@ namespace NetBanana.Reflection
             {
                 foreach (Node child in node.GetChildren())
                 {
-                    RunNode(child, value, path);
+                    RunNode(child, value, path, ownerId);
                 }
             }
             else if (value == null && !node.IsNull)
@@ -521,7 +529,7 @@ namespace NetBanana.Reflection
 
                 RebuildNode(node, value, declaredType, visited);
 
-                PushAllLeaves(node, value, path);
+                PushAllLeaves(node, value, path, ownerId);
             }
             else if (value == null && node.IsNull)
             {
@@ -538,7 +546,7 @@ namespace NetBanana.Reflection
 
                 foreach (Node child in node.GetChildren())
                 {
-                    RunNode(child, value, path);
+                    RunNode(child, value, path, ownerId);
                 }
             }
             else if (node.IsLeaf)
@@ -549,30 +557,36 @@ namespace NetBanana.Reflection
                 {
                     node.HashValue = newValueHash;
 
-                    Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
-                    NetworkService.ReplicateValuePacket(path, value, valueType, node.Metadata);
+                    if (NetworkService.CanOriginateSync(ownerId))
+                    {
+                        Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
+                        NetworkService.ReplicateValuePacket(path, value, valueType, node.Metadata);
+                    }
                 }
             }
             else
             {
                 foreach (Node child in node.GetChildren())
                 {
-                    RunNode(child, value, path);
+                    RunNode(child, value, path, ownerId);
                 }
             }
 
             path.RemoveAt(path.Count - 1);
         }
 
-        private void PushAllLeaves(Node node, object value, List<int> path)
+        private void PushAllLeaves(Node node, object value, List<int> path, int ownerId)
         {
             if (node.IsLeaf)
             {
                 if (node.IsNull)
                     return;
 
-                Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
-                NetworkService.ReplicateValuePacket(path, value, valueType, node.Metadata);
+                if (NetworkService.CanOriginateSync(ownerId))
+                {
+                    Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
+                    NetworkService.ReplicateValuePacket(path, value, valueType, node.Metadata);
+                }
                 return;
             }
 
@@ -581,7 +595,7 @@ namespace NetBanana.Reflection
                 object childValue = ResolveNodeValue(child, value);
 
                 path.Add(child.Id);
-                PushAllLeaves(child, childValue, path);
+                PushAllLeaves(child, childValue, path, ownerId);
                 path.RemoveAt(path.Count - 1);
             }
         }
@@ -731,9 +745,17 @@ namespace NetBanana.Reflection
                 return;
             }
 
-            if (!_roots.TryGetValue(path[0], out (Node, object) root))
+            if (!_roots.TryGetValue(path[0], out (Node, object, int) root))
             {
                 NetBananaConsole.Error($"Replicate: no root registered for id {path[0]}");
+                return;
+            }
+
+            int sourceClientId = NetworkService.CurrentlyHandlingPacket.clientId;
+
+            if (!NetworkService.CanApplySync(root.Item3, sourceClientId))
+            {
+                NetBananaConsole.Error("Replicate: rejected value from unauthorized source");
                 return;
             }
 

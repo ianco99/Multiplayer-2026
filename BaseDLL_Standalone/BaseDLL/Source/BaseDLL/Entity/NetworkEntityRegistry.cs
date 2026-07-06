@@ -5,7 +5,6 @@ using System.Collections.Generic;
 
 namespace NetBanana.Entities
 {
-    //TODO: Not being used
     internal class NetworkEntityRegistry : IService
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
@@ -23,9 +22,19 @@ namespace NetBanana.Entities
 
         public NetworkEntity this[uint ID] => networkEntities[ID];
 
-        internal string RegisterMethodName => nameof(Register);
+        public bool TryGetOwner(uint ID, out int ownerClientId)
+        {
+            if (networkEntities.TryGetValue(ID, out NetworkEntity entity))
+            {
+                ownerClientId = entity.OwnerClientId;
+                return true;
+            }
 
-        private void Register(NetworkEntity entity)
+            ownerClientId = -1;
+            return false;
+        }
+
+        public void Register(NetworkEntity entity)
         {
             networkEntities.Add(entity.ID, entity);
         }

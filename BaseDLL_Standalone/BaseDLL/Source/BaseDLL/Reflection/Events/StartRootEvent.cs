@@ -7,17 +7,20 @@ namespace NetBanana.Events
     {
         public Type rootType;
         public object rootObject;
+        public int ownerClientId;
 
         public void Assign(params object[] parameters)
         {
-            rootType = (Type)parameters[0];    
-            rootObject = parameters[1];    
+            rootType = (Type)parameters[0];
+            rootObject = parameters[1];
+            ownerClientId = (int)parameters[2];
         }
 
         public void Reset()
         {
             rootType = default(Type);
             rootObject = default(object);
+            ownerClientId = default(int);
         }
     }
 }

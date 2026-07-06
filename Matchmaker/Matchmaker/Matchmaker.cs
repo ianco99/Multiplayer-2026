@@ -19,7 +19,7 @@ namespace Matchmaker
 
         public int MATCHMAKERPORT { get; set; } = 12343;
         public int SERVERPORT { get; set; } = 12346;
-        private Dictionary<int, List<string>> clientsPerMap = new Dictionary<int, List<string>>();
+        private Dictionary<(int, NetworkAuthorityMode), List<string>> clientsPerQueue = new Dictionary<(int, NetworkAuthorityMode), List<string>>();
         private List<string> registeredClients = new List<string>();
         private Dictionary<string, IPEndPoint> nameToIp = new Dictionary<string, IPEndPoint>();
 
@@ -29,17 +29,18 @@ namespace Matchmaker
             Environment.GetEnvironmentVariable("RELAY_SERVER_EXE")
             ?? @"..\..\..\Server\Server\bin\Release\net8.0\Server.exe";
 
+        private readonly string authServerExePath =
+            Environment.GetEnvironmentVariable("AUTH_SERVER_EXE")
+            ?? @"..\..\..\..\Multijugador-2026\Builds\AuthoritativeServer\AuthoritativeServer.exe";
+
         //Path is outPath\ServerBuild\ServerBuild.exe
 
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        
+
 
         public Matchmaker()
         {
-            clientsPerMap.Add(0, new List<string>());
-            clientsPerMap.Add(1, new List<string>());
-
-            NetworkService networkService = new NetworkService(); 
+            NetworkService networkService = new NetworkService();
 
             ServiceProvider.Instance.AddService<NetworkService>(networkService);
 
@@ -79,6 +80,7 @@ namespace Matchmaker
             NetMatchRequest matchRequest = callback.message;
             string name = matchRequest.clientName;
             int trackId = matchRequest.trackId;
+            NetworkAuthorityMode mode = matchRequest.mode;
 
             if (!IsNameValid(name))
             {
@@ -98,13 +100,15 @@ namespace Matchmaker
 
             registeredClients.Add(name);
             nameToIp[name] = senderIp;
-            if (!clientsPerMap.ContainsKey(trackId))
-            {
-                clientsPerMap[trackId] = new List<string>();
-            }
-            clientsPerMap[trackId].Add(name);
 
-            Console.WriteLine($"QUEUED {name} on track {trackId} ({clientsPerMap[trackId].Count}/2)");
+            (int, NetworkAuthorityMode) queueKey = (trackId, mode);
+            if (!clientsPerQueue.ContainsKey(queueKey))
+            {
+                clientsPerQueue[queueKey] = new List<string>();
+            }
+            clientsPerQueue[queueKey].Add(name);
+
+            Console.WriteLine($"QUEUED {name} on track {trackId} mode {mode} ({clientsPerQueue[queueKey].Count}/2)");
         }
 
         private void OnError(string obj)
@@ -126,34 +130,35 @@ namespace Matchmaker
         {
             NetworkService.Tick(0f);
 
-            List<int> trackIds = new List<int>(clientsPerMap.Keys);
-            for (int i = 0; i < trackIds.Count; i++)
+            List<(int, NetworkAuthorityMode)> queueKeys = new List<(int, NetworkAuthorityMode)>(clientsPerQueue.Keys);
+            for (int i = 0; i < queueKeys.Count; i++)
             {
-                int trackId = trackIds[i];
-                while (clientsPerMap[trackId].Count >= 2)
+                (int trackId, NetworkAuthorityMode mode) = queueKeys[i];
+                while (clientsPerQueue[queueKeys[i]].Count >= 2)
                 {
-                    string p1 = clientsPerMap[trackId][0];
-                    string p2 = clientsPerMap[trackId][1];
-                    clientsPerMap[trackId].RemoveRange(0, 2);
-                    int newPort = CreateNewServer(trackId);
+                    string p1 = clientsPerQueue[queueKeys[i]][0];
+                    string p2 = clientsPerQueue[queueKeys[i]][1];
+                    clientsPerQueue[queueKeys[i]].RemoveRange(0, 2);
+                    int newPort = CreateNewServer(trackId, mode);
                     SendRedirect(p1, newPort);
                     SendRedirect(p2, newPort);
                 }
             }
         }
 
-        private int CreateNewServer(int trackId)
+        private int CreateNewServer(int trackId, NetworkAuthorityMode mode)
         {
             int newPort = SERVERPORT + ServerInfo.serverCount;
+            string exePath = mode == NetworkAuthorityMode.ServerAuthoritative ? authServerExePath : serverExePath;
 
-            Console.WriteLine($"SPAWNING SERVER port={newPort} track={trackId} exe={serverExePath}");
+            Console.WriteLine($"SPAWNING SERVER port={newPort} track={trackId} mode={mode} exe={exePath}");
 
             ServerInfo info = new ServerInfo(
                 DateTime.UtcNow,
                 newPort,
                 myIp.ToString(),
                 trackId,
-                serverExePath);
+                exePath);
             activeServers.Add(info);
 
             Console.WriteLine($"SERVER SPAWNED. Sending redirects on port {newPort}.");

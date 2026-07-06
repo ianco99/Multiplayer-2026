@@ -62,12 +62,15 @@
     <Compile Include="Assets\EntryPoint.cs" />
     <Compile Include="Assets\Code\TargetTestRPC.cs" />
     <Compile Include="Assets\Scripts\UI\LogOverlay.cs" />
+    <Compile Include="Assets\Scripts\Network\NetworkPrefabRegistry.cs" />
     <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkStartup.cs" />
     <Compile Include="Assets\Code\RPCHooker.cs" />
     <Compile Include="Assets\Scripts\Forwarder.cs" />
+    <Compile Include="Assets\Scripts\Network\NetworkViewFactory.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkConsole.cs" />
     <Compile Include="Assets\Scripts\Utils\MonoBehaviourSingleton.cs" />
+    <Compile Include="Assets\Scripts\Network\NetworkSpawnContext.cs" />
     <Compile Include="Assets\Scripts\Utils\DictionaryGUIDrawer.cs" />
     <Compile Include="Assets\Scripts\Gameplay\CarController.cs" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />

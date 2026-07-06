@@ -1,6 +1,7 @@
 using HarmonyLib;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Logs;
 using NetBanana.Reflection.Events;
@@ -14,6 +15,7 @@ namespace NetBanana.Reflection
     {
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
+        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
         public bool IsPersistance => true;
 
@@ -65,6 +67,7 @@ namespace NetBanana.Reflection
             }
 
             object instance = null;
+            int ownerId = -1;
 
             if (!method.IsStatic)
             {
@@ -75,6 +78,16 @@ namespace NetBanana.Reflection
                     NetBananaConsole.Error($"RPC: could not resolve instance for id {invokeRPCEvent.rpcId}");
                     return;
                 }
+
+                ownerId = SnapshotTaker.GetRootOwner(invokeRPCEvent.path[0]);
+            }
+
+            int sourceClientId = NetworkService.CurrentlyHandlingPacket.clientId;
+
+            if (!NetworkService.CanApplySync(ownerId, sourceClientId))
+            {
+                NetBananaConsole.Error($"RPC: rejected invoke {invokeRPCEvent.rpcId} from unauthorized source");
+                return;
             }
 
             RPCUtility.SuppressSend = true;

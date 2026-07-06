@@ -116,9 +116,9 @@ namespace NetBanana.Packets
 				BitConverter.GetBytes(packetType.Value));
 		}
 
-		public NetworkPacket BuildMatchRequest(string name, int trackId)
+		public NetworkPacket BuildMatchRequest(string name, int trackId, NetworkAuthorityMode mode)
 		{
-			byte[] payload = new NetMatchRequest(name, trackId).Serialize();
+			byte[] payload = new NetMatchRequest(name, trackId, mode).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, NextIdFor(PacketType.MatchRequest), -1, payload);
 		}
 
@@ -173,6 +173,20 @@ namespace NetBanana.Packets
 			byte[] payload = new NetSpawnApproval(typeId, ownerClientId, entityInstanceId, spawnPosition, spawnRotation).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.SpawnApproval, PacketMetadata.Important,
 				NextIdFor(PacketType.SpawnApproval), NetworkService.MyClientId, payload);
+		}
+
+		public NetworkPacket BuildCommandRequest(int senderId, int commandId, byte[] args, PacketMetadata metadata)
+		{
+			byte[] payload = new NetCommandRequest(commandId, args).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.CommandRequest, metadata,
+				NextIdFor(PacketType.CommandRequest), senderId, payload);
+		}
+
+		public NetworkPacket BuildCommandRejected(int commandId, string reason, int clientId)
+		{
+			byte[] payload = new NetCommandRejected(commandId, reason).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.CommandRejected, PacketMetadata.Important,
+				NextIdFor(PacketType.CommandRejected), clientId, payload);
 		}
 
 		public NetworkPacket BuildDespawnRequest(int networkId, int clientId)

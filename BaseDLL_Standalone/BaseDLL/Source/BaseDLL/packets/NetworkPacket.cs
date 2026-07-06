@@ -47,7 +47,9 @@ namespace NetBanana.Packets
 		public static readonly PacketType SpawnApproval = new PacketType(121);
 		public static readonly PacketType DespawnRequest = new PacketType(122);
 		public static readonly PacketType Despawn = new PacketType(123);
-		
+		public static readonly PacketType CommandRequest = new PacketType(124);
+		public static readonly PacketType CommandRejected = new PacketType(125);
+
 
 		//Replication
 		public static readonly PacketType ReplicateField = new PacketType(200);

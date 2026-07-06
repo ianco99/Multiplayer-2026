@@ -29,6 +29,11 @@ namespace NetBanana.Reflection
                 return;
             }
 
+            int ownerId = SnapshotTaker.GetRootOwner(path[0]);
+
+            if (!NetworkService.CanOriginateSync(ownerId))
+                return;
+
             NetworkService.SendRPCInvoke(path, attribute.id, attribute.metadata);
         }
 
@@ -40,6 +45,9 @@ namespace NetBanana.Reflection
             RPCAttribute attribute = __originalMethod.GetCustomAttribute<RPCAttribute>();
 
             if (attribute == null)
+                return;
+
+            if (!NetworkService.CanOriginateSync(-1))
                 return;
 
             NetworkService.SendRPCInvoke(new List<int>(), attribute.id, attribute.metadata);

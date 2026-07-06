@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using Gameplay;
+using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Packets;
 using NetBanana.Reflection;
@@ -13,6 +15,7 @@ using UnityEngine;
 public class CarController : MonoBehaviour
 {
     EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+    NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
     //[Net(1)] public float moveSpeed = 50f;
     public float turnSpeed = 100f;
@@ -42,7 +45,8 @@ public class CarController : MonoBehaviour
 
     void Awake()
     {
-        EventBus.Raise<StartRootEvent>(GetType(), this);
+        int ownerId = NetworkSpawnContext.ConsumePendingOwner(NetworkService.MyClientId);
+        EventBus.Raise<StartRootEvent>(GetType(), this, ownerId);
 
         rb = GetComponent<Rigidbody>();
         if (rb == null) rb = GetComponentInChildren<Rigidbody>();

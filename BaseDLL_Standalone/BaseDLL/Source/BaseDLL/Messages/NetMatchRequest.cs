@@ -1,3 +1,4 @@
+using NetBanana.BaseDLL;
 using NetBanana.Logs;
 using NetBanana.Packets;
 using System;
@@ -10,17 +11,20 @@ namespace NetBanana.Messages
     {
         public string clientName;
         public int trackId;
+        public NetworkAuthorityMode mode;
 
-        public NetMatchRequest(string name, int track) : base(PacketType.MatchRequest)
+        public NetMatchRequest(string name, int track, NetworkAuthorityMode mode) : base(PacketType.MatchRequest)
         {
             clientName = name;
             trackId = track;
+            this.mode = mode;
         }
 
         public NetMatchRequest() : base(PacketType.MatchRequest)
         {
             clientName = null;
             trackId = -1;
+            mode = NetworkAuthorityMode.ClientAuthoritative;
         }
 
         public override byte[] Serialize()
@@ -31,6 +35,7 @@ namespace NetBanana.Messages
             outData.AddRange(BitConverter.GetBytes(nameBytes.Length));
             outData.AddRange(nameBytes);
             outData.AddRange(BitConverter.GetBytes(trackId));
+            outData.AddRange(BitConverter.GetBytes((int)mode));
 
             return outData.ToArray();
         }
@@ -45,11 +50,14 @@ namespace NetBanana.Messages
             index += nameLength;
 
             trackId = BitConverter.ToInt32(message, index);
+            index += sizeof(int);
+
+            mode = (NetworkAuthorityMode)BitConverter.ToInt32(message, index);
         }
 
         public override void LogData()
         {
-            NetBananaConsole.Log($"NETMATCHREQUEST: Name={clientName}, Track={trackId}");
+            NetBananaConsole.Log($"NETMATCHREQUEST: Name={clientName}, Track={trackId}, Mode={mode}");
         }
     }
 }

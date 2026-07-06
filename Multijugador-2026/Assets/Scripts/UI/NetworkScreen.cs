@@ -44,7 +44,7 @@ internal sealed class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
         }
         else
         {
-        NetworkService.StartClient(ipAddress, port, GameSession.PlayerName);
+        NetworkService.StartClient(ipAddress, port, GameSession.PlayerName, networkStartup.BuildAuthorityMode);
         }
 
         SwitchToChatScreen();

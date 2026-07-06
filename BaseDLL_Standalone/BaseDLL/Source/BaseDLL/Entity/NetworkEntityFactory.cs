@@ -10,6 +10,7 @@ namespace NetBanana.Entities
     internal class NetworkEntityFactory : IService, IDisposable
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        private NetworkEntityRegistry NetworkEntityRegistry => ServiceProvider.Instance.GetService<NetworkEntityRegistry>();
 
         private uint lastAssignedEntityId;
 
@@ -25,6 +26,9 @@ namespace NetBanana.Entities
         {
             lastAssignedEntityId++;
             uint newEntityId = lastAssignedEntityId;
+
+            NetworkEntity entity = new NetworkEntity(newEntityId, senderClientId, position, rotation);
+            NetworkEntityRegistry.Register(entity);
 
             EventBus.Raise<NetworkEntityCreatedEvent>(networkEntityToSpawnId, newEntityId, senderClientId, position, rotation);
         }

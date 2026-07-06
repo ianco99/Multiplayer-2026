@@ -28,6 +28,7 @@ namespace NetBanana.BaseDLL
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
         public bool IsServer = false;
+        public NetworkAuthorityMode AuthorityMode = NetworkAuthorityMode.ClientAuthoritative;
         public long RandSeed = 0;
 
         private UdpConnection _connection;
@@ -56,7 +57,11 @@ namespace NetBanana.BaseDLL
             120,
         };
 
-        public void EnableRelayMode() { _relayMode = true; }
+        public void EnableRelayMode()
+        {
+            _relayMode = true;
+            AuthorityMode = NetworkAuthorityMode.ClientAuthoritative;
+        }
         public bool IsRelayMode => _relayMode;
 
         public NetworkPacket CurrentlyHandlingPacket;
@@ -69,11 +74,12 @@ namespace NetBanana.BaseDLL
 
         public DateTime lastPing;
 
-        public void StartClient(IPAddress ip, int port, string name)
+        public void StartClient(IPAddress ip, int port, string name, NetworkAuthorityMode mode = NetworkAuthorityMode.ClientAuthoritative)
         {
             TeardownConnection();
 
             IsServer = false;
+            AuthorityMode = mode;
             _connection = new UdpConnection(ip, port, this);
 
             ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
@@ -86,9 +92,15 @@ namespace NetBanana.BaseDLL
 
         public void StartServer(int port)
         {
+            StartServer(port, NetworkAuthorityMode.ClientAuthoritative);
+        }
+
+        public void StartServer(int port, NetworkAuthorityMode mode)
+        {
             TeardownConnection();
 
             IsServer = true;
+            AuthorityMode = mode;
             _connection = new UdpConnection(port, this);
 
             RandSeed = DateTime.UtcNow.Millisecond;
@@ -116,6 +128,7 @@ namespace NetBanana.BaseDLL
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<PacketFactory>(new PacketFactory());
             ServiceProvider.Instance.AddService<NetworkEntityFactory>(new NetworkEntityFactory());
+            ServiceProvider.Instance.AddService<NetworkEntityRegistry>(new NetworkEntityRegistry());
             ServiceProvider.Instance.AddService<SnapshotTaker>(new SnapshotTaker());
             ServiceProvider.Instance.AddService<RPCMapper>(new RPCMapper());
         }
@@ -356,11 +369,12 @@ namespace NetBanana.BaseDLL
             _connection.Send(packet.SerializePacket());
         }
 
-        public void StartClientOnGameServer(IPAddress ip, int port, string name)
+        public void StartClientOnGameServer(IPAddress ip, int port, string name, NetworkAuthorityMode mode = NetworkAuthorityMode.ClientAuthoritative)
         {
             TeardownConnection();
 
             IsServer = false;
+            AuthorityMode = mode;
             _connection = new UdpConnection(ip, port, this);
             ServiceProvider.Instance.AddService<ClientManager>(new ClientManager());
             InitializeConnection();
@@ -378,6 +392,33 @@ namespace NetBanana.BaseDLL
         {
             NetworkPacket packet = PacketFactory.BuildMatchRequestRejected(reason, clientId);
             SendToConnection(packet, to);
+        }
+
+        public void SendCommandRequest(int commandId, byte[] args, PacketMetadata metadata)
+        {
+            if (IsServer)
+            {
+                NetBananaConsole.Error("Tried to send a command request while being server!");
+                return;
+            }
+
+            NetworkPacket packet = PacketFactory.BuildCommandRequest(MyClientId, commandId, args, metadata);
+            SendToServer(packet);
+        }
+
+        public void RejectCommand(int commandId, string reason, int requesterClientId)
+        {
+            if (!IsServer)
+            {
+                NetBananaConsole.Error("Tried to reject a command while not being server!");
+                return;
+            }
+
+            if (!Connections.TryGetValue(requesterClientId, out Client requester))
+                return;
+
+            NetworkPacket packet = PacketFactory.BuildCommandRejected(commandId, reason, requesterClientId);
+            SendToConnection(packet, requester.ipEndPoint);
         }
 
         public void Broadcast(NetworkPacket packet)
@@ -544,6 +585,7 @@ namespace NetBanana.BaseDLL
             else
             {
                 if (IsServer && _relayMode
+                    && AuthorityMode == NetworkAuthorityMode.ClientAuthoritative
                     && !_nonForwardablePacketTypes.Contains(packetToRead.packetType.Value)
                     && !packetToRead.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
                 {
@@ -611,9 +653,25 @@ namespace NetBanana.BaseDLL
 
         public int MyClientId => IsServer ? -1 : ClientManager.MyID;
 
+        public bool CanOriginateSync(int rootOwnerId)
+        {
+            if (AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+                return IsServer;
+
+            return !IsServer && rootOwnerId == MyClientId;
+        }
+
+        public bool CanApplySync(int rootOwnerId, int sourceClientId)
+        {
+            if (AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+                return !IsServer && sourceClientId == -1;
+
+            return rootOwnerId != MyClientId;
+        }
+
         public void SendMatchRequest(string name, int trackId)
         {
-            NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId);
+            NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId, AuthorityMode);
             SendToServer(packet);
         }
 

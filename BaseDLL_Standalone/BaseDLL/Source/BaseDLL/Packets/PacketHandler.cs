@@ -51,6 +51,8 @@ namespace NetBanana
                 { PacketType.SpawnApproval.Value, new NetSpawnApproval() },
                 { PacketType.DespawnRequest.Value, new NetDespawnRequest() },
                 { PacketType.Despawn.Value, new NetDespawn() },
+                { PacketType.CommandRequest.Value, new NetCommandRequest() },
+                { PacketType.CommandRejected.Value, new NetCommandRejected() },
 
                 { PacketType.ReplicateField.Value, new NetReplicate() },
                 { PacketType.ReplicateSByte.Value, new NetReplicateSByte() },

@@ -1,3 +1,4 @@
+using System;
 using System.Net;
 using System.Numerics;
 using BaseDLL.Source.BaseDLL;
@@ -17,6 +18,8 @@ namespace NetBanana.Messages.Handlers
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 
+        public static Func<NetSpawnRequest, int, string> ValidateSpawn;
+
         public SpawnRequestHandler()
         {
             EventBus.Subscribe<NetworkEntityCreatedEvent>(HandleNetworkEntityCreated);
@@ -24,11 +27,23 @@ namespace NetBanana.Messages.Handlers
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            if (!NetworkService.IsServer) 
+            if (!NetworkService.IsServer)
                 return;
-            
+
             int senderClientId = NetworkService.CurrentlyHandlingPacket.clientId;
             NetSpawnRequest request = (NetSpawnRequest)message;
+
+            if (ValidateSpawn != null)
+            {
+                string denialReason = ValidateSpawn(request, senderClientId);
+
+                if (denialReason != null)
+                {
+                    NetworkService.RejectCommand(request.TypeId, denialReason, senderClientId);
+                    return;
+                }
+            }
+
             NetworkEntityFactory.CreateInstance(request.TypeId, request.SpawnPosition, request.SpawnRotation, senderClientId);
         }
 

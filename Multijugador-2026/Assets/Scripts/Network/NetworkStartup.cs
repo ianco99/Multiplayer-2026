@@ -20,7 +20,7 @@ namespace Gameplay
 		private NetworkConsole _console;
 
 		[SerializeField] private bool IsGameServer;
-		[SerializeField] private GameObject[] carPrefabs;
+		[SerializeField] private NetworkAuthorityMode buildAuthorityMode = NetworkAuthorityMode.ClientAuthoritative;
 		[SerializeField] private GameObject itemBoxPrefab;
 		[SerializeField] private GameObject bananaPrefab;
 		[SerializeField] private GameObject oilPatchPrefab;
@@ -29,11 +29,42 @@ namespace Gameplay
 
 		private bool _spawned = false;
 
+		public NetworkAuthorityMode BuildAuthorityMode => buildAuthorityMode;
+
 		private void Awake()
 		{
 			DontDestroyOnLoad(gameObject);
 
+			if (IsGameServer)
+			{
+				StartAuthoritativeServer();
+				return;
+			}
+
 			SetupNetworkServices();
+		}
+
+		private void StartAuthoritativeServer()
+		{
+			ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
+			NetworkService.Init();
+			NetworkService.LateInit();
+			_console = new NetworkConsole();
+
+			int port = ParseServerPort();
+			NetworkService.StartServer(port, NetworkAuthorityMode.ServerAuthoritative);
+
+			NetBananaConsole.Error($"Authoritative server listening on port {port}");
+		}
+
+		private static int ParseServerPort()
+		{
+			string[] args = System.Environment.GetCommandLineArgs();
+
+			if (args.Length > 1 && int.TryParse(args[1], out int parsedPort))
+				return parsedPort;
+
+			return 5005;
 		}
 
 		private IEnumerator StartConnectionFlow(float waitTime)
@@ -44,7 +75,7 @@ namespace Gameplay
 			NetBananaConsole.Error(
 				$"SENDING HANDSHAKE WITH INFORMATION: {GameSession.RedirectAddress} , {GameSession.RedirectPort} , {GameSession.PlayerName}");
 			NetworkService.StartClientOnGameServer(GameSession.RedirectAddress, GameSession.RedirectPort,
-				GameSession.PlayerName);
+				GameSession.PlayerName, buildAuthorityMode);
 		}
 
 		private void OnGameServerHandshakeAck(in ProcessPacketEvent<NetHandshakeAcknowledge> context)
@@ -59,7 +90,6 @@ namespace Gameplay
 			NetworkService.Init();
 			NetworkService.LateInit();
 			_console = new NetworkConsole();
-			EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(OnLoggii);
 			EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
 			EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTest);
 			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnHandshakeAcknowledged);
@@ -69,16 +99,6 @@ namespace Gameplay
 		private void DebugRootHandle(in DebugRootEvent context)
 		{
 			context.node.ToString();
-		}
-
-		private void OnLoggii(in ProcessPacketEvent<NetSpawnApproval> callback)
-		{
-			Vector3 data = new Vector3(callback.message.Position.X, callback.message.Position.Y,
-				callback.message.Position.Z);
-			
-			Quaternion rotatt = new Quaternion(callback.message.Rotation.X, callback.message.Rotation.Y, callback.message.Rotation.Z, callback.message.Rotation.W);
-			
-			Instantiate(carPrefabs[0], data, rotatt);
 		}
 
 		private void OnHandshakeAcknowledged(in ProcessPacketEvent<NetHandshakeAcknowledge> e)
