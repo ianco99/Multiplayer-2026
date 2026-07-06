@@ -491,9 +491,9 @@ namespace NetBanana.BaseDLL
             }
         }
 
-        public void ReplicateValuePacket(List<int> path, object newValue, Type valueType)
+        public void ReplicateValuePacket(List<int> path, object newValue, Type valueType, PacketMetadata metadata)
         {
-            NetworkPacket packet = PacketFactory.BuildReplicate(path, newValue, valueType);
+            NetworkPacket packet = PacketFactory.BuildReplicate(path, newValue, valueType, metadata);
 
             if (IsServer)
                 Broadcast(packet);

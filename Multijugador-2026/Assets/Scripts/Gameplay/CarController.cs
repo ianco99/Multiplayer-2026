@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Events;
+using NetBanana.Packets;
 using NetBanana.Reflection;
 using UnityEngine;
 
@@ -16,7 +17,7 @@ public class CarController : MonoBehaviour
     //[Net(1)] public float moveSpeed = 50f;
     public float turnSpeed = 100f;
     //[Net(10020)] private pijita[] poto = new pijita[0];
-    [Net(10022)]
+    [Net(10022, PacketMetadata.Simple)]
     private List<SynchroClass> potosi = new List<SynchroClass>()
     {
         new SynchroClass(),

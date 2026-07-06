@@ -1,3 +1,4 @@
+using NetBanana.Packets;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -150,6 +151,7 @@ namespace NetBanana.Reflection
         public FieldInfo FieldInfo => access;
         public int HashValue { get => hashValue; set { hashValue = value; } }
         public int TrackedCount { get => trackedCount; set { trackedCount = value; } }
+        public PacketMetadata Metadata { get; set; } = PacketMetadata.Important;
         public int GetChildCount() => childNodes.Count;
     }
 }

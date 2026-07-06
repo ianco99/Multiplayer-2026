@@ -5,6 +5,7 @@ using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Logs;
+using NetBanana.Packets;
 using NetBanana.Reflection.Events;
 using System;
 using System.Collections;
@@ -70,33 +71,53 @@ namespace NetBanana.Reflection
 
         private Node BuildFieldNode(int id, FieldInfo field, object value, HashSet<object> visited)
         {
+            PacketMetadata metadata = GetFieldMetadata(field);
+
             if (IsPrimitiveLike(field.FieldType))
             {
-                return value == null
+                Node leafNode = value == null
                     ? new Node(id, true, field)
                     : new Node(id, value.GetHashCode(), field);
+                leafNode.Metadata = metadata;
+                return leafNode;
             }
 
             if (value == null)
-                return new Node(id, true, field);
+            {
+                Node nullNode = new Node(id, true, field);
+                nullNode.Metadata = metadata;
+                return nullNode;
+            }
 
             if (!field.FieldType.IsValueType && (IsRegisteredRoot(value) || !visited.Add(value)))
-                return new Node(id, true, field);
+            {
+                Node refNode = new Node(id, true, field);
+                refNode.Metadata = metadata;
+                return refNode;
+            }
 
             if (IsCollectionType(field.FieldType))
             {
                 Node collectionNode = new Node(id, field);
+                collectionNode.Metadata = metadata;
                 collectionNode.SetCollection(GetCollectionCount(value));
-                InspectCollection(collectionNode, value, visited);
+                InspectCollection(collectionNode, value, visited, metadata);
                 return collectionNode;
             }
 
             Node branchNode = new Node(id, field);
+            branchNode.Metadata = metadata;
             Inspect(value, field.FieldType, branchNode, visited);
             return branchNode;
         }
 
-        private void InspectCollection(Node collectionNode, object collection, HashSet<object> visited)
+        private static PacketMetadata GetFieldMetadata(FieldInfo field)
+        {
+            NetAttribute netAttribute = field.GetCustomAttribute<NetAttribute>();
+            return netAttribute != null ? netAttribute.metadata : PacketMetadata.Important;
+        }
+
+        private void InspectCollection(Node collectionNode, object collection, HashSet<object> visited, PacketMetadata metadata)
         {
             if (collection is IDictionary dictionary)
             {
@@ -105,7 +126,7 @@ namespace NetBanana.Reflection
                 while (enumerator.MoveNext())
                 {
                     int key = Convert.ToInt32(enumerator.Key);
-                    Node elementNode = BuildElementNode(key, enumerator.Value, visited);
+                    Node elementNode = BuildElementNode(key, enumerator.Value, visited, metadata);
                     collectionNode.AddChild(elementNode);
                 }
 
@@ -116,15 +137,16 @@ namespace NetBanana.Reflection
 
             foreach (object item in (IEnumerable)collection)
             {
-                Node elementNode = BuildElementNode(index, item, visited);
+                Node elementNode = BuildElementNode(index, item, visited, metadata);
                 collectionNode.AddChild(elementNode);
                 index++;
             }
         }
 
-        private Node BuildElementNode(int index, object elementValue, HashSet<object> visited)
+        private Node BuildElementNode(int index, object elementValue, HashSet<object> visited, PacketMetadata metadata)
         {
             Node node = Node.CreateElement(index);
+            node.Metadata = metadata;
 
             if (elementValue == null)
             {
@@ -149,7 +171,7 @@ namespace NetBanana.Reflection
             if (IsCollectionType(elementType))
             {
                 node.SetCollection(GetCollectionCount(elementValue));
-                InspectCollection(node, elementValue, visited);
+                InspectCollection(node, elementValue, visited, metadata);
                 return node;
             }
 
@@ -175,7 +197,7 @@ namespace NetBanana.Reflection
             if (IsCollectionType(declaredType))
             {
                 node.SetCollection(GetCollectionCount(value));
-                InspectCollection(node, value, visited);
+                InspectCollection(node, value, visited, node.Metadata);
                 return;
             }
 
@@ -274,7 +296,7 @@ namespace NetBanana.Reflection
                 for (int index = oldCount; index < newCount; index++)
                 {
                     object elementValue = GetElementAt(collection, index);
-                    Node elementNode = BuildElementNode(index, elementValue, visited);
+                    Node elementNode = BuildElementNode(index, elementValue, visited, collectionNode.Metadata);
                     collectionNode.AddChild(elementNode);
                 }
             }
@@ -300,7 +322,7 @@ namespace NetBanana.Reflection
                 if (!collectionNode.TryGetChild(key, out Node _))
                 {
                     HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
-                    Node elementNode = BuildElementNode(key, enumerator.Value, visited);
+                    Node elementNode = BuildElementNode(key, enumerator.Value, visited, collectionNode.Metadata);
                     collectionNode.AddChild(elementNode);
                 }
             }
@@ -528,7 +550,7 @@ namespace NetBanana.Reflection
                     node.HashValue = newValueHash;
 
                     Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
-                    NetworkService.ReplicateValuePacket(path, value, valueType);
+                    NetworkService.ReplicateValuePacket(path, value, valueType, node.Metadata);
                 }
             }
             else
@@ -550,7 +572,7 @@ namespace NetBanana.Reflection
                     return;
 
                 Type valueType = node.FieldInfo != null ? node.FieldInfo.FieldType : value.GetType();
-                NetworkService.ReplicateValuePacket(path, value, valueType);
+                NetworkService.ReplicateValuePacket(path, value, valueType, node.Metadata);
                 return;
             }
 
@@ -625,7 +647,7 @@ namespace NetBanana.Reflection
                 for (int index = existingNodeCount; index <= upToIndexInclusive; index++)
                 {
                     object elementValue = GetElementAt(collection, index);
-                    Node elementNode = BuildElementNode(index, elementValue, visited);
+                    Node elementNode = BuildElementNode(index, elementValue, visited, collectionNode.Metadata);
                     collectionNode.AddChild(elementNode);
                 }
             }
@@ -645,7 +667,7 @@ namespace NetBanana.Reflection
                 }
 
                 HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
-                Node elementNode = BuildElementNode(key, elementValue, visited);
+                Node elementNode = BuildElementNode(key, elementValue, visited, collectionNode.Metadata);
                 collectionNode.AddChild(elementNode);
             }
 

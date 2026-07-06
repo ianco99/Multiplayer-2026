@@ -188,7 +188,7 @@ namespace NetBanana.Packets
 				NextIdFor(PacketType.RPCInvoke), NetworkService.MyClientId, payload);
 		}
 
-		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType)
+		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType, PacketMetadata metadata)
 		{
 			NetBananaConsole.Error("1");
 			_netReplicates.TryGetValue(valueType, out NetReplicate replicate);
@@ -199,7 +199,7 @@ namespace NetBanana.Packets
 
 			byte[] payload = replicate.Serialize();
 			NetBananaConsole.Error("4");
-			return _packetPool.Get<NetworkPacket>(replicate.GetReplicationType(), PacketMetadata.Important, 
+			return _packetPool.Get<NetworkPacket>(replicate.GetReplicationType(), metadata,
 				NextIdFor(replicate.GetReplicationType()), NetworkService.MyClientId, payload);
         }
 	}
