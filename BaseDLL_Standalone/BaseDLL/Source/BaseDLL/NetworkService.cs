@@ -231,7 +231,7 @@ namespace NetBanana.BaseDLL
         private void AcknowledgeFirstCriticalPacket(
             in SendAcknowledgeFirstCriticalPacketEvent acknowledgeFirstCriticalPacketEvent)
         {
-            NetBananaConsole.Error(
+            NetBananaConsole.Log(
                 $"ACKNOWLEDGING PACKET OF TYPE {acknowledgeFirstCriticalPacketEvent.netPacket.packetType} WITH ID {acknowledgeFirstCriticalPacketEvent.netPacket.packetId}");
 
             NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
@@ -247,7 +247,7 @@ namespace NetBanana.BaseDLL
 
         private void AcknowledgeCriticalPacket(in SendAcknowledgeCriticalPacketEvent sendAcknowledgeCriticalPacketEvent)
         {
-            NetBananaConsole.Error(
+            NetBananaConsole.Log(
                 $"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeCriticalPacketEvent.netPacket.packetType} WITH ID {sendAcknowledgeCriticalPacketEvent.netPacket.packetId}");
 
             NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
@@ -264,7 +264,7 @@ namespace NetBanana.BaseDLL
         private void AcknowledgeImportantSortablePacket(
             in SendAcknowledgeImportantSortablePacketEvent sendAcknowledgeImportantSortablePacketEvent)
         {
-            NetBananaConsole.Error(
+            NetBananaConsole.Log(
                 $"ACKNOWLEDGING PACKET OF TYPE {sendAcknowledgeImportantSortablePacketEvent.packetType} WITH ID {sendAcknowledgeImportantSortablePacketEvent.packetID}");
 
             NetworkPacket netPacket = PacketFactory.BuildImportantSortableAcknowledge(
@@ -289,7 +289,7 @@ namespace NetBanana.BaseDLL
             else
                 SendToServer(netPacket);
 
-            NetBananaConsole.Error("ACKNOWLEDGE PACKET");
+            NetBananaConsole.Log("ACKNOWLEDGE PACKET");
         }
 
         private void ExecutePacket(in ExecutePacketEvent packetEvent)
@@ -331,12 +331,12 @@ namespace NetBanana.BaseDLL
 
             raiseMethod.Invoke(EventBus, new object[] { new object[] { message, effectivePacket } });
 
-            NetBananaConsole.Error("EXECUTED PACKET");
+            NetBananaConsole.Log("EXECUTED PACKET");
         }
 
         private void RelayForward(NetworkPacket packet, IPEndPoint senderIp)
         {
-            NetBananaConsole.Error("I'M RELATYING IT");
+            NetBananaConsole.Log("I'M RELATYING IT");
             BroadcastExcept(packet, packet.clientId);
 
             if (!packet.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
@@ -446,12 +446,12 @@ namespace NetBanana.BaseDLL
 
         public void RelayGameplayTest(PacketMetadata tier, int senderId, string text)
         {
-            NetBananaConsole.Error($"RELAY [{tier}] from senderId={senderId} to {Connections.Count - 1} recipients");
+            NetBananaConsole.Log($"RELAY [{tier}] from senderId={senderId} to {Connections.Count - 1} recipients");
             foreach (KeyValuePair<int, Client> kv in Connections)
             {
                 if (kv.Key == senderId) continue;
                 if (kv.Value.ipEndPoint == null) continue;
-                NetBananaConsole.Error($"RELAY SEND [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
+                NetBananaConsole.Log($"RELAY SEND [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
                 NetworkPacket fwd = PacketFactory.BuildGameplayTest(tier, senderId, text, kv.Key);
                 SendToConnection(fwd, kv.Value.ipEndPoint);
             }
@@ -461,11 +461,11 @@ namespace NetBanana.BaseDLL
         {
             if (IsServer)
             {
-                NetBananaConsole.Error($"SEND SERVER BROADCAST [{tier}] to {Connections.Count} clients");
+                NetBananaConsole.Log($"SEND SERVER BROADCAST [{tier}] to {Connections.Count} clients");
                 foreach (KeyValuePair<int, Client> kv in Connections)
                 {
                     if (kv.Value.ipEndPoint == null) continue;
-                    NetBananaConsole.Error($"SEND SERVER [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
+                    NetBananaConsole.Log($"SEND SERVER [{tier}] to clientId={kv.Key} at {kv.Value.ipEndPoint}");
                     NetworkPacket outgoing = PacketFactory.BuildGameplayTest(tier, -1, text, kv.Key);
                     SendToConnection(outgoing, kv.Value.ipEndPoint);
                 }
@@ -473,7 +473,7 @@ namespace NetBanana.BaseDLL
             }
 
             int myId = ClientManager.MyID;
-            NetBananaConsole.Error($"SEND CLIENT [{tier}] myId={myId} text=\"{text}\"");
+            NetBananaConsole.Log($"SEND CLIENT [{tier}] myId={myId} text=\"{text}\"");
             NetworkPacket clientPacket = PacketFactory.BuildGameplayTest(tier, -1, text, myId);
             SendToServer(clientPacket);
         }
@@ -576,7 +576,7 @@ namespace NetBanana.BaseDLL
                 serverConnection.lastActivityElapsed = 0;
             }
 
-            NetBananaConsole.Error($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
+            NetBananaConsole.Log($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
 
             if (!isKnownClient)
             {

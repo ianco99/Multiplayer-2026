@@ -8,6 +8,8 @@ namespace Gameplay
 {
 	public class NetworkConsole
 	{
+		public static bool VerboseLogging = false;
+
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
 		public NetworkConsole()
@@ -19,6 +21,9 @@ namespace Gameplay
 
 		private void UnityLog(in ConsoleLogEvent consoleLogEvent)
 		{
+			if (!VerboseLogging)
+				return;
+
 			Debug.Log(consoleLogEvent.message);
 		}
 

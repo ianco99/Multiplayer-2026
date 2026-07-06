@@ -58,10 +58,9 @@ namespace NetBanana.Security
             {
                 if (clientid == item.Key)
                 {
-                    //TODO: Check if client already existed and troubleshoot it
-                    randomGenerator.Add(item.Key, new NetworkRandomNumberGenerator(_seed));
-                    clientToEncryption.Add(clientid, new Dictionary<PacketType, NetworkMessageSecurity>());
-                    clientToDecryption.Add(clientid, new Dictionary<PacketType, NetworkMessageSecurity>());
+                    randomGenerator[item.Key] = new NetworkRandomNumberGenerator(_seed);
+                    clientToEncryption[clientid] = new Dictionary<PacketType, NetworkMessageSecurity>();
+                    clientToDecryption[clientid] = new Dictionary<PacketType, NetworkMessageSecurity>();
 
                     for (int i = 0; i < packetTypesToSecure.Count; i++)
                     {

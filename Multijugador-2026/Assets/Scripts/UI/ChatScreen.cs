@@ -19,7 +19,10 @@ public class ChatScreen : MonoBehaviourSingleton<ChatScreen>
     protected override void Initialize()
     {
         inputMessage.onEndEdit.AddListener(OnEndEdit);
+    }
 
+    private void Start()
+    {
         EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnChatMessageReceived);
     }
 

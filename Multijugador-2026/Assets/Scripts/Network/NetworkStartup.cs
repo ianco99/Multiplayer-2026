@@ -167,6 +167,12 @@ namespace Gameplay
 				Debug.LogError("[KEY M] Sending CriticalEncrypted");
 				NetworkService.CriticalEncryptedPacket();
 			}
+
+			if (Input.GetKeyDown(KeyCode.L))
+			{
+				NetworkConsole.VerboseLogging = !NetworkConsole.VerboseLogging;
+				Debug.Log("[KEY L] Verbose network logging: " + NetworkConsole.VerboseLogging);
+			}
 		}
 
 		private void OnDestroy()

@@ -41,7 +41,7 @@ namespace NetBanana.Packets
 
         private void HandleFirstReceive(in ReceivedFirstCriticalPacketEvent receivedCriticalPacketEvent)
         {
-            NetBananaConsole.Error("Handling critical packet");
+            NetBananaConsole.Log("Handling critical packet");
 
             bool newEntry = false;
             bool executeFlag = false;
