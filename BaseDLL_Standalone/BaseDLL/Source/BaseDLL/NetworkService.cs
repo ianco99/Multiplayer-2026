@@ -184,6 +184,11 @@ namespace NetBanana.BaseDLL
             _ipToId.Clear();
             Connections.Clear();
 
+            if (ServiceProvider.Instance.ContainsService<ClientManager>())
+            {
+                ServiceProvider.Instance.GetService<ClientManager>().ClearKnownClients();
+            }
+
             if (_connection != null)
             {
                 _connection.Close();

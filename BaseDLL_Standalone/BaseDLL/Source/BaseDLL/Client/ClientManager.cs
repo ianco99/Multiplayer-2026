@@ -73,6 +73,11 @@ namespace NetBanana
 			}
 		}
 
+		public void ClearKnownClients()
+		{
+			_clientNames.Clear();
+		}
+
 		public bool TryGetOtherClientId(out int otherClientId)
 		{
 			foreach (int id in _clientNames.Keys)
