@@ -95,14 +95,8 @@ namespace Gameplay
 			EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
 			EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTest);
 			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnHandshakeAcknowledged);
-            EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(OnGameStarted);
             EventBus.Subscribe<DebugRootEvent>(DebugRootHandle);
 		}
-
-        private void OnGameStarted(in ProcessPacketEvent<NetGameStart> callback)
-        {
-
-        }
 
         private void DebugRootHandle(in DebugRootEvent context)
 		{
