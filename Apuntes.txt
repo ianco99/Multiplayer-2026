@@ -1,0 +1,11 @@
+Hasta la parte de arranque del juego lo tengo cubierto lo que a mik me falta es todo el juego necesito una clase de GameView, GameModel
+
+NetworkFactory con owners
+Los objetos instanciados 
+
+GameModel
+-Tiene todas las entidades trackeadas con sus valores importantes
+-Conoce la grilla del mapa
+
+GameView
+-Instancia los prefabs 

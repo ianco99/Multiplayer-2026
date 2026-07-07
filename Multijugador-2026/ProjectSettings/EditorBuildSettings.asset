@@ -9,26 +9,8 @@ EditorBuildSettings:
     path: Assets/Scenes/ClientScene.unity
     guid: 9fc0d4010bbf28b4594072e72b8655ab
   - enabled: 1
-    path: Assets/Scenes/New Scene.unity
-    guid: f5344eb648203244e8c4cf0081c61c8e
-  - enabled: 1
-    path: Assets/Scenes/ServerScene.unity
-    guid: 1bc7c83b95404194b8abb06bb0bd201d
-  - enabled: 1
-    path: Assets/Scenes/Track0.unity
-    guid: c9f71d2792110bc49abcf05c3d5a42f9
-  - enabled: 1
-    path: Assets/Scenes/Track1.unity
-    guid: 86f89cd0dbe85a24ca1a6b021732a32d
-  - enabled: 1
-    path: Assets/Scenes/GameScene.unity
-    guid: 782d42968e4773941ae1dac59034ce06
-  - enabled: 1
-    path: Assets/Scenes/AuthoritativeServerScene.unity
-    guid: b6fe7543ec1caf642b76bd4c9522b9ff
-  - enabled: 1
-    path: Assets/Scenes/TestingScene.unity
-    guid: 4c41a52bfc299b24aab1c8d3c392d4e3
+    path: Assets/Scenes/Gameplay.unity
+    guid: 03c256aa27ea55b41b786cda958e2725
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

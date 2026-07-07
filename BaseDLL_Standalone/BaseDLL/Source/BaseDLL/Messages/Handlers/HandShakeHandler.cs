@@ -17,8 +17,12 @@ namespace NetBanana.Messages.Handlers
             {
                 if (message is NetHandShake handShake)
                 {
-                    NetBananaConsole.Error("we need to add the client now");
                     ServerManager.AddClient(handShake.clientName, ip);
+
+                    if(ServerManager.Clients.Count == 2)
+                    {
+                        NetworkService.SendGameStart();
+                    }
                 }
             }
             catch (Exception e)

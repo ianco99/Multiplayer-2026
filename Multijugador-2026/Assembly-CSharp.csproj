@@ -71,6 +71,7 @@
     <Compile Include="Assets\Code\RPCAttribute.cs" />
     <Compile Include="Assets\Scripts\Game\View\CastleView.cs" />
     <Compile Include="Assets\Scripts\Gameplay\GameSession.cs" />
+    <Compile Include="Assets\Scripts\Game\GameManager.cs" />
     <Compile Include="Assets\Scripts\Console.cs" />
     <Compile Include="Assets\Scripts\Utils\TestDictionaryGUI.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkBehaviour.cs" />

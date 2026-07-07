@@ -40,9 +40,10 @@ namespace NetBanana.Packets
 
 		//Test
 		public static readonly PacketType GameplayTest = new PacketType(80);
-		
+
 
 		//Gameplay
+		public static readonly PacketType GameStart = new PacketType(110);
 		public static readonly PacketType SpawnRequest = new PacketType(120);
 		public static readonly PacketType SpawnApproval = new PacketType(121);
 		public static readonly PacketType DespawnRequest = new PacketType(122);

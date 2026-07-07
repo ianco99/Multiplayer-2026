@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Net;
 using BaseDLL.Source.BaseDLL.Entity.Events;
@@ -7,6 +8,7 @@ using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Logs;
 using NetBanana.Messages;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Packets;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -93,10 +95,16 @@ namespace Gameplay
 			EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
 			EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTest);
 			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnHandshakeAcknowledged);
-			EventBus.Subscribe<DebugRootEvent>(DebugRootHandle);
+            EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(OnGameStarted);
+            EventBus.Subscribe<DebugRootEvent>(DebugRootHandle);
 		}
 
-		private void DebugRootHandle(in DebugRootEvent context)
+        private void OnGameStarted(in ProcessPacketEvent<NetGameStart> callback)
+        {
+
+        }
+
+        private void DebugRootHandle(in DebugRootEvent context)
 		{
 			context.node.ToString();
 		}
@@ -113,8 +121,8 @@ namespace Gameplay
 			NetBananaConsole.Error("Redirecting!");
 			GameSession.RedirectAddress = new IPAddress(e.message.address);
 			GameSession.RedirectPort = e.message.port;
-			SceneManager.LoadScene("TestingScene");
-			StartCoroutine(StartConnectionFlow(0.0f));
+			SceneManager.LoadScene("Gameplay");
+			StartCoroutine(StartConnectionFlow(5.0f));
 		}
 
 		private void OnGameplayTest(in ProcessPacketEvent<NetGameplayTest> e)
@@ -142,7 +150,7 @@ namespace Gameplay
 		public void ServerConnectionBootstrapper()
 		{
 			NetBananaConsole.Error("Redirecting!");
-			SceneManager.LoadScene("GameScene");
+			SceneManager.LoadScene("Gameplay");
 			StartCoroutine(StartConnectionFlow(0.0f));
 		}
 	}

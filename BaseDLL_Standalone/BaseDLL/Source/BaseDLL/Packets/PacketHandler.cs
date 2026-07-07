@@ -4,6 +4,7 @@ using NetBanana.Events;
 using NetBanana.interfaces;
 using NetBanana.Logs;
 using NetBanana.Messages;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
 using NetBanana.Security;
@@ -47,6 +48,7 @@ namespace NetBanana
                 { PacketType.DisconnectNotify.Value, new NetDisconnectNotify() },
                 { PacketType.DisconnectTimeout.Value, new NetDisconnectTimeout() },
                 { PacketType.MatchWinner.Value, new NetMatchWinner() },
+                { PacketType.GameStart.Value, new NetGameStart() },
                 { PacketType.SpawnRequest.Value, new NetSpawnRequest() },
                 { PacketType.SpawnApproval.Value, new NetSpawnApproval() },
                 { PacketType.DespawnRequest.Value, new NetDespawnRequest() },

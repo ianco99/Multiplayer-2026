@@ -54,6 +54,7 @@ namespace NetBanana.BaseDLL
             60,
             101,
             102,
+            110,
             120,
         };
 
@@ -149,6 +150,7 @@ namespace NetBanana.BaseDLL
                 { PacketType.DisconnectNotify, new DisconnectNotifyHandler() },
                 { PacketType.DisconnectTimeout, new DisconnectTimeoutHandler() },
                 { PacketType.MatchWinner, new MatchWinnerHandler() },
+                { PacketType.GameStart, new GameStartHandler() },
                 { PacketType.SpawnRequest, new SpawnRequestHandler() },
                 { PacketType.SpawnApproval, new SpawnApprovalHandler() },
                 { PacketType.DespawnRequest, new DespawnRequestHandler() },
@@ -675,6 +677,12 @@ namespace NetBanana.BaseDLL
             return rootOwnerId != MyClientId;
         }
 
+        public void SendGameStart()
+        {
+            NetworkPacket packet = PacketFactory.BuildGameStart();
+            Broadcast(packet);
+        }
+        
         public void SendMatchRequest(string name, int trackId)
         {
             NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId, AuthorityMode);

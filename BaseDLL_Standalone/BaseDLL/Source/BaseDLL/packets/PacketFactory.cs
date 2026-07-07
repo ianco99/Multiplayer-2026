@@ -116,6 +116,12 @@ namespace NetBanana.Packets
 				BitConverter.GetBytes(packetType.Value));
 		}
 
+		public NetworkPacket BuildGameStart()
+		{
+			byte[] payload = new byte[0];
+			return _packetPool.Get<NetworkPacket>(PacketType.GameStart, PacketMetadata.Critical, NextIdFor(PacketType.GameStart), -1, payload);
+		}
+
 		public NetworkPacket BuildMatchRequest(string name, int trackId, NetworkAuthorityMode mode)
 		{
 			byte[] payload = new NetMatchRequest(name, trackId, mode).Serialize();
