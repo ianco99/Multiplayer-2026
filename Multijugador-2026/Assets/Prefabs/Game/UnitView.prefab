@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7995090246044068223}
   - component: {fileID: 6905968554015414555}
   - component: {fileID: 3919679016578361588}
+  - component: {fileID: -8874873658119729454}
   m_Layer: 0
   m_Name: UnitView
   m_TagString: Untagged
@@ -106,6 +107,48 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.View.UnitView
   bodyRenderer: {fileID: 6905968554015414555}
   hpLabel: {fileID: 7748298111135533055}
+--- !u!114 &-8874873658119729454
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198861836791808472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5381e42aa8624bc2845fdf65ebce5f21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.NetworkBehaviour
+  setup0:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 6905968554015414555}
+        m_TargetAssemblyTypeName: UnityEngine.MeshRenderer, UnityEngine
+        m_MethodName: set_sharedMaterial
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2100000, guid: 8d2880988d122ad48abac1561fdb1be2, type: 2}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Material, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  setup1:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 6905968554015414555}
+        m_TargetAssemblyTypeName: UnityEngine.MeshRenderer, UnityEngine
+        m_MethodName: set_sharedMaterial
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2100000, guid: d4ea3fb45b52f4d4e8273aaf600cc1c3, type: 2}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Material, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &3523097729814350398
 GameObject:
   m_ObjectHideFlags: 0

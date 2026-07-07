@@ -1,4 +1,5 @@
 ﻿using NetBanana.Packets;
+using System;
 using System.Collections.Generic;
 
 namespace NetBanana.Messages.FundamentalTypes
@@ -25,7 +26,11 @@ namespace NetBanana.Messages.FundamentalTypes
         {
             List<byte> output = new List<byte>();
             output.AddRange(base.Serialize());
-            //output.AddRange(decimal.GetBits(newValue).SelectMany(BitConverter.GetBytes));
+            int[] bits = decimal.GetBits(newValue);
+            for (int i = 0; i < bits.Length; i++)
+            {
+                output.AddRange(BitConverter.GetBytes(bits[i]));
+            }
             return output.ToArray();
         }
 
@@ -33,7 +38,13 @@ namespace NetBanana.Messages.FundamentalTypes
         {
             base.LoadData(message);
 
-            //TODO:
+            int offset = 4 + 4 * path.Count;
+            int[] bits = new int[4];
+            for (int i = 0; i < bits.Length; i++)
+            {
+                bits[i] = BitConverter.ToInt32(message, offset + i * 4);
+            }
+            newValue = new decimal(bits);
         }
 
         public override object GetReplicateValue()

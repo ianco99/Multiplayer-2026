@@ -1,36 +1,184 @@
+using System.Collections.Generic;
+using Game.Model;
+using Gameplay;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana.BaseDLL;
 using NetBanana.Events;
+using NetBanana.Messages;
 using NetBanana.Messages.ArchitecturalTypes;
-using System;
 using TMPro;
 using UnityEngine;
+using Quaternion = System.Numerics.Quaternion;
+using Vector3 = System.Numerics.Vector3;
 
 public class GameManager : MonoBehaviour
 {
-    EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+	EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
-    [SerializeField] private TextMeshProUGUI currentTurnText;
+	[SerializeField] private TextMeshProUGUI currentTurnText;
+	[SerializeField] private NetworkPrefabEntry[] instantiableObjects;
+	[SerializeField] private MapManager mapManager;
+	[SerializeField] private Transform castle0;
+	[SerializeField] private Transform castle1;
 
-    private int currentTurn = -1;
+	public System.Random randomGen;
+	private int currentTurn = -1;
 
-    private void Awake()
-    {
-        EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetUpGame);
-    }
+	private long seed;
 
-    private void SetUpGame(in ProcessPacketEvent<NetGameStart> callback)
-    {
-        currentTurn = 0;
-    }
+	private void Awake()
+	{
+		EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetUpGame);
+		EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(OnSpawnApproval);
+	}
 
-    private void Update()
-    {
-        currentTurnText.text = $"Current turn: {currentTurn}";        
-    }
+	private void OnSpawnApproval(in ProcessPacketEvent<NetSpawnApproval> callback)
+	{
+		UnityEngine.Vector3 data = new UnityEngine.Vector3(callback.message.Position.X, callback.message.Position.Y,
+			callback.message.Position.Z);
 
-    public void ChangeTurn()
-    {
-        currentTurn = currentTurn == 0 ? 1 : 0;
-    }
+		UnityEngine.Quaternion rotatt = new UnityEngine.Quaternion(callback.message.Rotation.X,
+			callback.message.Rotation.Y,
+			callback.message.Rotation.Z, callback.message.Rotation.W);
+
+
+		//add network entity component to send the entity ID
+		for (int i = 0; i < instantiableObjects.Length; i++)
+		{
+			if (instantiableObjects[i].typeId == callback.message.TypeId)
+			{
+				var daata = Instantiate(instantiableObjects[i].prefab, data, rotatt);
+
+				daata.GetComponent<NetworkBehaviour>()
+					.Setup(callback.message.OwnerClientId, callback.message.EntityInstanceId);
+
+				if (callback.message.TypeId == 1)
+					mapManager.PlaceUnit(daata.GetComponent<UnitModel>(), new Vector2Int((int)data.x, (int)data.z));
+			}
+		}
+	}
+
+	private void SetUpGame(in ProcessPacketEvent<NetGameStart> callback)
+	{
+		currentTurn = 0;
+
+		seed = NetworkService.RandSeed;
+
+		randomGen = new System.Random((int)seed);
+
+		if (NetworkService.MyClientId == 0)
+		{
+			SetUpFaction0();
+		}
+		else
+		{
+			SetUpFaction1();
+		}
+	}
+
+	private void SetUpFaction0()
+	{
+		NetworkService.SpawnRequestPacket(0, GetNumerics(castle0.position),
+			GetNumerics(UnityEngine.Quaternion.identity));
+
+		List<Vector2Int> unitsToAdd = new List<Vector2Int>();
+		Vector2Int newPos;
+		for (int i = 0; i < 8; i++)
+		{
+			newPos = new Vector2Int(randomGen.Next(-15, 5), randomGen.Next(5, 15));
+
+			if (!unitsToAdd.Contains(newPos))
+			{
+				unitsToAdd.Add(newPos);
+			}
+			else
+			{
+				i--;
+			}
+		}
+
+		for (int i = 0; i < 7; i++)
+		{
+			newPos = new Vector2Int(randomGen.Next(-15, 5), randomGen.Next(5, 15));
+
+			if (!unitsToAdd.Contains(newPos))
+			{
+				unitsToAdd.Add(newPos);
+			}
+			else
+			{
+				i--;
+			}
+		}
+
+		for (int i = 0; i < unitsToAdd.Count; i++)
+		{
+			NetworkService.SpawnRequestPacket(1, new Vector3(unitsToAdd[i].x, castle1.position.y, unitsToAdd[i].y),
+				GetNumerics(UnityEngine.Quaternion.identity));
+		}
+	}
+
+	private void SetUpFaction1()
+	{
+		NetworkService.SpawnRequestPacket(0, GetNumerics(castle1.position),
+			GetNumerics(UnityEngine.Quaternion.identity));
+
+		List<Vector2Int> unitsToAdd = new List<Vector2Int>();
+		Vector2Int newPos;
+		for (int i = 0; i < 8; i++)
+		{
+			newPos = new Vector2Int(randomGen.Next(5, 15), randomGen.Next(-15, -5));
+
+			if (!unitsToAdd.Contains(newPos))
+			{
+				unitsToAdd.Add(newPos);
+			}
+			else
+			{
+				i--;
+			}
+		}
+
+		for (int i = 0; i < 7; i++)
+		{
+			newPos = new Vector2Int(randomGen.Next(5, 15), randomGen.Next(-15, -5));
+
+			if (!unitsToAdd.Contains(newPos))
+			{
+				unitsToAdd.Add(newPos);
+			}
+			else
+			{
+				i--;
+			}
+		}
+
+		for (int i = 0; i < unitsToAdd.Count; i++)
+		{
+			NetworkService.SpawnRequestPacket(1, new Vector3(unitsToAdd[i].x, castle0.position.y, unitsToAdd[i].y),
+				GetNumerics(UnityEngine.Quaternion.identity));
+		}
+	}
+
+	private void Update()
+	{
+		currentTurnText.text = $"Current turn: {currentTurn}";
+	}
+
+	public void ChangeTurn()
+	{
+		currentTurn = currentTurn == 0 ? 1 : 0;
+	}
+
+	public static Vector3 GetNumerics(UnityEngine.Vector3 v3)
+	{
+		return new Vector3(v3.x, v3.y, v3.z);
+	}
+
+	public static Quaternion GetNumerics(UnityEngine.Quaternion q4)
+	{
+		return new Quaternion(q4.x, q4.y, q4.z, q4.w);
+	}
 }

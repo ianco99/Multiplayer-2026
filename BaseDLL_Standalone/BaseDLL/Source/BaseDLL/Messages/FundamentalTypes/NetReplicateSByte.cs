@@ -1,5 +1,4 @@
 ﻿using NetBanana.Packets;
-using System;
 using System.Collections.Generic;
 
 namespace NetBanana.Messages.FundamentalTypes
@@ -28,8 +27,7 @@ namespace NetBanana.Messages.FundamentalTypes
         {
             List<byte> output = new List<byte>();
             output.AddRange(base.Serialize());
-
-            output.AddRange(BitConverter.GetBytes(newValue));
+            output.Add((byte)newValue);
             return output.ToArray();
         }
 
@@ -37,8 +35,7 @@ namespace NetBanana.Messages.FundamentalTypes
         {
             base.LoadData(message);
 
-            //TODO:
-            //newValue = (sbyte)(message, 4 + 4 * path.Count);
+            newValue = (sbyte)message[4 + 4 * path.Count];
         }
 
         public override object GetReplicateValue()

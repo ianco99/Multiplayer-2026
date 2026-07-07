@@ -116,6 +116,7 @@ GameObject:
   - component: {fileID: 6122201164960075694}
   - component: {fileID: 2967444646629867867}
   - component: {fileID: 4873633988885583646}
+  - component: {fileID: 6343232406464186279}
   m_Layer: 0
   m_Name: CastleView
   m_TagString: Untagged
@@ -210,3 +211,45 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.View.CastleView
   bodyRenderer: {fileID: 2967444646629867867}
   hpLabel: {fileID: 5254685014136965116}
+--- !u!114 &6343232406464186279
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5850486228140783442}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5381e42aa8624bc2845fdf65ebce5f21, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Gameplay.NetworkBehaviour
+  setup0:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2967444646629867867}
+        m_TargetAssemblyTypeName: UnityEngine.MeshRenderer, UnityEngine
+        m_MethodName: set_sharedMaterial
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2100000, guid: 8d2880988d122ad48abac1561fdb1be2, type: 2}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Material, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  setup1:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 2967444646629867867}
+        m_TargetAssemblyTypeName: UnityEngine.MeshRenderer, UnityEngine
+        m_MethodName: set_sharedMaterial
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2100000, guid: d4ea3fb45b52f4d4e8273aaf600cc1c3, type: 2}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Material, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2

@@ -24,6 +24,14 @@ namespace NetBanana.Messages.FundamentalTypes
             newValue = default;
         }
 
+        public override byte[] Serialize()
+        {
+            List<byte> output = new List<byte>();
+            output.AddRange(base.Serialize());
+            output.AddRange(BitConverter.GetBytes(newValue));
+            return output.ToArray();
+        }
+
         public override void LoadData(byte[] message)
         {
             base.LoadData(message);
