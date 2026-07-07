@@ -48,8 +48,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Assets\Scripts\Game\Simulation\SyncedRandom.cs" />
+    <Compile Include="Assets\Scripts\Game\TurnManager.cs" />
     <Compile Include="Assets\Scripts\Utils\SerializeDictionary.cs" />
-    <Compile Include="Assets\Scripts\Game\Net\MatchDirector.cs" />
     <Compile Include="Assets\Scripts\Game\Model\UnitModel.cs" />
     <Compile Include="Assets\Scripts\Game\Simulation\GameRules.cs" />
     <Compile Include="Assets\Scripts\UI\NetworkScreen.cs" />
@@ -60,7 +60,6 @@
     <Compile Include="Assets\Scripts\Console.cs" />
     <Compile Include="Assets\Scripts\Utils\TestDictionaryGUI.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkBehaviour.cs" />
-    <Compile Include="Assets\Scripts\Game\Net\NetworkFactory.cs" />
     <Compile Include="Assets\Scripts\RacerNumberTracker.cs" />
     <Compile Include="Assets\Scripts\Game\Model\GridMath.cs" />
     <Compile Include="Assets\Scripts\Game\Net\ServerChatRelay.cs" />
@@ -71,7 +70,6 @@
     <Compile Include="Assets\Scripts\Game\Net\AuthoritativeServerBootstrap.cs" />
     <Compile Include="Assets\Scripts\Gameplay\InputListener.cs" />
     <Compile Include="Assets\EntryPoint.cs" />
-    <Compile Include="Assets\Scripts\Game\View\TurnHudView.cs" />
     <Compile Include="Assets\Scripts\Game\Simulation\GameCommand.cs" />
     <Compile Include="Assets\Code\TargetTestRPC.cs" />
     <Compile Include="Assets\Scripts\UI\LogOverlay.cs" />
@@ -81,18 +79,14 @@
     <Compile Include="Assets\Scripts\Network\NetworkStartup.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkTesting.cs" />
     <Compile Include="Assets\Code\RPCHooker.cs" />
-    <Compile Include="Assets\Scripts\Game\View\GameView.cs" />
     <Compile Include="Assets\Scripts\Game\Model\MatchPhase.cs" />
     <Compile Include="Assets\Scripts\Game\View\UnitView.cs" />
-    <Compile Include="Assets\Scripts\Game\Simulation\MatchSetup.cs" />
-    <Compile Include="Assets\Scripts\Game\Simulation\CommandController.cs" />
     <Compile Include="Assets\Scripts\Forwarder.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkViewFactory.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkConsole.cs" />
     <Compile Include="Assets\Scripts\Utils\MonoBehaviourSingleton.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkSpawnContext.cs" />
     <Compile Include="Assets\Scripts\Game\MapManager.cs" />
-    <Compile Include="Assets\Scripts\Game\View\BoardInputController.cs" />
     <Compile Include="Assets\Scripts\Utils\DictionaryGUIDrawer.cs" />
     <Compile Include="Assets\Scripts\Game\View\InteractionMode.cs" />
     <Compile Include="Assets\Scripts\Gameplay\CarController.cs" />

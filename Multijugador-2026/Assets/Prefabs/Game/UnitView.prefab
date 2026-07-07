@@ -13,6 +13,8 @@ GameObject:
   - component: {fileID: 6905968554015414555}
   - component: {fileID: 3919679016578361588}
   - component: {fileID: -8874873658119729454}
+  - component: {fileID: 2510857322450396421}
+  - component: {fileID: 1122334455667788990}
   m_Layer: 0
   m_Name: UnitView
   m_TagString: Untagged
@@ -149,6 +151,35 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &2510857322450396421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198861836791808472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6314a5d925bcf3248a9f53e1fd558ba9, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Model.UnitModel
+  factionId: 0
+  hp: 0
+  x: 0
+  y: 0
+--- !u!65 &1122334455667788990
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198861836791808472}
+  m_Material: {fileID: 0}
+  m_IsTrigger: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 1, z: 1}
+  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1 &3523097729814350398
 GameObject:
   m_ObjectHideFlags: 0

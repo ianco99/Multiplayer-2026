@@ -163,8 +163,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b0662107d434418cb716f3505cba8061, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MapManager
-  Width: 0
-  Height: 0
+  Width: 30
+  Height: 30
+  blackMaterial: {fileID: 2100000, guid: a1b2c3d4e5f60718293a4b5c6d7e8f90, type: 2}
+  whiteMaterial: {fileID: 2100000, guid: 09f8e7d6c5b4a392817263544e3d2c1b, type: 2}
+  highlightMaterial: {fileID: 2100000, guid: f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6, type: 2}
 --- !u!1 &195331330
 GameObject:
   m_ObjectHideFlags: 0
@@ -257,8 +260,8 @@ Camera:
   near clip plane: 0.3
   far clip plane: 1000
   field of view: 60
-  orthographic: 0
-  orthographic size: 5
+  orthographic: 1
+  orthographic size: 18
   m_Depth: -1
   m_CullingMask:
     serializedVersion: 2
@@ -615,7 +618,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!65 &955902049
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -872,6 +875,7 @@ MonoBehaviour:
   mapManager: {fileID: 171645741}
   castle0: {fileID: 1263345878}
   castle1: {fileID: 195331331}
+  currentTurn: -1
 --- !u!1 &1893539852
 GameObject:
   m_ObjectHideFlags: 0

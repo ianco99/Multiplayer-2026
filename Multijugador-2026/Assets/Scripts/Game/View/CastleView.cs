@@ -9,17 +9,5 @@ namespace Game.View
         [SerializeField] private TextMesh hpLabel;
 
         public int CastleIndex { get; private set; }
-
-        public void Bind(int castleIndex, GameView gameView)
-        {
-            CastleIndex = castleIndex;
-            bodyRenderer.sharedMaterial = gameView.GetFactionMaterial(castleIndex);
-        }
-
-        public void Refresh(CastleModel castle)
-        {
-            if (hpLabel != null)
-                hpLabel.text = castle.hp.ToString();
-        }
     }
 }

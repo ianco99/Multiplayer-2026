@@ -1,8 +1,9 @@
 using NetBanana.Reflection;
+using UnityEngine;
 
 namespace Game.Model
 {
-    public sealed class CastleModel
+    public sealed class CastleModel : MonoBehaviour
     {
         [Net(2000)] public int factionId;
         [Net(2001)] public int hp;

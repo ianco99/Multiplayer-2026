@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Model;
 using Gameplay;
@@ -10,6 +11,7 @@ using NetBanana.Messages.ArchitecturalTypes;
 using TMPro;
 using UnityEngine;
 using Quaternion = System.Numerics.Quaternion;
+using Random = System.Random;
 using Vector3 = System.Numerics.Vector3;
 
 public class GameManager : MonoBehaviour
@@ -23,8 +25,10 @@ public class GameManager : MonoBehaviour
 	[SerializeField] private Transform castle0;
 	[SerializeField] private Transform castle1;
 
-	public System.Random randomGen;
-	private int currentTurn = -1;
+	public Random randomGen;
+	public int currentTurn = -1;
+	
+	public Action OnTurnChange;
 
 	private long seed;
 
@@ -55,7 +59,9 @@ public class GameManager : MonoBehaviour
 					.Setup(callback.message.OwnerClientId, callback.message.EntityInstanceId);
 
 				if (callback.message.TypeId == 1)
-					mapManager.PlaceUnit(daata.GetComponent<UnitModel>(), new Vector2Int((int)data.x, (int)data.z));
+				{
+					mapManager.PlaceUnit(daata.GetComponent<UnitModel>(), mapManager.WorldToGrid(data));
+				}
 			}
 		}
 	}
@@ -66,7 +72,7 @@ public class GameManager : MonoBehaviour
 
 		seed = NetworkService.RandSeed;
 
-		randomGen = new System.Random((int)seed);
+		randomGen = new Random((int)seed);
 
 		if (NetworkService.MyClientId == 0)
 		{
