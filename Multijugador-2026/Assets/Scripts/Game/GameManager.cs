@@ -8,6 +8,7 @@ using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Messages;
 using NetBanana.Messages.ArchitecturalTypes;
+using NetBanana.Reflection;
 using TMPro;
 using UnityEngine;
 using Quaternion = System.Numerics.Quaternion;
@@ -27,6 +28,8 @@ public class GameManager : MonoBehaviour
 
 	public Random randomGen;
 	public int currentTurn = -1;
+	public int turnValue = 8;
+	public int currentTurnValue = 0;
 	
 	public Action OnTurnChange;
 
@@ -60,7 +63,9 @@ public class GameManager : MonoBehaviour
 
 				if (callback.message.TypeId == 1)
 				{
-					mapManager.PlaceUnit(daata.GetComponent<UnitModel>(), mapManager.WorldToGrid(data));
+					UnitModel unit = daata.GetComponent<UnitModel>();
+					unit.ownerId = callback.message.OwnerClientId;
+					mapManager.PlaceUnit(unit, mapManager.WorldToGrid(data));
 				}
 			}
 		}
@@ -69,6 +74,8 @@ public class GameManager : MonoBehaviour
 	private void SetUpGame(in ProcessPacketEvent<NetGameStart> callback)
 	{
 		currentTurn = 0;
+		currentTurnValue = turnValue;
+		OnTurnChange?.Invoke();
 
 		seed = NetworkService.RandSeed;
 
@@ -173,9 +180,22 @@ public class GameManager : MonoBehaviour
 		currentTurnText.text = $"Current turn: {currentTurn}";
 	}
 
+	[RPC(10)]
 	public void ChangeTurn()
 	{
 		currentTurn = currentTurn == 0 ? 1 : 0;
+		currentTurnValue = turnValue;
+		OnTurnChange?.Invoke();
+	}
+
+	public bool CanAfford(int cost)
+	{
+		return currentTurnValue >= cost;
+	}
+
+	public void Spend(int cost)
+	{
+		currentTurnValue -= cost;
 	}
 
 	public static Vector3 GetNumerics(UnityEngine.Vector3 v3)

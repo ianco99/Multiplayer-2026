@@ -12,6 +12,8 @@ namespace Game.Model
         [Net(1002)] public int x;
         [Net(1003)] public int y;
 
+        public int ownerId = -1;
+
         private MapManager mapManager;
 
         private void Awake()
