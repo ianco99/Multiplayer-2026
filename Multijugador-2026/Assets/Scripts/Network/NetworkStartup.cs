@@ -98,7 +98,8 @@ namespace Gameplay
             EventBus.Subscribe<DebugRootEvent>(DebugRootHandle);
 		}
 
-        private void DebugRootHandle(in DebugRootEvent context)
+
+		private void DebugRootHandle(in DebugRootEvent context)
 		{
 			context.node.ToString();
 		}

@@ -1090,6 +1090,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameManager
   currentTurnText: {fileID: 748437058}
+  turnCurrencyText: {fileID: 1268063471}
   instantiableObjects:
   - typeId: 0
     prefab: {fileID: 5850486228140783442, guid: e9cda1ea76ea7404abf8c4f96b8b69d5, type: 3}
@@ -1099,8 +1100,8 @@ MonoBehaviour:
   castle0: {fileID: 1263345878}
   castle1: {fileID: 195331331}
   currentTurn: -1
-  turnValue: 8
-  currentTurnValue: 0
+  turnCurrency: 8
+  currentTurnCurrency: 0
 --- !u!1 &1893539852
 GameObject:
   m_ObjectHideFlags: 0

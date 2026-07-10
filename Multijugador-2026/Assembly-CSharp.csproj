@@ -80,6 +80,7 @@
     <Compile Include="Assets\Scripts\Network\NetworkTesting.cs" />
     <Compile Include="Assets\Code\RPCHooker.cs" />
     <Compile Include="Assets\Scripts\Game\Model\MatchPhase.cs" />
+    <Compile Include="Assets\Scripts\Game\GameBootstrap.cs" />
     <Compile Include="Assets\Scripts\Game\View\UnitView.cs" />
     <Compile Include="Assets\Scripts\Forwarder.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkViewFactory.cs" />

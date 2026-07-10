@@ -21,6 +21,7 @@ public class GameManager : MonoBehaviour
 	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
 	[SerializeField] private TextMeshProUGUI currentTurnText;
+	[SerializeField] private TextMeshProUGUI turnCurrencyText;
 	[SerializeField] private NetworkPrefabEntry[] instantiableObjects;
 	[SerializeField] private MapManager mapManager;
 	[SerializeField] private Transform castle0;
@@ -28,8 +29,8 @@ public class GameManager : MonoBehaviour
 
 	public Random randomGen;
 	public int currentTurn = -1;
-	public int turnValue = 8;
-	public int currentTurnValue = 0;
+	public int turnCurrency = 8;
+	public int currentTurnCurrency = 0;
 	
 	public Action OnTurnChange;
 
@@ -37,6 +38,7 @@ public class GameManager : MonoBehaviour
 
 	private void Awake()
 	{
+
 		EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetUpGame);
 		EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(OnSpawnApproval);
 	}
@@ -73,8 +75,10 @@ public class GameManager : MonoBehaviour
 
 	private void SetUpGame(in ProcessPacketEvent<NetGameStart> callback)
 	{
+		EventBus.Raise<StartRootEvent>(GetType(), this, -1);
+
 		currentTurn = 0;
-		currentTurnValue = turnValue;
+		currentTurnCurrency = turnCurrency;
 		OnTurnChange?.Invoke();
 
 		seed = NetworkService.RandSeed;
@@ -178,24 +182,26 @@ public class GameManager : MonoBehaviour
 	private void Update()
 	{
 		currentTurnText.text = $"Current turn: {currentTurn}";
+		turnCurrencyText.text = $"Turn currency: {currentTurnCurrency}";
 	}
 
 	[RPC(10)]
 	public void ChangeTurn()
 	{
 		currentTurn = currentTurn == 0 ? 1 : 0;
-		currentTurnValue = turnValue;
+		currentTurnCurrency = turnCurrency;
 		OnTurnChange?.Invoke();
 	}
 
 	public bool CanAfford(int cost)
 	{
-		return currentTurnValue >= cost;
+		return currentTurnCurrency >= cost;
 	}
 
+	[RPC(20)]
 	public void Spend(int cost)
 	{
-		currentTurnValue -= cost;
+		currentTurnCurrency -= cost;
 	}
 
 	public static Vector3 GetNumerics(UnityEngine.Vector3 v3)
