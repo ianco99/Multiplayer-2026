@@ -21,6 +21,7 @@ public class GameManager : MonoBehaviour
 	EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
+	[SerializeField] private TextMeshProUGUI myClientText;
 	[SerializeField] private TextMeshProUGUI currentTurnText;
 	[SerializeField] private TextMeshProUGUI turnCurrencyText0;
 	[SerializeField] private TextMeshProUGUI turnCurrencyText1;
@@ -33,7 +34,7 @@ public class GameManager : MonoBehaviour
 
 	public Random randomGen;
 	[Net(10)] public int currentTurn = -1;
-
+	[Net(20)] public bool changeTurnFlag = false;
 
 	public Action OnTurnChange;
 
@@ -100,7 +101,7 @@ public class GameManager : MonoBehaviour
 		}
 
 		inputManager0.SetUpNetwork(0);
-		inputManager1.SetUpNetwork(0);
+		inputManager1.SetUpNetwork(1);
 	}
 
 	private void SetUpFaction0()
@@ -190,30 +191,43 @@ public class GameManager : MonoBehaviour
 
 	private void Update()
 	{
+		myClientText.text = $"My Client: {NetworkService.MyClientId}";
 		currentTurnText.text = $"Current turn: {currentTurn}";
-		turnCurrencyText0.text = $"Turn currency Faction 0: {inputManager0.currentTurnCurrency}";
-		turnCurrencyText1.text = $"Turn currency Faction 1: {inputManager1.currentTurnCurrency}";
+		turnCurrencyText0.text = $"TC F0: {inputManager0.currentTurnCurrency}";
+		turnCurrencyText1.text = $"TC F1: {inputManager1.currentTurnCurrency}";
 
+
+		
 		if (currentTurn == 0)
 		{
-			if (inputManager0.currentTurnCurrency <= 0)
+			if (changeTurnFlag)
+			{
+				if(inputManager0.currentTurnCurrency == 8)
+					changeTurnFlag = false;
+			}
+			else if (inputManager0.currentTurnCurrency <= 0)
 			{
 				ChangeTurn();
 			}
 		}
 		else
 		{
-			if (inputManager1.currentTurnCurrency <= 0)
+			if (changeTurnFlag)
+			{
+				if(inputManager1.currentTurnCurrency == 8)
+					changeTurnFlag = false;
+			}
+			else if (inputManager1.currentTurnCurrency <= 0)
 			{
 				ChangeTurn();
 			}
 		}
 	}
 
-	[RPC(10)]
 	public void ChangeTurn()
 	{
 		currentTurn = currentTurn == 0 ? 1 : 0;
+		changeTurnFlag = true;
 		OnTurnChange?.Invoke();
 	}
 

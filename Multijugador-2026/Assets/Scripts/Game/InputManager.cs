@@ -37,19 +37,23 @@ namespace Game
 		private InteractionMode currentMode = InteractionMode.None;
 		private UnitModel selectedUnit;
 		private bool changedTurn = false;
+		private int owner = -1;
 
 		public int turnCurrency = 8;
 		[Net(10)] public int currentTurnCurrency = 0;
 
 		private void Update()
 		{
-			if (gameManager.currentTurn != NetworkService.MyClientId)
+			if (owner != NetworkService.MyClientId)
+				return;
+
+			if (gameManager.currentTurn != owner)
 			{
 				changedTurn = false;
 				return;
 			}
 
-			if (changedTurn == false)
+			if (gameManager.changeTurnFlag == true)
 			{
 				currentTurnCurrency = 8;
 				changedTurn = true;
@@ -63,11 +67,15 @@ namespace Game
 				HandleClick(InteractionMode.Create);
 
 			if (Input.GetKeyDown(KeyCode.Space))
+			{
+				Debug.LogError("SASASAAS");
 				Spend(8);
+			}
 		}
 
 		public void SetUpNetwork(int owner)
 		{
+			this.owner = owner;
 			EventBus.Raise<StartRootEvent>(GetType(), this, owner);
 		}
 
@@ -228,7 +236,6 @@ namespace Game
 			return currentTurnCurrency >= cost;
 		}
 
-		[RPC(20)]
 		public void Spend(int cost)
 		{
 			currentTurnCurrency -= cost;

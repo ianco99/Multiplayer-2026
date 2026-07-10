@@ -14,12 +14,15 @@ namespace Game
 
 		private void Awake()
 		{
-			gameManager.OnTurnChange += OnTurnChangeHandle;
+		}
+
+		private void Update()
+		{
+			UpdateTurn(gameManager.currentTurn);
 		}
 
 		private void OnTurnChangeHandle()
 		{
-			UpdateTurn(gameManager.currentTurn);
 		}
 
 		private void UpdateTurn(int turn)
