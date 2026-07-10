@@ -62,6 +62,7 @@
     <Compile Include="Assets\Scripts\Network\NetworkBehaviour.cs" />
     <Compile Include="Assets\Scripts\RacerNumberTracker.cs" />
     <Compile Include="Assets\Scripts\Game\Model\GridMath.cs" />
+    <Compile Include="Assets\Scripts\Game\InputManager.cs" />
     <Compile Include="Assets\Scripts\Game\Net\ServerChatRelay.cs" />
     <Compile Include="Assets\Scripts\UI\ChatScreen.cs" />
     <Compile Include="Assets\Code\TestRPC.cs" />

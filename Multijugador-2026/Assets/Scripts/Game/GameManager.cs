@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game;
 using Game.Model;
 using Gameplay;
 using ianco99.ToolBox.Events;
@@ -21,24 +22,25 @@ public class GameManager : MonoBehaviour
 	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
 	[SerializeField] private TextMeshProUGUI currentTurnText;
-	[SerializeField] private TextMeshProUGUI turnCurrencyText;
+	[SerializeField] private TextMeshProUGUI turnCurrencyText0;
+	[SerializeField] private TextMeshProUGUI turnCurrencyText1;
 	[SerializeField] private NetworkPrefabEntry[] instantiableObjects;
 	[SerializeField] private MapManager mapManager;
+	[SerializeField] private InputManager inputManager0;
+	[SerializeField] private InputManager inputManager1;
 	[SerializeField] private Transform castle0;
 	[SerializeField] private Transform castle1;
 
 	public Random randomGen;
-	public int currentTurn = -1;
-	public int turnCurrency = 8;
-	public int currentTurnCurrency = 0;
-	
+	[Net(10)] public int currentTurn = -1;
+
+
 	public Action OnTurnChange;
 
 	private long seed;
 
 	private void Awake()
 	{
-
 		EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetUpGame);
 		EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(OnSpawnApproval);
 	}
@@ -67,7 +69,11 @@ public class GameManager : MonoBehaviour
 				{
 					UnitModel unit = daata.GetComponent<UnitModel>();
 					unit.ownerId = callback.message.OwnerClientId;
-					mapManager.PlaceUnit(unit, mapManager.WorldToGrid(data));
+
+					if (currentTurn == 0)
+						inputManager0.PlaceUnit(unit, mapManager.WorldToGrid(data));
+					else
+						inputManager1.PlaceUnit(unit, mapManager.WorldToGrid(data));
 				}
 			}
 		}
@@ -78,7 +84,6 @@ public class GameManager : MonoBehaviour
 		EventBus.Raise<StartRootEvent>(GetType(), this, -1);
 
 		currentTurn = 0;
-		currentTurnCurrency = turnCurrency;
 		OnTurnChange?.Invoke();
 
 		seed = NetworkService.RandSeed;
@@ -93,6 +98,9 @@ public class GameManager : MonoBehaviour
 		{
 			SetUpFaction1();
 		}
+
+		inputManager0.SetUpNetwork(0);
+		inputManager1.SetUpNetwork(0);
 	}
 
 	private void SetUpFaction0()
@@ -135,6 +143,7 @@ public class GameManager : MonoBehaviour
 			NetworkService.SpawnRequestPacket(1, new Vector3(unitsToAdd[i].x, castle1.position.y, unitsToAdd[i].y),
 				GetNumerics(UnityEngine.Quaternion.identity));
 		}
+
 	}
 
 	private void SetUpFaction1()
@@ -182,27 +191,32 @@ public class GameManager : MonoBehaviour
 	private void Update()
 	{
 		currentTurnText.text = $"Current turn: {currentTurn}";
-		turnCurrencyText.text = $"Turn currency: {currentTurnCurrency}";
+		turnCurrencyText0.text = $"Turn currency Faction 0: {inputManager0.currentTurnCurrency}";
+		turnCurrencyText1.text = $"Turn currency Faction 1: {inputManager1.currentTurnCurrency}";
+
+		if (currentTurn == 0)
+		{
+			if (inputManager0.currentTurnCurrency <= 0)
+			{
+				ChangeTurn();
+			}
+		}
+		else
+		{
+			if (inputManager1.currentTurnCurrency <= 0)
+			{
+				ChangeTurn();
+			}
+		}
 	}
 
 	[RPC(10)]
 	public void ChangeTurn()
 	{
 		currentTurn = currentTurn == 0 ? 1 : 0;
-		currentTurnCurrency = turnCurrency;
 		OnTurnChange?.Invoke();
 	}
 
-	public bool CanAfford(int cost)
-	{
-		return currentTurnCurrency >= cost;
-	}
-
-	[RPC(20)]
-	public void Spend(int cost)
-	{
-		currentTurnCurrency -= cost;
-	}
 
 	public static Vector3 GetNumerics(UnityEngine.Vector3 v3)
 	{
