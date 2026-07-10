@@ -85,6 +85,7 @@ public class GameManager : MonoBehaviour
 		EventBus.Raise<StartRootEvent>(GetType(), this, -1);
 
 		currentTurn = 0;
+		changeTurnFlag = true;
 		OnTurnChange?.Invoke();
 
 		seed = NetworkService.RandSeed;
@@ -189,6 +190,8 @@ public class GameManager : MonoBehaviour
 		}
 	}
 
+	private InputManager ActivePlayerInput => currentTurn == 0 ? inputManager0 : inputManager1;
+
 	private void Update()
 	{
 		myClientText.text = $"My Client: {NetworkService.MyClientId}";
@@ -196,31 +199,14 @@ public class GameManager : MonoBehaviour
 		turnCurrencyText0.text = $"TC F0: {inputManager0.currentTurnCurrency}";
 		turnCurrencyText1.text = $"TC F1: {inputManager1.currentTurnCurrency}";
 
-
-		
-		if (currentTurn == 0)
+		if (changeTurnFlag)
 		{
-			if (changeTurnFlag)
-			{
-				if(inputManager0.currentTurnCurrency == 8)
-					changeTurnFlag = false;
-			}
-			else if (inputManager0.currentTurnCurrency <= 0)
-			{
-				ChangeTurn();
-			}
+			if (ActivePlayerInput.currentTurnCurrency == 8)
+				changeTurnFlag = false;
 		}
-		else
+		else if (ActivePlayerInput.currentTurnCurrency <= 0)
 		{
-			if (changeTurnFlag)
-			{
-				if(inputManager1.currentTurnCurrency == 8)
-					changeTurnFlag = false;
-			}
-			else if (inputManager1.currentTurnCurrency <= 0)
-			{
-				ChangeTurn();
-			}
+			ChangeTurn();
 		}
 	}
 
