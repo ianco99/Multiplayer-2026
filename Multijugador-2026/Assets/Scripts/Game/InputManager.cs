@@ -57,6 +57,7 @@ namespace Game
 			{
 				currentTurnCurrency = 8;
 				changedTurn = true;
+				return;
 			}
 
 			if (Input.GetMouseButtonDown(0))
@@ -67,10 +68,7 @@ namespace Game
 				HandleClick(InteractionMode.Create);
 
 			if (Input.GetKeyDown(KeyCode.Space))
-			{
-				Debug.LogError("SASASAAS");
-				Spend(8);
-			}
+				Spend(currentTurnCurrency);
 		}
 
 		public void SetUpNetwork(int owner)

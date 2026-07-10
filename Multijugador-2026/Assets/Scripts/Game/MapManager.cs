@@ -65,14 +65,6 @@ public class MapManager : MonoBehaviour
 		return new Vector3(coord.x - Width / 2, 0f, coord.y - Height / 2);
 	}
 
-	void Update()
-	{
-		
-		
-		if(Input.GetKeyDown(KeyCode.Space))
-			gameManager.ChangeTurn();
-	}
-
 	public List<Vector2Int> GetAvailableMoves(UnitModel unit)
 	{
 		List<Vector2Int> moves = new List<Vector2Int>();
