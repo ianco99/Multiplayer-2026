@@ -69,7 +69,7 @@ public class GameManager : MonoBehaviour
 				if (callback.message.TypeId == 1)
 				{
 					UnitModel unit = daata.GetComponent<UnitModel>();
-					unit.ownerId = callback.message.OwnerClientId;
+					unit.SetUpNetwork(callback.message.OwnerClientId);
 
 					if (currentTurn == 0)
 						inputManager0.PlaceUnit(unit, mapManager.WorldToGrid(data));

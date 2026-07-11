@@ -20,7 +20,6 @@ namespace Gameplay
 				setup0.Invoke();
 			else
 				setup1.Invoke();
-				
 		}
 	}
 }

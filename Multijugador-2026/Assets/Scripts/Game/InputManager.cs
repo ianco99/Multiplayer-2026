@@ -164,12 +164,7 @@ namespace Game
 				UnitModel target = mapManager.GetOccupant(coord);
 				if (target == null) return;
 
-				target.hp -= AttackDamage;
-				if (!target.IsAlive)
-				{
-					RemoveUnit(coord);
-					Destroy(target.gameObject);
-				}
+				selectedUnit.Attack(target);
 
 				Spend(GameRules.AttackCost);
 				return;
