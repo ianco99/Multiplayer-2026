@@ -225,11 +225,9 @@ namespace Game
 				return;
 			}
 
-			Vector2Int from = new Vector2Int(selectedUnit.x, selectedUnit.y);
-			if (!MoveUnit(from, coord)) return;
+			if (mapManager.IsOccupied(coord)) return;
 
-			Vector3 world = mapManager.GridToWorld(coord);
-			selectedUnit.transform.position = new Vector3(world.x, selectedUnit.transform.position.y, world.z);
+			selectedUnit.Move(coord);
 
 			Spend(GameRules.MoveCost);
 		}
@@ -307,32 +305,6 @@ namespace Game
 			selectedUnit = null;
 			selectedCastle = null;
 			currentMode = InteractionMode.None;
-		}
-
-		public bool PlaceUnit(IPlaceable unit, Vector2Int coord)
-		{
-			if (!mapManager.InBounds(coord) || mapManager.IsOccupied(coord)) return false;
-			mapManager.cells[coord.x, coord.y].Occupant = unit;
-			unit.SetX(coord.x);
-			unit.SetY(coord.y);
-			return true;
-		}
-
-
-		public void RemoveUnit(Vector2Int coord)
-		{
-			if (!mapManager.InBounds(coord)) return;
-			mapManager.cells[coord.x, coord.y].Occupant = null;
-		}
-
-		public bool MoveUnit(Vector2Int from, Vector2Int to)
-		{
-			if (!mapManager.InBounds(to) || mapManager.IsOccupied(to)) return false;
-			IPlaceable unit = mapManager.GetOccupant(from);
-			if (unit == null) return false;
-			RemoveUnit(from);
-			PlaceUnit(unit, to);
-			return true;
 		}
 	}
 }

@@ -99,6 +99,48 @@ public class MapManager : MonoBehaviour
 		return InBounds(coord) ? cells[coord.x, coord.y].Occupant : null;
 	}
 
+	public bool TryGetCoord(IPlaceable occupant, out Vector2Int coord)
+	{
+		for (int x = 0; x < Width; x++)
+		for (int y = 0; y < Height; y++)
+		{
+			if (ReferenceEquals(cells[x, y].Occupant, occupant))
+			{
+				coord = new Vector2Int(x, y);
+				return true;
+			}
+		}
+
+		coord = default;
+		return false;
+	}
+
+	public bool PlaceOccupant(IPlaceable occupant, Vector2Int coord)
+	{
+		if (occupant == null || !InBounds(coord) || IsOccupied(coord)) return false;
+
+		cells[coord.x, coord.y].Occupant = occupant;
+		occupant.SetX(coord.x);
+		occupant.SetY(coord.y);
+		return true;
+	}
+
+	public void RemoveOccupant(Vector2Int coord)
+	{
+		if (!InBounds(coord)) return;
+		cells[coord.x, coord.y].Occupant = null;
+	}
+
+	public bool MoveOccupant(IPlaceable occupant, Vector2Int to)
+	{
+		if (occupant == null || !InBounds(to) || IsOccupied(to)) return false;
+
+		if (TryGetCoord(occupant, out Vector2Int from))
+			RemoveOccupant(from);
+
+		return PlaceOccupant(occupant, to);
+	}
+
 
 
 

@@ -21,6 +21,8 @@ namespace Game.Model
 		[Net(1003)] public int y;
 		[Net(1004)] private int targetX;
 		[Net(1005)] private int targetY;
+		[Net(1006)] private int targetMovementX;
+		[Net(1007)] private int targetMovementY;
 
 		[SerializeField] private TMPro.TextMeshProUGUI healthText;
 
@@ -55,6 +57,31 @@ namespace Game.Model
 		public List<Vector2Int> GetAvailableMoves()
 		{
 			return mapManager.GetAvailableMoves(this);
+		}
+
+		public void Move(Vector2Int coord)
+		{
+			targetMovementX = coord.x;
+			targetMovementY = coord.y;
+			StartCoroutine(WaitForMovementData());
+		}
+
+		private IEnumerator WaitForMovementData()
+		{
+			yield return new WaitForSeconds(0.5f);
+			TargetMove();
+		}
+
+		[RPC(10003)]
+		private void TargetMove()
+		{
+			Vector2Int target = new Vector2Int(targetMovementX, targetMovementY);
+
+			if (!mapManager.MoveOccupant(this, target))
+				return;
+
+			Vector3 world = mapManager.GridToWorld(target);
+			transform.position = new Vector3(world.x, transform.position.y, world.z);
 		}
 
 		public void Attack(UnitModel target)
@@ -99,7 +126,10 @@ namespace Game.Model
 			Debug.LogError("Damage dealt: " + damage);
 
 			if (occupant.hp <= 0)
+			{
+				mapManager.RemoveOccupant(new Vector2Int(targetX, targetY));
 				Destroy(occupant.gameObject);
+			}
 		}
 
 		[RPC(10002)]
@@ -118,6 +148,7 @@ namespace Game.Model
 
 			if (occupant.hp <= 0)
 			{
+				mapManager.RemoveOccupant(new Vector2Int(targetX, targetY));
 				EventBus.Raise<CastleDestroyedEvent>(occupant.ownerId);
 				Destroy(occupant.gameObject);
 			}

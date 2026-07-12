@@ -71,20 +71,14 @@ public class GameManager : MonoBehaviour
 					UnitModel unit = daata.GetComponent<UnitModel>();
 					unit.SetUpNetwork(callback.message.OwnerClientId);
 
-					if (currentTurn == 0)
-						inputManager0.PlaceUnit(unit, mapManager.WorldToGrid(data));
-					else
-						inputManager1.PlaceUnit(unit, mapManager.WorldToGrid(data));
+					mapManager.PlaceOccupant(unit, mapManager.WorldToGrid(data));
 				}
 				else if (callback.message.TypeId == 0)
 				{
 					CastleModel castle = daata.GetComponent<CastleModel>();
 					castle.SetUpNetwork(callback.message.OwnerClientId);
 
-					if (currentTurn == 0)
-						inputManager0.PlaceUnit(castle, mapManager.WorldToGrid(data));
-					else
-						inputManager1.PlaceUnit(castle, mapManager.WorldToGrid(data));
+					mapManager.PlaceOccupant(castle, mapManager.WorldToGrid(data));
 				}
 			}
 		}
