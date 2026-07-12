@@ -80,7 +80,6 @@ namespace Game
 
 		private void HandleClick(InteractionMode mode)
 		{
-			Debug.LogError("1");
 			Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
 			if (!Physics.Raycast(ray, out RaycastHit hit))
 			{
@@ -88,7 +87,6 @@ namespace Game
 				return;
 			}
 
-			Debug.LogError("2");
 			UnitModel hitUnit = hit.collider.GetComponentInParent<UnitModel>();
 
 			if (selectedUnit != null && currentMode == mode &&
@@ -99,13 +97,11 @@ namespace Game
 				return;
 			}
 
-			Debug.LogError("3");
 			CastleModel hitCastle = hit.collider.GetComponentInParent<CastleModel>();
 
 			if (selectedUnit != null && currentMode == mode &&
 			    TryResolveTarget(mode, hit, hitCastle, out Vector2Int targetCastle))
 			{
-				Debug.LogError("4");
 				Execute(mode, targetCastle);
 				ClearSelection();
 			}
@@ -143,30 +139,23 @@ namespace Game
 		private bool TryResolveTarget(InteractionMode mode, RaycastHit hit, CastleModel hitCastle,
 			out Vector2Int target)
 		{
-			Debug.LogError("3.1");
 			if (mode == InteractionMode.Attack)
 			{
-			Debug.LogError("3.2");
 				if (hitCastle != null && hitCastle.ownerId != NetworkService.MyClientId)
 				{
-			Debug.LogError("3.3");
 					target = new Vector2Int(hitCastle.x, hitCastle.y);
-			Debug.LogError("3.3 out is true? " + IsHighlighted(target));
 					return IsHighlighted(target);
 				}
 
-			Debug.LogError("3.25 out");
 				target = default;
 				return false;
 			}
 
 			if (hitCastle != null)
 			{
-			Debug.LogError("3.05 out");
 				target = default;
 				return false;
 			}
-			Debug.LogError("3.15");
 
 			target = mapManager.WorldToGrid(hit.collider.transform.position);
 			return IsHighlighted(target);
@@ -192,7 +181,6 @@ namespace Game
 
 		private void Select(UnitModel unit, InteractionMode mode)
 		{
-			Debug.LogError("SELECTING");
 			selectedUnit = unit;
 			currentMode = mode;
 

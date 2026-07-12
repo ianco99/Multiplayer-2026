@@ -73,6 +73,7 @@
     <Compile Include="Assets\Scripts\Game\Model\IPlaceable.cs" />
     <Compile Include="Assets\EntryPoint.cs" />
     <Compile Include="Assets\Scripts\Game\Simulation\GameCommand.cs" />
+    <Compile Include="Assets\Scripts\Game\CastleDestroyedEvent.cs" />
     <Compile Include="Assets\Code\TargetTestRPC.cs" />
     <Compile Include="Assets\Scripts\UI\LogOverlay.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkPrefabRegistry.cs" />
@@ -89,6 +90,7 @@
     <Compile Include="Assets\Scripts\Network\NetworkConsole.cs" />
     <Compile Include="Assets\Scripts\Utils\MonoBehaviourSingleton.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkSpawnContext.cs" />
+    <Compile Include="Assets\Scripts\Game\WinConditionManager.cs" />
     <Compile Include="Assets\Scripts\Game\MapManager.cs" />
     <Compile Include="Assets\Scripts\Utils\DictionaryGUIDrawer.cs" />
     <Compile Include="Assets\Scripts\Game\View\InteractionMode.cs" />

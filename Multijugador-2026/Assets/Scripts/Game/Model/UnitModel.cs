@@ -7,6 +7,7 @@ using NetBanana.Events;
 using NetBanana.Reflection;
 using TMPro;
 using UnityEngine;
+using Random = System.Random;
 
 namespace Game.Model
 {
@@ -27,6 +28,8 @@ namespace Game.Model
 
 		private MapManager mapManager;
 
+		private Random rGen;
+
 		private void Awake()
 		{
 			hp = 8;
@@ -42,10 +45,11 @@ namespace Game.Model
 
 		public void SetUpNetwork(int ownerId)
 		{
-			Debug.LogError("SETUP: " + ownerId);
 			this.ownerId = ownerId;
 
 			EventBus.Raise<StartRootEvent>(GetType(), this, ownerId);
+
+			rGen = new Random(Mathf.RoundToInt(NetworkService.RandSeed));
 		}
 
 		public List<Vector2Int> GetAvailableMoves()
@@ -87,12 +91,12 @@ namespace Game.Model
 			if (occupant == null)
 				return;
 
-			
-			int damage = Mathf.RoundToInt((hp * 0.4f) + 3 + UnityEngine.Random.Range(3, 10));
- 
+
+			int damage = Mathf.RoundToInt((hp * 0.4f) + 3 + rGen.Next(3, 10));
+
 			occupant.hp -= damage;
-			
-			Debug.Log("Damage dealt: " + damage);
+
+			Debug.LogError("Damage dealt: " + damage);
 
 			if (occupant.hp <= 0)
 				Destroy(occupant.gameObject);
@@ -106,14 +110,17 @@ namespace Game.Model
 			if (occupant == null)
 				return;
 
-			int damage = Mathf.RoundToInt((hp * 0.4f) + 3 + UnityEngine.Random.Range(3, 10));
- 
+			int damage = Mathf.RoundToInt((hp * 0.4f) + 3 + rGen.Next(3, 10));
+
 			occupant.hp -= damage;
-			
-			Debug.Log("Damage dealt: " + damage);
+
+			Debug.LogError("Damage dealt: " + damage);
 
 			if (occupant.hp <= 0)
+			{
+				EventBus.Raise<CastleDestroyedEvent>(occupant.ownerId);
 				Destroy(occupant.gameObject);
+			}
 		}
 
 		public int GetX()
