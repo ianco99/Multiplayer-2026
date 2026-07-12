@@ -36,6 +36,7 @@ namespace Game
 
 		private InteractionMode currentMode = InteractionMode.None;
 		private UnitModel selectedUnit;
+		private CastleModel selectedCastle;
 		private bool changedTurn = false;
 		private int owner = -1;
 
@@ -79,6 +80,7 @@ namespace Game
 
 		private void HandleClick(InteractionMode mode)
 		{
+			Debug.LogError("1");
 			Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
 			if (!Physics.Raycast(ray, out RaycastHit hit))
 			{
@@ -86,6 +88,7 @@ namespace Game
 				return;
 			}
 
+			Debug.LogError("2");
 			UnitModel hitUnit = hit.collider.GetComponentInParent<UnitModel>();
 
 			if (selectedUnit != null && currentMode == mode &&
@@ -94,6 +97,17 @@ namespace Game
 				Execute(mode, target);
 				ClearSelection();
 				return;
+			}
+
+			Debug.LogError("3");
+			CastleModel hitCastle = hit.collider.GetComponentInParent<CastleModel>();
+
+			if (selectedUnit != null && currentMode == mode &&
+			    TryResolveTarget(mode, hit, hitCastle, out Vector2Int targetCastle))
+			{
+				Debug.LogError("4");
+				Execute(mode, targetCastle);
+				ClearSelection();
 			}
 
 			if (hitUnit != null && hitUnit.ownerId == NetworkService.MyClientId && CanAfford(CostFor(mode)))
@@ -126,6 +140,38 @@ namespace Game
 			return IsHighlighted(target);
 		}
 
+		private bool TryResolveTarget(InteractionMode mode, RaycastHit hit, CastleModel hitCastle,
+			out Vector2Int target)
+		{
+			Debug.LogError("3.1");
+			if (mode == InteractionMode.Attack)
+			{
+			Debug.LogError("3.2");
+				if (hitCastle != null && hitCastle.ownerId != NetworkService.MyClientId)
+				{
+			Debug.LogError("3.3");
+					target = new Vector2Int(hitCastle.x, hitCastle.y);
+			Debug.LogError("3.3 out is true? " + IsHighlighted(target));
+					return IsHighlighted(target);
+				}
+
+			Debug.LogError("3.25 out");
+				target = default;
+				return false;
+			}
+
+			if (hitCastle != null)
+			{
+			Debug.LogError("3.05 out");
+				target = default;
+				return false;
+			}
+			Debug.LogError("3.15");
+
+			target = mapManager.WorldToGrid(hit.collider.transform.position);
+			return IsHighlighted(target);
+		}
+
 		private bool IsHighlighted(Vector2Int coord)
 		{
 			foreach (Cell cell in highlightedCells)
@@ -146,11 +192,14 @@ namespace Game
 
 		private void Select(UnitModel unit, InteractionMode mode)
 		{
+			Debug.LogError("SELECTING");
 			selectedUnit = unit;
 			currentMode = mode;
 
 			if (mode == InteractionMode.Attack)
+			{
 				Highlight(GetAttackableEnemies(unit), attackMaterial);
+			}
 			else if (mode == InteractionMode.Create)
 				Highlight(mapManager.GetAvailableMoves(unit), createMaterial);
 			else
@@ -161,12 +210,19 @@ namespace Game
 		{
 			if (mode == InteractionMode.Attack)
 			{
-				UnitModel target = mapManager.GetOccupant(coord);
-				if (target == null) return;
+				IPlaceable occupant = mapManager.GetOccupant(coord);
 
-				selectedUnit.Attack(target);
+				if (occupant is UnitModel unitTarget)
+				{
+					selectedUnit.Attack(unitTarget);
+					Spend(GameRules.AttackCost);
+				}
+				else if (occupant is CastleModel castleTarget)
+				{
+					selectedUnit.Attack(castleTarget);
+					Spend(GameRules.AttackCost);
+				}
 
-				Spend(GameRules.AttackCost);
 				return;
 			}
 
@@ -202,10 +258,22 @@ namespace Game
 				Vector2Int coord = new Vector2Int(unit.x + dx, unit.y + dy);
 				if (!mapManager.InBounds(coord) || !mapManager.IsOccupied(coord)) continue;
 
-				UnitModel occupant = mapManager.GetOccupant(coord);
-				if (occupant != null && occupant.ownerId != unit.ownerId)
+				IPlaceable placeable = mapManager.GetOccupant(coord);
+
+				if (placeable is UnitModel occupant)
 				{
-					enemies.Add(coord);
+					if (occupant.ownerId != unit.ownerId)
+					{
+						enemies.Add(coord);
+					}
+				}
+				else if (placeable is CastleModel castle)
+				{
+					if (castle.ownerId != unit.ownerId)
+					{
+						Debug.LogError("HIGHLIGHTING CASTLE");
+						enemies.Add(coord);
+					}
 				}
 			}
 
@@ -249,17 +317,19 @@ namespace Game
 		{
 			ClearHighlights();
 			selectedUnit = null;
+			selectedCastle = null;
 			currentMode = InteractionMode.None;
 		}
 
-		public bool PlaceUnit(UnitModel unit, Vector2Int coord)
+		public bool PlaceUnit(IPlaceable unit, Vector2Int coord)
 		{
 			if (!mapManager.InBounds(coord) || mapManager.IsOccupied(coord)) return false;
 			mapManager.cells[coord.x, coord.y].Occupant = unit;
-			unit.x = coord.x;
-			unit.y = coord.y;
+			unit.SetX(coord.x);
+			unit.SetY(coord.y);
 			return true;
 		}
+
 
 		public void RemoveUnit(Vector2Int coord)
 		{
@@ -270,7 +340,7 @@ namespace Game
 		public bool MoveUnit(Vector2Int from, Vector2Int to)
 		{
 			if (!mapManager.InBounds(to) || mapManager.IsOccupied(to)) return false;
-			UnitModel unit = mapManager.GetOccupant(from);
+			IPlaceable unit = mapManager.GetOccupant(from);
 			if (unit == null) return false;
 			RemoveUnit(from);
 			PlaceUnit(unit, to);

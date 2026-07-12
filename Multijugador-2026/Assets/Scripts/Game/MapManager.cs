@@ -8,7 +8,7 @@ using UnityEngine;
 public class Cell
 {
 	public Vector2Int Coord;
-	public UnitModel Occupant;
+	public IPlaceable Occupant;
 	public MeshRenderer Renderer;
 	public Material BaseMaterial;
 
@@ -94,7 +94,7 @@ public class MapManager : MonoBehaviour
 		return InBounds(coord) && cells[coord.x, coord.y].IsOccupied;
 	}
 
-	public UnitModel GetOccupant(Vector2Int coord)
+	public IPlaceable GetOccupant(Vector2Int coord)
 	{
 		return InBounds(coord) ? cells[coord.x, coord.y].Occupant : null;
 	}

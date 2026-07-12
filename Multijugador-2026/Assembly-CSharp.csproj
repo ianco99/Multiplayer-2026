@@ -70,6 +70,7 @@
     <Compile Include="Assets\Scripts\Game\Simulation\CommandType.cs" />
     <Compile Include="Assets\Scripts\Game\Net\AuthoritativeServerBootstrap.cs" />
     <Compile Include="Assets\Scripts\Gameplay\InputListener.cs" />
+    <Compile Include="Assets\Scripts\Game\Model\IPlaceable.cs" />
     <Compile Include="Assets\EntryPoint.cs" />
     <Compile Include="Assets\Scripts\Game\Simulation\GameCommand.cs" />
     <Compile Include="Assets\Code\TargetTestRPC.cs" />

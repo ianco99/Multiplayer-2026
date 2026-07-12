@@ -1,17 +1,16 @@
-using System;
 using System.Collections;
 using System.Collections.Generic;
-using Game.Simulation;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Reflection;
+using TMPro;
 using UnityEngine;
 
 namespace Game.Model
 {
-	public sealed class UnitModel : MonoBehaviour
+	public sealed class UnitModel : MonoBehaviour, IPlaceable
 	{
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
@@ -22,6 +21,8 @@ namespace Game.Model
 		[Net(1004)] private int targetX;
 		[Net(1005)] private int targetY;
 
+		[SerializeField] private TMPro.TextMeshProUGUI healthText;
+
 		public int ownerId = -1;
 
 		private MapManager mapManager;
@@ -30,6 +31,11 @@ namespace Game.Model
 		{
 			hp = 8;
 			mapManager = FindFirstObjectByType<MapManager>();
+		}
+
+		private void Update()
+		{
+			healthText.text = hp.ToString();
 		}
 
 		public bool IsAlive => hp > 0;
@@ -54,6 +60,19 @@ namespace Game.Model
 			StartCoroutine(WaitForData());
 		}
 
+		public void Attack(CastleModel castleTarget)
+		{
+			targetX = castleTarget.x;
+			targetY = castleTarget.y;
+			StartCoroutine(WaitForAttackCastle());
+		}
+
+		private IEnumerator WaitForAttackCastle()
+		{
+			yield return new WaitForSeconds(0.5f);
+			TargetCastleAttack();
+		}
+
 		private IEnumerator WaitForData()
 		{
 			yield return new WaitForSeconds(0.5f);
@@ -64,12 +83,57 @@ namespace Game.Model
 		[RPC(10001)]
 		private void TargetAttack()
 		{
-			UnitModel occupant = mapManager.GetOccupant(new Vector2Int(targetX, targetY));
+			UnitModel occupant = (UnitModel)mapManager.GetOccupant(new Vector2Int(targetX, targetY));
 			if (occupant == null)
 				return;
 
-			occupant.hp -= 8;
-			Destroy(occupant.gameObject);
+			
+			int damage = Mathf.RoundToInt((hp * 0.4f) + 3 + UnityEngine.Random.Range(3, 10));
+ 
+			occupant.hp -= damage;
+			
+			Debug.Log("Damage dealt: " + damage);
+
+			if (occupant.hp <= 0)
+				Destroy(occupant.gameObject);
+		}
+
+		[RPC(10002)]
+		private void TargetCastleAttack()
+		{
+			CastleModel occupant = (CastleModel)mapManager.GetOccupant(new Vector2Int(targetX, targetY));
+
+			if (occupant == null)
+				return;
+
+			int damage = Mathf.RoundToInt((hp * 0.4f) + 3 + UnityEngine.Random.Range(3, 10));
+ 
+			occupant.hp -= damage;
+			
+			Debug.Log("Damage dealt: " + damage);
+
+			if (occupant.hp <= 0)
+				Destroy(occupant.gameObject);
+		}
+
+		public int GetX()
+		{
+			return x;
+		}
+
+		public int GetY()
+		{
+			return y;
+		}
+
+		public void SetX(int x)
+		{
+			this.x = x;
+		}
+
+		public void SetY(int y)
+		{
+			this.y = y;
 		}
 	}
 }
