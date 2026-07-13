@@ -47,7 +47,6 @@
     <Analyzer Include="C:\Program Files\Unity\Hub\Editor\6000.3.11f1\Editor\Data\Tools\BuildPipeline\Unity.SourceGenerators\Unity.UIToolkit.SourceGenerator.dll" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="Assets\Scripts\Game\Simulation\SyncedRandom.cs" />
     <Compile Include="Assets\Scripts\Game\TurnManager.cs" />
     <Compile Include="Assets\Scripts\Utils\SerializeDictionary.cs" />
     <Compile Include="Assets\Scripts\Game\Model\UnitModel.cs" />
@@ -61,18 +60,15 @@
     <Compile Include="Assets\Scripts\Utils\TestDictionaryGUI.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkBehaviour.cs" />
     <Compile Include="Assets\Scripts\RacerNumberTracker.cs" />
-    <Compile Include="Assets\Scripts\Game\Model\GridMath.cs" />
     <Compile Include="Assets\Scripts\Game\InputManager.cs" />
     <Compile Include="Assets\Scripts\Game\Net\ServerChatRelay.cs" />
     <Compile Include="Assets\Scripts\UI\ChatScreen.cs" />
     <Compile Include="Assets\Code\TestRPC.cs" />
     <Compile Include="Assets\Scripts\Game\Model\CastleModel.cs" />
-    <Compile Include="Assets\Scripts\Game\Simulation\CommandType.cs" />
     <Compile Include="Assets\Scripts\Game\Net\AuthoritativeServerBootstrap.cs" />
     <Compile Include="Assets\Scripts\Gameplay\InputListener.cs" />
     <Compile Include="Assets\Scripts\Game\Model\IPlaceable.cs" />
     <Compile Include="Assets\EntryPoint.cs" />
-    <Compile Include="Assets\Scripts\Game\Simulation\GameCommand.cs" />
     <Compile Include="Assets\Scripts\Game\CastleDestroyedEvent.cs" />
     <Compile Include="Assets\Code\TargetTestRPC.cs" />
     <Compile Include="Assets\Scripts\UI\LogOverlay.cs" />
@@ -83,7 +79,6 @@
     <Compile Include="Assets\Scripts\Network\NetworkTesting.cs" />
     <Compile Include="Assets\Code\RPCHooker.cs" />
     <Compile Include="Assets\Scripts\Game\Model\MatchPhase.cs" />
-    <Compile Include="Assets\Scripts\Game\GameBootstrap.cs" />
     <Compile Include="Assets\Scripts\Game\View\UnitView.cs" />
     <Compile Include="Assets\Scripts\Forwarder.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkViewFactory.cs" />

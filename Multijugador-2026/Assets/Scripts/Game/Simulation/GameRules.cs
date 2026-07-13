@@ -17,11 +17,5 @@ namespace Game.Simulation
         public const int InactiveFaction = -1;
         public const int NoWinner = -1;
 
-        public static int ComputeDamage(int attackerHp, GameModel model)
-        {
-            int baseDamage = (attackerHp * 2) / 5;
-            int roll = SyncedRandom.Range(model, 3, 10);
-            return baseDamage + 3 + roll;
-        }
     }
 }
