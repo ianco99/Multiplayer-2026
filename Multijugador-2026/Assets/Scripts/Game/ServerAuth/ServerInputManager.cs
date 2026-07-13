@@ -37,7 +37,7 @@ namespace Game.ServerAuth
 
 		private void HandleClientInteraction(in ProcessPacketEvent<NetMouseGridInput> callback)
 		{
-			Debug.LogError("Handling packet from client: " + callback.packet.clientId);
+			Debug.LogError("Handling packet id=" + callback.packet.packetId + " from client: " + callback.packet.clientId);
 			if (callback.packet.clientId != serverGameManager.currentTurn)
 				return;
 
@@ -75,7 +75,7 @@ namespace Game.ServerAuth
 					throw new ArgumentOutOfRangeException();
 			}
 
-			Debug.LogError("Could afford everything");
+			Debug.LogError($"Could afford {interactionMode}");
 			if (new Vector2Int(selectedCoordX, selectedCoordY) == Vector2Int.zero)
 			{
 				Debug.LogError("No selection");
@@ -103,11 +103,13 @@ namespace Game.ServerAuth
 				ServerUnitModel actingUnit =
 					serverMapManager.GetOccupant(new Vector2Int(selectedCoordX, selectedCoordY)) as ServerUnitModel;
 
-				if (actingUnit == null || actingUnit.ownerId != callback.packet.clientId)
+				Debug.LogError("trying execution");
+				if (actingUnit == null || actingUnit.factionId != callback.packet.clientId)
 					return;
 
-				if (!IsLegalTarget(actingUnit, interactionMode, target))
-					return;
+				Debug.LogError("Acting unit is sucessful");
+				//if (!IsLegalTarget(actingUnit, interactionMode, target))
+				//	return;
 
 				Debug.LogError("Executing action");
 				Execute(actingUnit, interactionMode, target);

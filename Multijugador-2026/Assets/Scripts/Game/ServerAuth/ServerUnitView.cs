@@ -22,10 +22,10 @@ namespace Game.ServerAuth
 		private void Update()
 		{
 			if (init)
-				{
+			{
 				transform.position = serverMap.GridToWorld(new Vector2Int(serverUnit.x, serverUnit.y));
 				transform.position = new Vector3(transform.position.x, 3, transform.position.z);
-					}
+			}
 		}
 
 		public void SetUpNetworkView(ServerMapManager mapManager, int faction)

@@ -133,6 +133,19 @@ namespace NetBanana.Reflection
                 return;
             }
 
+            if (NetArrayUtility.IsArrayLike(collection))
+            {
+                int dimensionLength = GetCollectionCount(collection);
+
+                for (int i = 0; i < dimensionLength; i++)
+                {
+                    Node arrayElementNode = BuildElementNode(i, GetElementAt(collection, i), visited, metadata);
+                    collectionNode.AddChild(arrayElementNode);
+                }
+
+                return;
+            }
+
             int index = 0;
 
             foreach (object item in (IEnumerable)collection)
@@ -223,11 +236,31 @@ namespace NetBanana.Reflection
 
         private static int GetCollectionCount(object value)
         {
+            if (value is ArrayDimensionView view)
+                return view.Count;
+
+            if (value is Array array)
+                return array.GetLength(0);
+
             return ((ICollection)value).Count;
         }
 
         private static object GetElementAt(object collection, int index)
         {
+            if (collection is ArrayDimensionView view)
+                return index < view.Count ? view.GetElement(index) : null;
+
+            if (collection is Array array)
+            {
+                if (index >= array.GetLength(0))
+                    return null;
+
+                if (array.Rank > 1)
+                    return new ArrayDimensionView(array, new int[] { index });
+
+                return array.GetValue(index);
+            }
+
             if (collection is IDictionary dictionary)
             {
                 object key = ConvertKey(dictionary, index);
@@ -249,16 +282,30 @@ namespace NetBanana.Reflection
 
         private static void SetElementAt(object collection, int index, object newValue)
         {
+            object value = NetArrayUtility.Coerce(newValue, NetArrayUtility.GetDeclaredElementType(collection));
+
+            if (collection is ArrayDimensionView view)
+            {
+                view.SetElement(index, value);
+                return;
+            }
+
+            if (collection is Array array)
+            {
+                array.SetValue(value, index);
+                return;
+            }
+
             if (collection is IDictionary dictionary)
             {
                 object key = ConvertKey(dictionary, index);
-                dictionary[key] = newValue;
+                dictionary[key] = value;
                 return;
             }
 
             if (collection is IList list)
             {
-                list[index] = newValue;
+                list[index] = value;
             }
         }
 
@@ -279,11 +326,11 @@ namespace NetBanana.Reflection
             return node.FieldInfo.GetValue(incomingInstance);
         }
 
-        private void ReconcileCollection(Node collectionNode, object collection, int newCount)
+        private void ReconcileCollection(Node collectionNode, object collection, int newCount, List<int> path, int ownerId)
         {
             if (collection is IDictionary dictionary)
             {
-                ReconcileDictionary(collectionNode, dictionary);
+                ReconcileDictionary(collectionNode, dictionary, path, ownerId);
                 return;
             }
 
@@ -298,6 +345,10 @@ namespace NetBanana.Reflection
                     object elementValue = GetElementAt(collection, index);
                     Node elementNode = BuildElementNode(index, elementValue, visited, collectionNode.Metadata);
                     collectionNode.AddChild(elementNode);
+
+                    path.Add(elementNode.Id);
+                    PushAllLeaves(elementNode, elementValue, path, ownerId);
+                    path.RemoveAt(path.Count - 1);
                 }
             }
             else if (newCount < oldCount)
@@ -309,7 +360,7 @@ namespace NetBanana.Reflection
             }
         }
 
-        private void ReconcileDictionary(Node collectionNode, IDictionary dictionary)
+        private void ReconcileDictionary(Node collectionNode, IDictionary dictionary, List<int> path, int ownerId)
         {
             HashSet<int> liveKeys = new HashSet<int>();
             IDictionaryEnumerator enumerator = dictionary.GetEnumerator();
@@ -324,6 +375,10 @@ namespace NetBanana.Reflection
                     HashSet<object> visited = new HashSet<object>(ReferenceComparer.Instance);
                     Node elementNode = BuildElementNode(key, enumerator.Value, visited, collectionNode.Metadata);
                     collectionNode.AddChild(elementNode);
+
+                    path.Add(elementNode.Id);
+                    PushAllLeaves(elementNode, enumerator.Value, path, ownerId);
+                    path.RemoveAt(path.Count - 1);
                 }
             }
 
@@ -540,7 +595,7 @@ namespace NetBanana.Reflection
 
                 if (count != node.TrackedCount)
                 {
-                    ReconcileCollection(node, value, count);
+                    ReconcileCollection(node, value, count, path, ownerId);
                     node.TrackedCount = count;
                 }
 
@@ -615,25 +670,36 @@ namespace NetBanana.Reflection
 
         private static object CreateMissingElement(object collection, int id)
         {
-            Type collectionType = collection.GetType();
+            Type elementType = NetArrayUtility.GetDeclaredElementType(collection);
+
+            if (elementType == null)
+                return null;
 
             if (collection is IDictionary dictionary)
             {
-                Type[] genericArgs = collectionType.GetGenericArguments();
-                Type valueType = genericArgs[1];
-
                 object key = ConvertKey(dictionary, id);
-                object newValue = Activator.CreateInstance(valueType);
+                object newValue = Activator.CreateInstance(elementType);
                 dictionary[key] = newValue;
                 return newValue;
             }
 
+            if (NetArrayUtility.IsArrayLike(collection))
+            {
+                object arrayElement = Activator.CreateInstance(elementType);
+                SetElementAt(collection, id, arrayElement);
+                return arrayElement;
+            }
+
             IList list = (IList)collection;
-            Type elementType = collectionType.GetGenericArguments()[0];
 
             while (list.Count <= id)
             {
                 list.Add(Activator.CreateInstance(elementType));
+            }
+
+            if (list[id] == null)
+            {
+                list[id] = Activator.CreateInstance(elementType);
             }
 
             return list[id];
@@ -649,7 +715,7 @@ namespace NetBanana.Reflection
 
             int existingNodeCount = collectionNode.GetChildCount();
 
-            if (GetCollectionCount(collection) <= upToIndexInclusive)
+            if (!NetArrayUtility.IsArrayLike(collection) && GetCollectionCount(collection) <= upToIndexInclusive)
             {
                 CreateMissingElement(collection, upToIndexInclusive);
             }
@@ -688,14 +754,34 @@ namespace NetBanana.Reflection
             collectionNode.TrackedCount = GetCollectionCount(dictionary);
         }
 
-        private object EnsureChild(ref Node currentNode, object parentInstance, int childId, bool isLeaf)
+        private object EnsureChild(ref Node currentNode, object parentInstance, List<int> path, int pathIndex, bool isLeaf)
         {
+            int childId = path[pathIndex];
+
             if (currentNode.IsCollection)
             {
                 EnsureCollectionChildren(currentNode, parentInstance, childId);
 
                 currentNode.TryGetChild(childId, out Node collectionChild);
                 object elementValue = GetElementAt(parentInstance, childId);
+
+                Type declaredElementType = NetArrayUtility.GetDeclaredElementType(parentInstance);
+
+                if (declaredElementType != null && declaredElementType.IsArray)
+                {
+                    Array grownElement = NetArrayUtility.EnsureShape(elementValue as Array, declaredElementType, path, pathIndex);
+
+                    if (!ReferenceEquals(grownElement, elementValue))
+                    {
+                        SetElementAt(parentInstance, childId, grownElement);
+                    }
+
+                    elementValue = grownElement;
+                }
+                else if (elementValue == null && !isLeaf)
+                {
+                    elementValue = CreateMissingElement(parentInstance, childId);
+                }
 
                 if (collectionChild.IsNull && elementValue != null)
                 {
@@ -711,7 +797,18 @@ namespace NetBanana.Reflection
             FieldInfo field = exists ? fieldChild.FieldInfo : FindNetField(parentInstance.GetType(), childId);
             object childValue = field.GetValue(parentInstance);
 
-            if (childValue == null && !isLeaf)
+            if (field.FieldType.IsArray)
+            {
+                Array grownField = NetArrayUtility.EnsureShape(childValue as Array, field.FieldType, path, pathIndex);
+
+                if (!ReferenceEquals(grownField, childValue))
+                {
+                    field.SetValue(parentInstance, grownField);
+                }
+
+                childValue = grownField;
+            }
+            else if (childValue == null && !isLeaf)
             {
                 childValue = Activator.CreateInstance(field.FieldType);
                 field.SetValue(parentInstance, childValue);
@@ -764,10 +861,10 @@ namespace NetBanana.Reflection
 
             for (int i = 1; i < path.Count - 1; i++)
             {
-                currentInstance = EnsureChild(ref currentNode, currentInstance, path[i], false);
+                currentInstance = EnsureChild(ref currentNode, currentInstance, path, i, false);
             }
 
-            EnsureChild(ref currentNode, currentInstance, path[path.Count - 1], true);
+            EnsureChild(ref currentNode, currentInstance, path, path.Count - 1, true);
 
             Node leaf = currentNode;
 

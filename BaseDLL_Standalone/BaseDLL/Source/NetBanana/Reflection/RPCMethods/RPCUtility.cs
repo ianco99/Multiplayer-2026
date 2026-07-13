@@ -13,7 +13,7 @@ namespace NetBanana.Reflection
 
         internal static bool SuppressSend = false;
 
-        internal static void PostSyncInstanceMethod(object __instance, MethodBase __originalMethod)
+        internal static void PostSyncInstanceMethod(object __instance, MethodBase __originalMethod, object[] __args)
         {
             if (SuppressSend)
                 return;
@@ -34,10 +34,12 @@ namespace NetBanana.Reflection
             if (!NetworkService.CanOriginateSync(ownerId))
                 return;
 
-            NetworkService.SendRPCInvoke(path, attribute.id, attribute.metadata);
+            byte[] arguments = RPCArgumentSerializer.Serialize(__args, __originalMethod.GetParameters());
+
+            NetworkService.SendRPCInvoke(path, attribute.id, arguments, attribute.metadata);
         }
 
-        internal static void PostSyncStaticMethod(MethodBase __originalMethod)
+        internal static void PostSyncStaticMethod(MethodBase __originalMethod, object[] __args)
         {
             if (SuppressSend)
                 return;
@@ -50,7 +52,9 @@ namespace NetBanana.Reflection
             if (!NetworkService.CanOriginateSync(-1))
                 return;
 
-            NetworkService.SendRPCInvoke(new List<int>(), attribute.id, attribute.metadata);
+            byte[] arguments = RPCArgumentSerializer.Serialize(__args, __originalMethod.GetParameters());
+
+            NetworkService.SendRPCInvoke(new List<int>(), attribute.id, arguments, attribute.metadata);
         }
     }
 }

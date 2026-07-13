@@ -22,7 +22,7 @@ namespace NetBanana.Messages.Handlers
 
             NetBananaConsole.Log($"RPC: handling invoke id {invoke.RpcId}");
 
-            EventBus.Raise<InvokeRPCEvent>(invoke.Path, invoke.RpcId);
+            EventBus.Raise<InvokeRPCEvent>(invoke.Path, invoke.RpcId, invoke.Args);
         }
     }
 }

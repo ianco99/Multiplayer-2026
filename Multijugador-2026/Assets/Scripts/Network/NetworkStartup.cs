@@ -24,6 +24,7 @@ namespace Gameplay
 		[SerializeField] private NetworkAuthorityMode buildAuthorityMode = NetworkAuthorityMode.ClientAuthoritative;
 
 		private bool _spawned = false;
+		private NetworkConsole networkConsole;
 
 		public NetworkAuthorityMode BuildAuthorityMode => buildAuthorityMode;
 
@@ -45,6 +46,9 @@ namespace Gameplay
 			ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
 			NetworkService.Init();
 			NetworkService.LateInit();
+
+			networkConsole = new NetworkConsole();
+			NetworkConsole.VerboseLogging = true;
 
 			int port = ParseServerPort();
 			NetworkService.StartServer(port, NetworkAuthorityMode.ServerAuthoritative);
@@ -107,7 +111,7 @@ namespace Gameplay
 		{
 			NetBananaConsole.Error("Redirecting!");
 			GameSession.RedirectAddress = new IPAddress(e.message.address);
-			GameSession.RedirectPort = e.message.port;
+			GameSession.RedirectPort = e.message.port; 
 
 			if (GameSession.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
 				SceneManager.LoadScene("Gameplay");

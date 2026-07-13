@@ -667,9 +667,9 @@ namespace NetBanana.BaseDLL
             return PacketFactory.GetCustomPacket(packetType, metadata, clientId, payload);
         }
 
-        public void SendRPCInvoke(List<int> path, int rpcId, PacketMetadata metadata)
+        public void SendRPCInvoke(List<int> path, int rpcId, byte[] args, PacketMetadata metadata)
         {
-            NetworkPacket packet = PacketFactory.BuildRPCInvoke(path, rpcId, metadata);
+            NetworkPacket packet = PacketFactory.BuildRPCInvoke(path, rpcId, args, metadata);
 
             if (IsServer)
                 Broadcast(packet);

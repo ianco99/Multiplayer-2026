@@ -230,10 +230,11 @@ namespace Matchmaker
             _ipAddress = IPAddress.Parse(serverIp);
 
             string fullPath = Path.GetFullPath(exePath);
+            string logPath = Path.Combine(Path.GetDirectoryName(fullPath), $"server_{port}.log");
 
             _serverProcess.StartInfo.FileName = fullPath;
             _serverProcess.StartInfo.WorkingDirectory = Path.GetDirectoryName(fullPath);
-            _serverProcess.StartInfo.Arguments = $"{port} {trackId}";
+            _serverProcess.StartInfo.Arguments = $"{port} {trackId} -logFile \"{logPath}\"";
             _serverProcess.StartInfo.UseShellExecute = true;
             _serverProcess.StartInfo.WindowStyle = ProcessWindowStyle.Normal;
 

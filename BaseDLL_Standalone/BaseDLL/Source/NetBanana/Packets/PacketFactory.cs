@@ -231,9 +231,9 @@ namespace NetBanana.Packets
 				NextIdFor(PacketType.MatchWinner), NetworkService.MyClientId, payload);
 		}
 
-		public NetworkPacket BuildRPCInvoke(List<int> path, int rpcId, PacketMetadata metadata)
+		public NetworkPacket BuildRPCInvoke(List<int> path, int rpcId, byte[] args, PacketMetadata metadata)
 		{
-			byte[] payload = new NetRPCInvoke(path, rpcId).Serialize();
+			byte[] payload = new NetRPCInvoke(path, rpcId, args).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.RPCInvoke, metadata,
 				NextIdFor(PacketType.RPCInvoke), NetworkService.MyClientId, payload);
 		}

@@ -22,6 +22,7 @@ namespace NetBanana.Reflection
         private Harmony harmony;
 
         private Dictionary<int, MethodInfo> _rpcMethods = new Dictionary<int, MethodInfo>();
+        private Dictionary<int, ParameterInfo[]> _rpcParameters = new Dictionary<int, ParameterInfo[]>();
         private HashSet<MethodInfo> _patchedMethods = new HashSet<MethodInfo>();
 
         internal RPCMapper()
@@ -38,10 +39,28 @@ namespace NetBanana.Reflection
             {
                 RPCAttribute attribute = method.GetCustomAttribute<RPCAttribute>();
 
-                if (attribute == null || method.ReturnType != typeof(void) || method.GetParameters().Length != 0)
+                if (attribute == null)
                     continue;
 
+                if (method.ReturnType != typeof(void))
+                {
+                    NetBananaConsole.Error($"RPC: {method.DeclaringType.Name}.{method.Name} must return void");
+                    continue;
+                }
+
+                ParameterInfo[] parameters = method.GetParameters();
+
+                if (!AreParametersSupported(method, parameters))
+                    continue;
+
+                if (_rpcMethods.TryGetValue(attribute.id, out MethodInfo mappedMethod) && mappedMethod != method)
+                {
+                    NetBananaConsole.Error($"RPC: id {attribute.id} is already mapped to {mappedMethod.DeclaringType.Name}.{mappedMethod.Name}, ignoring {method.DeclaringType.Name}.{method.Name}");
+                    continue;
+                }
+
                 _rpcMethods[attribute.id] = method;
+                _rpcParameters[attribute.id] = parameters;
 
                 if (!_patchedMethods.Add(method))
                     continue;
@@ -56,6 +75,28 @@ namespace NetBanana.Reflection
 
                 harmony.Patch(method, postfix: postfix);
             }
+        }
+
+        private static bool AreParametersSupported(MethodInfo method, ParameterInfo[] parameters)
+        {
+            for (int i = 0; i < parameters.Length; i++)
+            {
+                Type parameterType = parameters[i].ParameterType;
+
+                if (parameterType.IsByRef)
+                {
+                    NetBananaConsole.Error($"RPC: {method.DeclaringType.Name}.{method.Name} parameter '{parameters[i].Name}' is passed by reference, which is not supported");
+                    return false;
+                }
+
+                if (!RPCArgumentSerializer.IsSupported(parameterType))
+                {
+                    NetBananaConsole.Error($"RPC: {method.DeclaringType.Name}.{method.Name} parameter '{parameters[i].Name}' of type {parameterType.Name} cannot be serialized");
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private void InvokeRPC(in InvokeRPCEvent invokeRPCEvent)
@@ -90,11 +131,19 @@ namespace NetBanana.Reflection
                 return;
             }
 
+            _rpcParameters.TryGetValue(invokeRPCEvent.rpcId, out ParameterInfo[] parameters);
+
+            if (!RPCArgumentSerializer.TryDeserialize(invokeRPCEvent.args, parameters, out object[] arguments))
+            {
+                NetBananaConsole.Error($"RPC: could not decode arguments for id {invokeRPCEvent.rpcId}");
+                return;
+            }
+
             RPCUtility.SuppressSend = true;
 
             try
             {
-                method.Invoke(instance, null);
+                method.Invoke(instance, arguments);
             }
             finally
             {
