@@ -1,10 +1,9 @@
-﻿using System;
 using System.Collections.Generic;
 using Game.Model;
 using Game.Simulation;
+using Gameplay;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
-using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Reflection;
@@ -14,17 +13,21 @@ namespace Game.ServerAuth
 {
 	public class ServerMapManager : MonoBehaviour
 	{
+		public const int EmptyCell = -1;
+
 		public int Width;
 		public int Height;
 
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-		
+
 		[SerializeField] private Material blackMaterial;
 		[SerializeField] private Material whiteMaterial;
 
 		[SerializeField] private ServerGameManager serverGameManager;
-		
-		[Net(10010)] public Dictionary<int,List<Cell>> cells;
+
+		public Dictionary<int, List<Cell>> cells;
+
+		[Net(10011)] public int[,] factionGrid;
 
 		private void Awake()
 		{
@@ -33,8 +36,9 @@ namespace Game.ServerAuth
 
 		private void GameStartedHandle(in ProcessPacketEvent<NetGameStart> callback)
 		{
-			EventBus.Raise<StartRootEvent>(GetType(), this, -1);
 			SetMap();
+
+			EventBus.Raise<StartRootEvent>(GetType(), this, -1);
 		}
 
 		private void SetMap()
@@ -43,17 +47,18 @@ namespace Game.ServerAuth
 			Height = GameRules.MapSize;
 
 			cells = new Dictionary<int, List<Cell>>();
+			factionGrid = new int[Width, Height];
 
 			for (int x = 0; x < Width; x++)
 			{
 				cells.Add(x, new List<Cell>());
+
 				for (int y = 0; y < Height; y++)
 				{
 					cells[x].Add(null);
+					factionGrid[x, y] = EmptyCell;
 				}
 			}
-			
-			
 
 			for (int x = 0; x < Width; x++)
 			for (int y = 0; y < Height; y++)
@@ -74,7 +79,49 @@ namespace Game.ServerAuth
 				cells[x][y] = cell;
 			}
 		}
-		
+
+		private void Update()
+		{
+			if (cells == null || !GameSession.bootstrappedSession)
+				return;
+
+			RefreshOccupants();
+		}
+
+		private void RefreshOccupants()
+		{
+			for (int x = 0; x < Width; x++)
+			for (int y = 0; y < Height; y++)
+			{
+				cells[x][y].Occupant = null;
+				factionGrid[x, y] = EmptyCell;
+			}
+
+			ServerUnitModel[] units = FindObjectsByType<ServerUnitModel>(FindObjectsSortMode.None);
+
+			for (int i = 0; i < units.Length; i++)
+			{
+				Vector2Int coord = new Vector2Int(units[i].x, units[i].y);
+
+				if (!InBounds(coord)) continue;
+
+				cells[coord.x][coord.y].Occupant = units[i];
+				factionGrid[coord.x, coord.y] = units[i].factionId;
+			}
+
+			ServerCastleModel[] castles = FindObjectsByType<ServerCastleModel>(FindObjectsSortMode.None);
+
+			for (int i = 0; i < castles.Length; i++)
+			{
+				Vector2Int coord = new Vector2Int(castles[i].x, castles[i].y);
+
+				if (!InBounds(coord)) continue;
+
+				cells[coord.x][coord.y].Occupant = castles[i];
+				factionGrid[coord.x, coord.y] = castles[i].factionId;
+			}
+		}
+
 		public bool InBounds(Vector2Int coord)
 		{
 			return coord.x >= 0 && coord.x < Width && coord.y >= 0 && coord.y < Height;
@@ -82,33 +129,28 @@ namespace Game.ServerAuth
 
 		public bool IsOccupied(Vector2Int coord)
 		{
-			if(cells == null) return false;
-			
-			return InBounds(coord) && cells[coord.x][coord.y].IsOccupied;
+			return GetFaction(coord) != EmptyCell;
+		}
+
+		public int GetFaction(Vector2Int coord)
+		{
+			if (factionGrid == null || !InBounds(coord))
+				return EmptyCell;
+
+			return factionGrid[coord.x, coord.y];
 		}
 
 		public IPlaceable GetOccupant(Vector2Int coord)
 		{
-			return InBounds(coord) ? cells[coord.x][coord.y].Occupant : null;
+			if (cells == null || !InBounds(coord))
+				return null;
+
+			return cells[coord.x][coord.y].Occupant;
 		}
 
 		public List<Vector2Int> GetAvailableMoves(ServerUnitModel unit)
 		{
-			List<Vector2Int> moves = new List<Vector2Int>();
-
-			for (int dx = -1; dx <= 1; dx++)
-			for (int dy = -1; dy <= 1; dy++)
-			{
-				if (dx == 0 && dy == 0) continue;
-
-				Vector2Int coord = new Vector2Int(unit.x + dx, unit.y + dy);
-				if (InBounds(coord) && !IsOccupied(coord))
-				{
-					moves.Add(coord);
-				}
-			}
-
-			return moves;
+			return GetLocalAvailableMoves(new Vector2Int(unit.x, unit.y));
 		}
 
 		public List<Vector2Int> GetLocalAvailableMoves(Vector2Int unit)
@@ -129,7 +171,29 @@ namespace Game.ServerAuth
 
 			return moves;
 		}
-		
+
+		public List<Vector2Int> GetAttackableEnemies(Vector2Int origin, int factionId)
+		{
+			List<Vector2Int> enemies = new List<Vector2Int>();
+
+			for (int dx = -1; dx <= 1; dx++)
+			for (int dy = -1; dy <= 1; dy++)
+			{
+				if (dx == 0 && dy == 0) continue;
+
+				Vector2Int coord = new Vector2Int(origin.x + dx, origin.y + dy);
+
+				int occupantFaction = GetFaction(coord);
+
+				if (occupantFaction != EmptyCell && occupantFaction != factionId)
+				{
+					enemies.Add(coord);
+				}
+			}
+
+			return enemies;
+		}
+
 		public bool TryGetCoord(IPlaceable occupant, out Vector2Int coord)
 		{
 			for (int x = 0; x < Width; x++)
@@ -151,6 +215,8 @@ namespace Game.ServerAuth
 			if (occupant == null || !InBounds(coord) || IsOccupied(coord)) return false;
 
 			cells[coord.x][coord.y].Occupant = occupant;
+			factionGrid[coord.x, coord.y] = FactionOf(occupant);
+
 			occupant.SetX(coord.x);
 			occupant.SetY(coord.y);
 			return true;
@@ -159,7 +225,9 @@ namespace Game.ServerAuth
 		public void RemoveOccupant(Vector2Int coord)
 		{
 			if (!InBounds(coord)) return;
+
 			cells[coord.x][coord.y].Occupant = null;
+			factionGrid[coord.x, coord.y] = EmptyCell;
 		}
 
 		public bool MoveOccupant(IPlaceable occupant, Vector2Int to)
@@ -171,7 +239,18 @@ namespace Game.ServerAuth
 
 			return PlaceOccupant(occupant, to);
 		}
-		
+
+		private static int FactionOf(IPlaceable occupant)
+		{
+			if (occupant is ServerUnitModel unit)
+				return unit.factionId;
+
+			if (occupant is ServerCastleModel castle)
+				return castle.factionId;
+
+			return EmptyCell;
+		}
+
 		public Vector2Int WorldToGrid(Vector3 worldPosition)
 		{
 			return new Vector2Int(Mathf.RoundToInt(worldPosition.x) + Width / 2,

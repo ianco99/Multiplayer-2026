@@ -1,4 +1,3 @@
-﻿using System;
 using System.Collections.Generic;
 using Game.Model;
 using ianco99.ToolBox.Services;
@@ -10,7 +9,7 @@ namespace Game.ServerAuth
 	public class ClientInputManager : MonoBehaviour
 	{
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-		
+
 		[SerializeField] private ServerGameManager serverGameManager;
 		[SerializeField] private ServerInputManager serverInputManager;
 		[SerializeField] private ServerMapManager serverMapManager;
@@ -22,61 +21,70 @@ namespace Game.ServerAuth
 
 		private void Update()
 		{
-			if (serverInputManager.selectedMode != (int)InteractionMode.None)
-			{
-				if (serverInputManager.selectedMode == (int)InteractionMode.Attack)
-				{
-					Highlight(GetAttackableEnemies(new Vector2Int(serverInputManager.selectedCoordX, serverInputManager.selectedCoordY), serverGameManager.currentTurn), attackMaterial);
-				}
-				else if (serverInputManager.selectedMode == (int)InteractionMode.Create)
-					Highlight(serverMapManager.GetLocalAvailableMoves(new Vector2Int(serverInputManager.selectedCoordX, serverInputManager.selectedCoordY)), createMaterial);
-				else
-					Highlight(serverMapManager.GetLocalAvailableMoves(new Vector2Int(serverInputManager.selectedCoordX, serverInputManager.selectedCoordY)), moveMaterial);
-			}
+			RefreshHighlights();
 
 			if (serverGameManager.currentTurn != NetworkService.MyClientId)
 				return;
-			
+
 			if (Input.GetMouseButtonDown(0))
-				HandleClick(0);
+				HandleClick((int)InteractionMode.Move);
 			else if (Input.GetMouseButtonDown(1))
-				HandleClick(2);
+				HandleClick((int)InteractionMode.Attack);
 			else if (Input.GetMouseButtonDown(2))
-				HandleClick(1);
+				HandleClick((int)InteractionMode.Create);
+
+			if (Input.GetKeyDown(KeyCode.Space))
+				NetworkService.MouseGridInputPacket((int)InteractionMode.EndTurn, 0, 0);
+		}
+
+		private void RefreshHighlights()
+		{
+			if (serverInputManager.selectedMode == (int)InteractionMode.None)
+			{
+				ClearHighlights();
+				return;
+			}
+
+			Vector2Int selected =
+				new Vector2Int(serverInputManager.selectedCoordX, serverInputManager.selectedCoordY);
+
+			if (serverInputManager.selectedMode == (int)InteractionMode.Attack)
+				Highlight(serverMapManager.GetAttackableEnemies(selected, serverGameManager.currentTurn),
+					attackMaterial);
+			else if (serverInputManager.selectedMode == (int)InteractionMode.Create)
+				Highlight(serverMapManager.GetLocalAvailableMoves(selected), createMaterial);
+			else
+				Highlight(serverMapManager.GetLocalAvailableMoves(selected), moveMaterial);
 		}
 
 		private void HandleClick(int click)
 		{
 			Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+
 			if (!Physics.Raycast(ray, out RaycastHit hit))
-			{
 				return;
-			}
 
 			ServerUnitModel hitUnit = hit.collider.GetComponentInParent<ServerUnitModel>();
+			ServerCastleModel hitCastle = hit.collider.GetComponentInParent<ServerCastleModel>();
+
+			Vector2Int clickPos;
 
 			if (hitUnit != null)
-			{
-				Vector2Int clickPos = serverMapManager.WorldToGrid(hit.collider.transform.position);
-				Debug.LogError("Sending click");
-				NetworkService.MouseGridInputPacket(click, clickPos.x, clickPos.y);
-				return;
-			}
+				clickPos = new Vector2Int(hitUnit.x, hitUnit.y);
+			else if (hitCastle != null)
+				clickPos = new Vector2Int(hitCastle.x, hitCastle.y);
+			else
+				clickPos = serverMapManager.WorldToGrid(hit.collider.transform.position);
 
-			CastleModel hitCastle = hit.collider.GetComponentInParent<CastleModel>();
+			Debug.LogError("Sending click " + click + " on " + clickPos);
 
-			if (hitCastle != null)
-			{
-				Vector2Int clickPos = serverMapManager.WorldToGrid(hit.collider.transform.position);
-				Debug.LogError("Sending click");
-				NetworkService.MouseGridInputPacket(click, clickPos.x, clickPos.y);
-				return;
-			}
+			NetworkService.MouseGridInputPacket(click, clickPos.x, clickPos.y);
 		}
 
 		private void Highlight(List<Vector2Int> coords, Material material)
 		{
 			if (serverMapManager.cells == null) return;
+
 			ClearHighlights();
 
 			for (int i = 0; i < coords.Count; i++)
@@ -87,39 +95,6 @@ namespace Game.ServerAuth
 			}
 		}
 
-		public List<Vector2Int> GetAttackableEnemies(Vector2Int unit, int currentTurn)
-		{
-			List<Vector2Int> enemies = new List<Vector2Int>();
-
-			for (int dx = -1; dx <= 1; dx++)
-			for (int dy = -1; dy <= 1; dy++)
-			{
-				if (dx == 0 && dy == 0) continue;
-
-				Vector2Int coord = new Vector2Int(unit.x + dx, unit.y + dy);
-				if (!serverMapManager.InBounds(coord) || !serverMapManager.IsOccupied(coord)) continue;
-
-				IPlaceable placeable = serverMapManager.GetOccupant(coord);
-
-				if (placeable is UnitModel occupant)
-				{
-					if (occupant.ownerId != currentTurn)
-					{
-						enemies.Add(coord);
-					}
-				}
-				else if (placeable is CastleModel castle)
-				{
-					if (castle.ownerId != currentTurn)
-					{
-						enemies.Add(coord);
-					}
-				}
-			}
-
-			return enemies;
-		}
-		
 		public void ClearHighlights()
 		{
 			foreach (Cell cell in highlightedCells)

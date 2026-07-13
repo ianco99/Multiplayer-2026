@@ -1,4 +1,4 @@
-﻿using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 
@@ -8,6 +8,8 @@ namespace Game.ServerAuth
 	{
 		public UnityEvent OnOwner0;
 		public UnityEvent OnOwner1;
+
+		[SerializeField] private TextMeshProUGUI healthText;
 
 		private ServerUnitModel serverUnit;
 		private ServerMapManager serverMap;
@@ -21,11 +23,14 @@ namespace Game.ServerAuth
 
 		private void Update()
 		{
-			if (init)
-			{
-				transform.position = serverMap.GridToWorld(new Vector2Int(serverUnit.x, serverUnit.y));
-				transform.position = new Vector3(transform.position.x, 3, transform.position.z);
-			}
+			if (!init)
+				return;
+
+			transform.position = serverMap.GridToWorld(new Vector2Int(serverUnit.x, serverUnit.y));
+			transform.position = new Vector3(transform.position.x, 3, transform.position.z);
+
+			if (healthText != null)
+				healthText.text = serverUnit.hp.ToString();
 		}
 
 		public void SetUpNetworkView(ServerMapManager mapManager, int faction)

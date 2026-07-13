@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using Game.Model;
 using Game.ServerAuth;
+using Game.Simulation;
 using Gameplay;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
@@ -93,12 +94,27 @@ public class ServerGameManager : MonoBehaviour
 	}
 	
 
+	public void ChangeTurn()
+	{
+		currentTurn = currentTurn == 0 ? 1 : 0;
+		turnCurrency = GameRules.ActionPointsPerTurn;
+
+		Debug.LogError("Turn changed to " + currentTurn + " with currency " + turnCurrency);
+	}
+
+	public void SpawnUnit(int factionId, UnityEngine.Vector3 world)
+	{
+		SpawnEntity(factionId == 0 ? 2 : 3, -1, GetNumerics(world),
+			GetNumerics(UnityEngine.Quaternion.identity));
+	}
+
 	private void SetupGame()
 	{
 		Debug.Log("Setting up game");
-		
+
 		currentTurn = 0;
-		
+		turnCurrency = GameRules.ActionPointsPerTurn;
+
 		seed = NetworkService.RandSeed;
 		
 		randomGen = new Random((int)seed);
