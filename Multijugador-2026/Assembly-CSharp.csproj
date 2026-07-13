@@ -56,6 +56,7 @@
     <Compile Include="Assets\Scripts\Game\View\CastleView.cs" />
     <Compile Include="Assets\Scripts\Gameplay\GameSession.cs" />
     <Compile Include="Assets\Scripts\Game\GameManager.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ClientGameManager.cs" />
     <Compile Include="Assets\Scripts\Console.cs" />
     <Compile Include="Assets\Scripts\Utils\TestDictionaryGUI.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkBehaviour.cs" />
@@ -66,6 +67,7 @@
     <Compile Include="Assets\Code\TestRPC.cs" />
     <Compile Include="Assets\Scripts\Game\Model\CastleModel.cs" />
     <Compile Include="Assets\Scripts\Game\Net\AuthoritativeServerBootstrap.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ServerMapManager.cs" />
     <Compile Include="Assets\Scripts\Gameplay\InputListener.cs" />
     <Compile Include="Assets\Scripts\Game\Model\IPlaceable.cs" />
     <Compile Include="Assets\EntryPoint.cs" />
@@ -73,6 +75,7 @@
     <Compile Include="Assets\Code\TargetTestRPC.cs" />
     <Compile Include="Assets\Scripts\UI\LogOverlay.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkPrefabRegistry.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ServerGameManager.cs" />
     <Compile Include="Assets\Scripts\Game\Model\GameModel.cs" />
     <Compile Include="Assets\TutorialInfo\Scripts\Readme.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkStartup.cs" />
@@ -84,8 +87,10 @@
     <Compile Include="Assets\Scripts\Network\NetworkViewFactory.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkConsole.cs" />
     <Compile Include="Assets\Scripts\Utils\MonoBehaviourSingleton.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ServerUnitModel.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkSpawnContext.cs" />
     <Compile Include="Assets\Scripts\Game\WinConditionManager.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ServerCastleModel.cs" />
     <Compile Include="Assets\Scripts\Game\MapManager.cs" />
     <Compile Include="Assets\Scripts\Utils\DictionaryGUIDrawer.cs" />
     <Compile Include="Assets\Scripts\Game\View\InteractionMode.cs" />

@@ -129,10 +129,10 @@ namespace NetBanana.Packets
 			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, NextIdFor(PacketType.MatchRequest), -1, payload);
 		}
 
-		public NetworkPacket BuildMouseGridInput(int mouseButton, int mouseX, int mouseY)
+		public NetworkPacket BuildMouseGridInput(int mouseButton, int originX, int originY, int mouseX, int mouseY)
 		{
-			byte[] payload = new NetMouseGridInput(mouseButton, mouseX, mouseY).Serialize();
-			return _packetPool.Get<NetworkPacket>(PacketType.MouseGridInput, PacketMetadata.Important,NextIdFor(PacketType.MouseGridInput), -1, payload);
+			byte[] payload = new NetMouseGridInput(mouseButton, originX, originY, mouseX, mouseY).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.MouseGridInput, PacketMetadata.Important,NextIdFor(PacketType.MouseGridInput), NetworkService.MyClientId, payload);
         }
 
 
@@ -185,7 +185,7 @@ namespace NetBanana.Packets
 		public NetworkPacket BuildSpawnApproval(int typeId, int ownerClientId, uint entityInstanceId, Vector3 spawnPosition, Quaternion spawnRotation)
 		{
 			byte[] payload = new NetSpawnApproval(typeId, ownerClientId, entityInstanceId, spawnPosition, spawnRotation).Serialize();
-			return _packetPool.Get<NetworkPacket>(PacketType.SpawnApproval, PacketMetadata.Important,
+			return _packetPool.Get<NetworkPacket>(PacketType.SpawnApproval, PacketMetadata.Critical,
 				NextIdFor(PacketType.SpawnApproval), NetworkService.MyClientId, payload);
 		}
 

@@ -47,22 +47,6 @@ public class GameManager : MonoBehaviour
 		EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetUpGame);
 		EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(OnSpawnApproval);
 
-		Debug.LogError("1: Server");
-		StartCoroutine(WaitForReconnect());
-	}
-
-	private IEnumerator WaitForReconnect()
-	{
-		Debug.LogError("2: Server entered");
-		yield return new WaitForSeconds(8.0f);
-
-		Debug.LogError("3: Server entered");
-		if (NetworkService.IsServer)
-		{
-			Debug.LogError("4: Server entered");
-
-			NetworkService.SendGameStart();
-		}
 	}
 
 	private void OnSpawnApproval(in ProcessPacketEvent<NetSpawnApproval> callback)

@@ -157,50 +157,6 @@ namespace Game.Model
 			}
 		}
 
-		public void ServerAttack(UnitModel target)
-		{
-			targetX = target.x;
-			targetY = target.y;
-		}
-
-		public void ServerAttack(CastleModel castleTarget)
-		{
-			targetX = castleTarget.x;
-			targetY = castleTarget.y;
-			
-		}
-
-		private IEnumerator WaitForServerData(bool unit)
-		{
-			yield return new WaitForSeconds(0.5f);
-			if(unit) ServerUnitAttack();
-			else ServerCastleAttack();
-		}
-
-		private void ServerCastleAttack()
-		{
-			UnitModel occupant = (UnitModel)mapManager.GetOccupant(new Vector2Int(targetX, targetY));
-			if (occupant == null)
-				return;
-
-
-			int damage = Mathf.RoundToInt((hp * 0.4f) + 3 + rGen.Next(3, 10));
-
-			occupant.hp -= damage;
-
-			Debug.LogError("Damage dealt: " + damage);
-
-			if (occupant.hp <= 0)
-			{
-				mapManager.RemoveOccupant(new Vector2Int(targetX, targetY));
-			}
-		}
-
-		private void ServerUnitAttack()
-		{
-			
-		}
-		
 		public int GetX()
 		{
 			return x;

@@ -24,6 +24,8 @@ MonoBehaviour:
     m_path: Assets/Scenes/ClientScene.unity
   - m_enabled: 1
     m_path: Assets/Scenes/Gameplay.unity
+  - m_enabled: 1
+    m_path: Assets/Scenes/ServerGameplay.unity
   m_HasScriptingDefines: 0
   m_ScriptingDefines: []
   m_PlayerSettingsYaml:
@@ -52,5 +54,5 @@ MonoBehaviour:
         m_Architecture: 0
         m_CreateSolution: 0
         m_CopyPDBFiles: 0
-        m_WindowsDevicePortalAddress:
-        m_WindowsDevicePortalUsername:
+        m_WindowsDevicePortalAddress: 
+        m_WindowsDevicePortalUsername: 

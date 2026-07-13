@@ -1,3 +1,5 @@
+using Gameplay;
+using NetBanana.BaseDLL;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,8 +10,9 @@ namespace Game.Net
         private void Start()
         {
             Debug.LogError("I AM IN BOOTSTRAP");
-
-            SceneManager.LoadScene("Gameplay", LoadSceneMode.Additive);
+            GameSession.AuthorityMode = NetworkAuthorityMode.ServerAuthoritative;
+            GameSession.bootstrappedSession = true;
+            SceneManager.LoadScene("ServerGameplay", LoadSceneMode.Additive);
         }
     }
 }

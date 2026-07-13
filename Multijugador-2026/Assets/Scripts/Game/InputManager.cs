@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Game.Model;
 using Game.Simulation;
@@ -19,7 +19,8 @@ namespace Game
 			None = -1,
 			Move = 0,
 			Create = 1,
-			Attack = 2
+			Attack = 2,
+			EndTurn = 3
 		}
 
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -44,9 +45,19 @@ namespace Game
 		public int turnCurrency = 8;
 		[Net(10)] public int currentTurnCurrency = 0;
 
-		private void Awake()
+		private bool IsServerAuthoritative =>
+			NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative;
+
+		private bool DrivesSimulation => NetworkService.CanOriginateSync(owner);
+
+		private bool HasLocalInput => owner == NetworkService.MyClientId;
+
+		public void SetUpNetwork(int owner)
 		{
-			if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+			this.owner = owner;
+			EventBus.Raise<StartRootEvent>(GetType(), this, owner);
+
+			if (NetworkService.IsServer && IsServerAuthoritative)
 			{
 				EventBus.Subscribe<ProcessPacketEvent<NetMouseGridInput>>(HandleMouseClientInput);
 			}
@@ -54,14 +65,39 @@ namespace Game
 
 		private void HandleMouseClientInput(in ProcessPacketEvent<NetMouseGridInput> callback)
 		{
-			
+			if (callback.packet.clientId != owner)
+				return;
+
+			if (gameManager.currentTurn != owner)
+				return;
+
+			InteractionMode mode = (InteractionMode)callback.message.mouseClick;
+
+			if (mode == InteractionMode.EndTurn)
+			{
+				Spend(currentTurnCurrency);
+				return;
+			}
+
+			if (!CanAfford(CostFor(mode)))
+				return;
+
+			Vector2Int origin = new Vector2Int(callback.message.originX, callback.message.originY);
+			Vector2Int target = new Vector2Int(callback.message.mouseWorldPosX, callback.message.mouseWorldPosY);
+
+			UnitModel actingUnit = mapManager.GetOccupant(origin) as UnitModel;
+
+			if (actingUnit == null || actingUnit.ownerId != owner)
+				return;
+
+			if (!IsLegalTarget(actingUnit, mode, target))
+				return;
+
+			Execute(actingUnit, mode, target);
 		}
 
 		private void Update()
 		{
-			if (owner != NetworkService.MyClientId)
-				return;
-
 			if (gameManager.currentTurn != owner)
 			{
 				changedTurn = false;
@@ -70,10 +106,15 @@ namespace Game
 
 			if (gameManager.changeTurnFlag == true)
 			{
-				currentTurnCurrency = 8;
+				if (DrivesSimulation)
+					currentTurnCurrency = turnCurrency;
+
 				changedTurn = true;
 				return;
 			}
+
+			if (!HasLocalInput)
+				return;
 
 			if (Input.GetMouseButtonDown(0))
 				HandleClick(InteractionMode.Move);
@@ -83,13 +124,18 @@ namespace Game
 				HandleClick(InteractionMode.Create);
 
 			if (Input.GetKeyDown(KeyCode.Space))
-				Spend(currentTurnCurrency);
+				EndTurn();
 		}
 
-		public void SetUpNetwork(int owner)
+		private void EndTurn()
 		{
-			this.owner = owner;
-			EventBus.Raise<StartRootEvent>(GetType(), this, owner);
+			if (IsServerAuthoritative)
+			{
+				NetworkService.MouseGridInputPacket((int)InteractionMode.EndTurn, 0, 0, 0, 0);
+				return;
+			}
+
+			Spend(currentTurnCurrency);
 		}
 
 		private void HandleClick(InteractionMode mode)
@@ -106,16 +152,7 @@ namespace Game
 			if (selectedUnit != null && currentMode == mode &&
 			    TryResolveTarget(mode, hit, hitUnit, out Vector2Int target))
 			{
-				//Send input
-				if (!NetworkService.IsServer &&
-				    NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
-				{
-					NetworkService.MouseGridInputPacket((int)mode,target.x, target.y);					
-				}
-				else if (NetworkService.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
-				{
-					Execute(mode, target);
-				}
+				Submit(mode, target);
 
 				ClearSelection();
 				return;
@@ -126,17 +163,8 @@ namespace Game
 			if (selectedUnit != null && currentMode == mode &&
 			    TryResolveTarget(mode, hit, hitCastle, out Vector2Int targetCastle))
 			{
-				//Send input
-				if (!NetworkService.IsServer &&
-				    NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
-				{
-					NetworkService.MouseGridInputPacket((int)mode,targetCastle.x, targetCastle.y);					
-				}
-				else if (NetworkService.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
-				{
-					Execute(mode, targetCastle);
-					
-				}
+				Submit(mode, targetCastle);
+
 				ClearSelection();
 			}
 
@@ -144,6 +172,17 @@ namespace Game
 				Select(hitUnit, mode);
 			else
 				ClearSelection();
+		}
+
+		private void Submit(InteractionMode mode, Vector2Int target)
+		{
+			if (IsServerAuthoritative)
+			{
+				NetworkService.MouseGridInputPacket((int)mode, selectedUnit.x, selectedUnit.y, target.x, target.y);
+				return;
+			}
+
+			Execute(selectedUnit, mode, target);
 		}
 
 		private bool TryResolveTarget(InteractionMode mode, RaycastHit hit, UnitModel hitUnit, out Vector2Int target)
@@ -206,6 +245,32 @@ namespace Game
 			return false;
 		}
 
+		private bool IsLegalTarget(UnitModel unit, InteractionMode mode, Vector2Int target)
+		{
+			if (mode == InteractionMode.Attack)
+			{
+				List<Vector2Int> enemies = GetAttackableEnemies(unit);
+
+				for (int i = 0; i < enemies.Count; i++)
+				{
+					if (enemies[i] == target)
+						return true;
+				}
+
+				return false;
+			}
+
+			List<Vector2Int> moves = mapManager.GetAvailableMoves(unit);
+
+			for (int i = 0; i < moves.Count; i++)
+			{
+				if (moves[i] == target)
+					return true;
+			}
+
+			return false;
+		}
+
 		private int CostFor(InteractionMode mode)
 		{
 			if (mode == InteractionMode.Attack) return GameRules.AttackCost;
@@ -228,7 +293,7 @@ namespace Game
 				Highlight(mapManager.GetAvailableMoves(unit), moveMaterial);
 		}
 
-		private void Execute(InteractionMode mode, Vector2Int coord)
+		private void Execute(UnitModel unit, InteractionMode mode, Vector2Int coord)
 		{
 			if (mode == InteractionMode.Attack)
 			{
@@ -236,29 +301,13 @@ namespace Game
 
 				if (occupant is UnitModel unitTarget)
 				{
-					if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
-					{
-						
-					}
-					else
-					{
-						selectedUnit.Attack(unitTarget);
-						Spend(GameRules.AttackCost);
-					}
-					
+					unit.Attack(unitTarget);
+					Spend(GameRules.AttackCost);
 				}
 				else if (occupant is CastleModel castleTarget)
 				{
-					if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
-					{
-						
-					}
-					else
-					{
-						selectedUnit.Attack(castleTarget);
-                        					Spend(GameRules.AttackCost);
-					}
-					
+					unit.Attack(castleTarget);
+					Spend(GameRules.AttackCost);
 				}
 
 				return;
@@ -266,37 +315,29 @@ namespace Game
 
 			if (mode == InteractionMode.Create)
 			{
-				if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+				Vector3 spawnWorld = mapManager.GridToWorld(coord);
+				spawnWorld.y = unit.transform.position.y;
+
+				if (NetworkService.IsServer)
 				{
-						
+					NetworkService.ServerSpawn(1, owner, GameManager.GetNumerics(spawnWorld),
+						GameManager.GetNumerics(Quaternion.identity));
 				}
 				else
 				{
-					Vector3 spawnWorld = mapManager.GridToWorld(coord);
-					spawnWorld.y = selectedUnit.transform.position.y;
 					NetworkService.SpawnRequestPacket(1, GameManager.GetNumerics(spawnWorld),
 						GameManager.GetNumerics(Quaternion.identity));
-
-					Spend(GameRules.CreateCost);
 				}
 
-				
+				Spend(GameRules.CreateCost);
 				return;
 			}
 
 			if (mapManager.IsOccupied(coord)) return;
 
-			if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
-			{
-						
-			}
-			else
-			{
-				selectedUnit.Move(coord);
+			unit.Move(coord);
 
-				Spend(GameRules.MoveCost);
-			}
-			
+			Spend(GameRules.MoveCost);
 		}
 
 		public List<Vector2Int> GetAttackableEnemies(UnitModel unit)
@@ -324,7 +365,6 @@ namespace Game
 				{
 					if (castle.ownerId != unit.ownerId)
 					{
-						Debug.LogError("HIGHLIGHTING CASTLE");
 						enemies.Add(coord);
 					}
 				}

@@ -3,7 +3,7 @@ using System.Numerics;
 
 namespace NetBanana.Entities
 {
-    internal struct NetworkEntityCreatedEvent : IEvent
+    public struct NetworkEntityCreatedEvent : IEvent
     {
         public int networkEntityTypeId;
         public uint networkEntityInstanceId;

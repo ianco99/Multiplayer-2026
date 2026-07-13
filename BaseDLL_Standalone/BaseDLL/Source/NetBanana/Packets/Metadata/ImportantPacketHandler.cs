@@ -15,7 +15,7 @@ namespace NetBanana.Packets
     {
         PacketRegistry sentPackets = new PacketRegistry();
 
-        Dictionary<PacketType, List<uint>> receivedPackets = new Dictionary<PacketType, List<uint>>();
+        Dictionary<int, Dictionary<PacketType, List<uint>>> receivedPackets = new Dictionary<int, Dictionary<PacketType, List<uint>>>();
 
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         TaskerScheduler TaskScheduler => ServiceProvider.Instance.GetService<TaskerScheduler>();
@@ -40,25 +40,33 @@ namespace NetBanana.Packets
             NetBananaConsole.Log("Handling important packet");
             uint receivedPacketId = receivePacketEvent.netPacket.packetId;
             PacketType receivedPacketType = receivePacketEvent.netPacket.packetType;
+            int senderClientId = receivePacketEvent.netPacket.clientId;
 
             bool executeFlag = false;
 
-            if (receivedPackets.ContainsKey(receivedPacketType))
+            if (!receivedPackets.ContainsKey(senderClientId))
             {
-                if (receivedPackets[receivedPacketType].Contains(receivedPacketId))
+                receivedPackets.Add(senderClientId, new Dictionary<PacketType, List<uint>>());
+            }
+
+            Dictionary<PacketType, List<uint>> senderPackets = receivedPackets[senderClientId];
+
+            if (senderPackets.ContainsKey(receivedPacketType))
+            {
+                if (senderPackets[receivedPacketType].Contains(receivedPacketId))
                 {
                     NetBananaConsole.Log("Already received packet");
                 }
                 else
                 {
                     NetBananaConsole.Log("Received new packet");
-                    receivedPackets[receivedPacketType].Add(receivedPacketId);
+                    senderPackets[receivedPacketType].Add(receivedPacketId);
                     executeFlag = true;
                 }
             }
             else
             {
-                receivedPackets.Add(receivedPacketType, new List<uint>() { receivedPacketId });
+                senderPackets.Add(receivedPacketType, new List<uint>() { receivedPacketId });
 
                 NetBananaConsole.Log("Received new packet");
                 executeFlag = true;

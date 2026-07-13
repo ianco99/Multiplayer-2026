@@ -16,7 +16,6 @@ namespace NetBanana.Messages.Handlers
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         NetworkEntityFactory NetworkEntityFactory => ServiceProvider.Instance.GetService<NetworkEntityFactory>();
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
 
         public static Func<NetSpawnRequest, int, string> ValidateSpawn;
 
@@ -32,6 +31,12 @@ namespace NetBanana.Messages.Handlers
 
             int senderClientId = NetworkService.CurrentlyHandlingPacket.clientId;
             NetSpawnRequest request = (NetSpawnRequest)message;
+
+            if (NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+            {
+                NetworkService.RejectCommand(request.TypeId, "Spawns are decided by the server", senderClientId);
+                return;
+            }
 
             if (ValidateSpawn != null)
             {
@@ -49,13 +54,11 @@ namespace NetBanana.Messages.Handlers
 
         private void HandleNetworkEntityCreated(in NetworkEntityCreatedEvent networkEntityCreatedEvent)
         {
-            NetworkPacket packet = PacketFactory.BuildSpawnApproval(networkEntityCreatedEvent.networkEntityTypeId,
-                networkEntityCreatedEvent.networkEntityOwnerId,
+            NetworkService.SpawnApprovalPacket(networkEntityCreatedEvent.networkEntityTypeId,
                 networkEntityCreatedEvent.networkEntityInstanceId,
+                networkEntityCreatedEvent.networkEntityOwnerId,
                 networkEntityCreatedEvent.position,
                 networkEntityCreatedEvent.rotation);
-
-            NetworkService.SpawnApprovalPacket(networkEntityCreatedEvent.networkEntityTypeId, networkEntityCreatedEvent.networkEntityInstanceId, networkEntityCreatedEvent.networkEntityOwnerId,networkEntityCreatedEvent.position, networkEntityCreatedEvent.rotation);
         }
     }
 }

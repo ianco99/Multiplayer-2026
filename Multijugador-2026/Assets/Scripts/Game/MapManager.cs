@@ -22,16 +22,16 @@ public class MapManager : MonoBehaviour
 {
 	private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 	private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-	
+
 
 	public int Width;
 	public int Height;
-	
+
 	[SerializeField] private Material blackMaterial;
 	[SerializeField] private Material whiteMaterial;
 
 	[SerializeField] private GameManager gameManager;
-	[Net(10010)] public Cell[,] cells;
+	public Cell[,] cells;
 
 	void Awake()
 	{
@@ -39,10 +39,10 @@ public class MapManager : MonoBehaviour
 		Height = GameRules.MapSize;
 
 		cells = new Cell[Width, Height];
-		
-		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+
+		if (NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
 			EventBus.Raise<StartRootEvent>(GetType(), this, -1);
-			
+
 		for (int x = 0; x < Width; x++)
 		for (int y = 0; y < Height; y++)
 		{
@@ -65,7 +65,8 @@ public class MapManager : MonoBehaviour
 
 	public Vector2Int WorldToGrid(Vector3 worldPosition)
 	{
-		return new Vector2Int(Mathf.RoundToInt(worldPosition.x) + Width / 2, Mathf.RoundToInt(worldPosition.z) + Height / 2);
+		return new Vector2Int(Mathf.RoundToInt(worldPosition.x) + Width / 2,
+			Mathf.RoundToInt(worldPosition.z) + Height / 2);
 	}
 
 	public Vector3 GridToWorld(Vector2Int coord)
@@ -125,9 +126,6 @@ public class MapManager : MonoBehaviour
 
 	public bool PlaceOccupant(IPlaceable occupant, Vector2Int coord)
 	{
-		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative && !NetworkService.IsServer)
-			return false;
-		
 		if (occupant == null || !InBounds(coord) || IsOccupied(coord)) return false;
 
 		cells[coord.x, coord.y].Occupant = occupant;
@@ -138,18 +136,12 @@ public class MapManager : MonoBehaviour
 
 	public void RemoveOccupant(Vector2Int coord)
 	{
-		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative && !NetworkService.IsServer)
-			return;
-		
 		if (!InBounds(coord)) return;
 		cells[coord.x, coord.y].Occupant = null;
 	}
 
 	public bool MoveOccupant(IPlaceable occupant, Vector2Int to)
 	{
-		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative && !NetworkService.IsServer)
-			return false;
-		
 		if (occupant == null || !InBounds(to) || IsOccupied(to)) return false;
 
 		if (TryGetCoord(occupant, out Vector2Int from))
@@ -157,10 +149,4 @@ public class MapManager : MonoBehaviour
 
 		return PlaceOccupant(occupant, to);
 	}
-
-
-
-
-
-
 }

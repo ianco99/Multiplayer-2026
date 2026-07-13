@@ -1,4 +1,5 @@
 using System.Net;
+using NetBanana.BaseDLL;
 
 namespace Gameplay
 {
@@ -9,5 +10,6 @@ namespace Gameplay
         public static int RedirectPort;
         public static string PlayerName;
         public static bool bootstrappedSession;
+        public static NetworkAuthorityMode AuthorityMode = NetworkAuthorityMode.ClientAuthoritative;
     }
 }

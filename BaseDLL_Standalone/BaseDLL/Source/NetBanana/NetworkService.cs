@@ -6,6 +6,7 @@ using ianco99.ToolBox.Services;
 using NetBanana.Entities;
 using NetBanana.Logs;
 using NetBanana.Messages;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Messages.Handlers;
 using NetBanana.Packets;
 using NetBanana.Reflection;
@@ -26,6 +27,7 @@ namespace NetBanana.BaseDLL
         ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
         PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        NetworkEntityFactory NetworkEntityFactory => ServiceProvider.Instance.GetService<NetworkEntityFactory>();
 
         public bool IsServer = false;
         public NetworkAuthorityMode AuthorityMode = NetworkAuthorityMode.ClientAuthoritative;
@@ -528,12 +530,26 @@ namespace NetBanana.BaseDLL
             }
         }
 
+        public void ServerSpawn(int typeId, int entityOwner, Vector3 spawnPosition, Quaternion spawnRotation)
+        {
+            if (!IsServer)
+            {
+                NetBananaConsole.Error("Tried to spawn authoritatively while not being server!");
+                return;
+            }
+
+            NetworkEntityFactory.CreateInstance(typeId, spawnPosition, spawnRotation, entityOwner);
+        }
+
         public void SpawnApprovalPacket(int typeId, uint entityInstanceId, int entityOwner, Vector3 spawnPosition, Quaternion spawnRotation)
         {
             if (IsServer)
             {
                 NetworkPacket packete = PacketFactory.BuildSpawnApproval(typeId, entityOwner, entityInstanceId, spawnPosition, spawnRotation);
                 Broadcast(packete);
+
+                NetSpawnApproval approval = new NetSpawnApproval(typeId, entityOwner, entityInstanceId, spawnPosition, spawnRotation);
+                EventBus.Raise<ProcessPacketEvent<NetSpawnApproval>>(approval, packete);
             }
             else
             {
@@ -683,6 +699,8 @@ namespace NetBanana.BaseDLL
         {
             NetworkPacket packet = PacketFactory.BuildGameStart();
             Broadcast(packet);
+
+            EventBus.Raise<ProcessPacketEvent<NetGameStart>>(new NetGameStart(), packet);
         }
         
         public void SendMatchRequest(string name, int trackId)
@@ -691,9 +709,9 @@ namespace NetBanana.BaseDLL
             SendToServer(packet);
         }
 
-        public void MouseGridInputPacket(int mouseClick, int mouseX, int mouseY)
+        public void MouseGridInputPacket(int mouseClick, int originX, int originY, int mouseX, int mouseY)
         {
-            NetworkPacket packet = PacketFactory.BuildMouseGridInput(mouseClick, mouseX, mouseY);
+            NetworkPacket packet = PacketFactory.BuildMouseGridInput(mouseClick, originX, originY, mouseX, mouseY);
             SendToServer(packet);
         }
 

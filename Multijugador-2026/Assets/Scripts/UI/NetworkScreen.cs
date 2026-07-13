@@ -35,14 +35,11 @@ internal sealed class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 			trackId = parsedTrack;
 		GameSession.TrackId = trackId;
 
-		if (serverAuthToggle.isOn)
-		{
-			NetworkService.StartClient(ipAddress, port, GameSession.PlayerName, NetworkAuthorityMode.ServerAuthoritative);
-		}
-		else
-		{
-			NetworkService.StartClient(ipAddress, port, GameSession.PlayerName, NetworkAuthorityMode.ServerAuthoritative);
-		}
+		GameSession.AuthorityMode = serverAuthToggle.isOn
+			? NetworkAuthorityMode.ServerAuthoritative
+			: NetworkAuthorityMode.ClientAuthoritative;
+
+		NetworkService.StartClient(ipAddress, port, GameSession.PlayerName, GameSession.AuthorityMode);
 
 		SwitchToChatScreen();
 	}

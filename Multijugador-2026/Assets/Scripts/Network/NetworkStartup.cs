@@ -68,9 +68,9 @@ namespace Gameplay
 			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnGameServerHandshakeAck);
 
 			NetBananaConsole.Error(
-				$"SENDING HANDSHAKE WITH INFORMATION: {GameSession.RedirectAddress} , {GameSession.RedirectPort} , {GameSession.PlayerName}");
+				$"SENDING HANDSHAKE WITH INFORMATION: {GameSession.RedirectAddress} , {GameSession.RedirectPort} , {GameSession.PlayerName} , {GameSession.AuthorityMode}");
 			NetworkService.StartClientOnGameServer(GameSession.RedirectAddress, GameSession.RedirectPort,
-				GameSession.PlayerName, buildAuthorityMode);
+				GameSession.PlayerName, GameSession.AuthorityMode);
 		}
 
 		private void OnGameServerHandshakeAck(in ProcessPacketEvent<NetHandshakeAcknowledge> context)
@@ -87,7 +87,7 @@ namespace Gameplay
 			EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
 			EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTest);
 			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnHandshakeAcknowledged);
-            EventBus.Subscribe<DebugRootEvent>(DebugRootHandle);
+			EventBus.Subscribe<DebugRootEvent>(DebugRootHandle);
 		}
 
 
@@ -108,7 +108,12 @@ namespace Gameplay
 			NetBananaConsole.Error("Redirecting!");
 			GameSession.RedirectAddress = new IPAddress(e.message.address);
 			GameSession.RedirectPort = e.message.port;
-			SceneManager.LoadScene("Gameplay");
+
+			if (GameSession.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
+				SceneManager.LoadScene("Gameplay");
+			else
+				SceneManager.LoadScene("ServerGameplay");
+			
 			StartCoroutine(StartConnectionFlow(5.0f));
 		}
 
@@ -125,7 +130,6 @@ namespace Gameplay
 		private void Update()
 		{
 			NetworkService.Tick(Time.deltaTime);
-
 		}
 
 		private void OnDestroy()
