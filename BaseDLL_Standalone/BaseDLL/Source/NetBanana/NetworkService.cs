@@ -382,6 +382,8 @@ namespace NetBanana.BaseDLL
 
         public void SendToConnection(NetworkPacket packet, IPEndPoint ip)
         {
+            if (_connection == null) return;
+
             _connection.Send(packet.SerializePacket(), ip);
 
             RegisterCriticalSend(packet, ResolveRecipientId(ip));
@@ -389,6 +391,8 @@ namespace NetBanana.BaseDLL
 
         public void SendToServer(NetworkPacket packet)
         {
+            if (_connection == null) return;
+
             _connection.Send(packet.SerializePacket());
 
             RegisterCriticalSend(packet, SERVER_PEER_ID);
@@ -639,7 +643,7 @@ namespace NetBanana.BaseDLL
             }
         }
 
-    
+
 
         public void ReplicateValuePacket(List<int> path, object newValue, Type valueType, PacketMetadata metadata)
         {
@@ -683,8 +687,8 @@ namespace NetBanana.BaseDLL
                 serverConnection.lastActivityElapsed = 0;
             }
 
-            if(packetToRead.packetMetadata != PacketMetadata.Simple || packetToRead.packetType != PacketType.Ping)
-            NetBananaConsole.Log($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
+            if (packetToRead.packetMetadata != PacketMetadata.Simple || packetToRead.packetType != PacketType.Ping)
+                NetBananaConsole.Log($"RECV {packetToRead.packetType} metadata={packetToRead.packetMetadata} clientId={packetToRead.clientId} from {ipEndpoint} route={(isKnownClient ? "KNOWN" : "FIRST")}");
 
             if (!isKnownClient)
             {
@@ -717,14 +721,18 @@ namespace NetBanana.BaseDLL
                 if (_ipToId.ContainsKey(ip))
                 {
                     int id = _ipToId[ip];
+                    EventBus.Raise<DisconnectNotifyEvent>(voluntarily, id);
                     _ipToId.Remove(ip);
                     Connections.Remove(id);
+
+                    
 
                     NetBananaConsole.Error($"REMOVED CLIENT BY DISCONNECTION. WAS IT VOLUNTARILY? {voluntarily}");
                 }
             }
             else
             {
+                EventBus.Raise<DisconnectNotifyEvent>(voluntarily, -1);
                 _ipToId.Clear();
                 Connections.Clear();
                 _connection?.Close();
@@ -784,7 +792,7 @@ namespace NetBanana.BaseDLL
 
             EventBus.Raise<ProcessPacketEvent<NetGameStart>>(new NetGameStart(), packet);
         }
-        
+
         public void SendMatchRequest(string name, int trackId)
         {
             NetworkPacket packet = PacketFactory.BuildMatchRequest(name, trackId, AuthorityMode);

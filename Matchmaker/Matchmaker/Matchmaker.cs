@@ -26,12 +26,12 @@ namespace Matchmaker
         private List<ServerInfo> activeServers = new List<ServerInfo>();
 
         private readonly string serverExePath =
-            Environment.GetEnvironmentVariable("RELAY_SERVER_EXE")
-            ?? @"..\..\..\Server\Server\bin\Release\net8.0\Server.exe";
+       Environment.GetEnvironmentVariable("RELAY_SERVER_EXE")
+       ?? @"RelayServer\Server.exe";
 
         private readonly string authServerExePath =
             Environment.GetEnvironmentVariable("UNITY_SERVER_EXE")
-            ?? @"..\..\..\..\Multijugador-2026\Builds\AuthoritativeServer\AuthoritativeServer.exe";
+            ?? @"AuthoritativeServer\AuthoritativeServer.exe";
 
         //Path is outPath\ServerBuild\ServerBuild.exe
 

@@ -72,12 +72,13 @@ namespace Game.Model
 		private IEnumerator WaitForMovementData()
 		{
 			yield return new WaitForSeconds(0.5f);
-			TargetMove();
+			TargetMove(targetMovementX * 5, targetMovementY * 5);
 		}
 
 		[RPC(10003)]
-		private void TargetMove()
+		private void TargetMove(int exponentX, int exponentY)
 		{
+			Debug.LogError($"RECEIVED RPC WITH PARAMS {exponentX } {exponentY}");
 			Vector2Int target = new Vector2Int(targetMovementX, targetMovementY);
 
 			if (!mapManager.MoveOccupant(this, target))

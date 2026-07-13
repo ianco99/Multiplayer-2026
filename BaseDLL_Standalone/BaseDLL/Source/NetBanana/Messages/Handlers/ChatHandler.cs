@@ -10,7 +10,7 @@ namespace NetBanana.Messages.Handlers
 
         public void Handle(IMessage message, IPEndPoint ip)
         {
-            if (!NetworkService.IsServer || NetworkService.IsRelayMode)
+            if (!NetworkService.IsServer)
                 return;
 
             NetChat chat = (NetChat)message;

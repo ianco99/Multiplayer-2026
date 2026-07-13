@@ -1,6 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using Game;
 using Game.Model;
 using Gameplay;
@@ -10,6 +7,10 @@ using NetBanana.Events;
 using NetBanana.Messages;
 using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Reflection;
+using NetBanana.Security;
+using System;
+using System.Collections;
+using System.Collections.Generic;
 using TMPro;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -49,7 +50,7 @@ public class GameManager : MonoBehaviour
 
 	}
 
-	private void OnSpawnApproval(in ProcessPacketEvent<NetSpawnApproval> callback)
+    private void OnSpawnApproval(in ProcessPacketEvent<NetSpawnApproval> callback)
 	{
 		UnityEngine.Vector3 data = new UnityEngine.Vector3(callback.message.Position.X, callback.message.Position.Y,
 			callback.message.Position.Z);
