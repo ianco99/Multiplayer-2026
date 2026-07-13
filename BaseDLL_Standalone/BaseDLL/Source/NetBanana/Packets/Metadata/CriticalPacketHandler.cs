@@ -1,4 +1,5 @@
 using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using NetBanana.Events;
@@ -12,10 +13,15 @@ namespace NetBanana.Packets
 {
     internal class CriticalPacketHandler : MetadataHandler
     {
+        private const float RESEND_DELAY_SECONDS = 0.4f;
+        private const int MAX_RESEND_ATTEMPTS = 8;
+
         EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        
+        TaskerScheduler TaskerScheduler => ServiceProvider.Instance.GetService<TaskerScheduler>();
+
         PacketRegistry sentPackets = new PacketRegistry();
+        PacketRegistry pendingPackets = new PacketRegistry();
         Dictionary<int, Dictionary<PacketType, uint>> lastPacketIds = new Dictionary<int, Dictionary<PacketType, uint>>();
         Dictionary<string, Dictionary<PacketType, uint>> firstPacketLastIds = new Dictionary<string, Dictionary<PacketType, uint>>();
 
@@ -86,7 +92,7 @@ namespace NetBanana.Packets
                 }
             }
 
-            //EventBus.Raise<SendAcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
+            EventBus.Raise<SendAcknowledgeFirstCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket, receivedCriticalPacketEvent.address, receivedCriticalPacketEvent.port);
 
             if (executeFlag)
             {
@@ -104,30 +110,59 @@ namespace NetBanana.Packets
         private void HandleSend(in SentCriticalPacketEvent sentCriticalPacketEvent)
         {
             PacketType packetType = sentCriticalPacketEvent.netPacket.packetType;
-            int clientId = sentCriticalPacketEvent.netPacket.clientId;
+            uint packetId = sentCriticalPacketEvent.netPacket.packetId;
+            int recipientId = sentCriticalPacketEvent.recipientId;
 
-            if (sentPackets.Contains(clientId, packetType, sentCriticalPacketEvent.netPacket.packetId))
+            if (sentPackets.Contains(recipientId, packetType, packetId))
             {
                 NetBananaConsole.Log("Sending already saved packet. Are you sure whatever it is that you are sending is worth it?");
-                sentPackets.Add(clientId, packetType, sentCriticalPacketEvent.netPacket.packetId, sentCriticalPacketEvent.netPacket);
             }
-            else
+
+            sentPackets.Add(recipientId, packetType, packetId, sentCriticalPacketEvent.netPacket);
+
+            if (pendingPackets.Contains(recipientId, packetType, packetId))
+                return;
+
+            pendingPackets.Add(recipientId, packetType, packetId, sentCriticalPacketEvent.netPacket);
+
+            ScheduleResend(recipientId, packetType, packetId, 1);
+        }
+
+        private void ScheduleResend(int recipientId, PacketType packetType, uint packetId, int attempt)
+        {
+            TaskerScheduler.Schedule(() => ResendPacket(recipientId, packetType, packetId, attempt), RESEND_DELAY_SECONDS);
+        }
+
+        private void ResendPacket(int recipientId, PacketType packetType, uint packetId, int attempt)
+        {
+            if (!pendingPackets.Contains(recipientId, packetType, packetId))
+                return;
+
+            if (attempt > MAX_RESEND_ATTEMPTS)
             {
-                sentPackets.Add(clientId, packetType, sentCriticalPacketEvent.netPacket.packetId, sentCriticalPacketEvent.netPacket);
+                pendingPackets.Remove(recipientId, packetType, packetId);
+                NetBananaConsole.Error($"CRITICAL GAVE UP after {MAX_RESEND_ATTEMPTS} resends type={packetType} recipientId={recipientId} packetId={packetId}");
+                return;
             }
+
+            NetBananaConsole.Error($"CRITICAL RESEND attempt={attempt} type={packetType} recipientId={recipientId} packetId={packetId}");
+
+            NetworkService.ResendCriticalPacket(pendingPackets.Get(recipientId, packetType, packetId), recipientId);
+
+            ScheduleResend(recipientId, packetType, packetId, attempt + 1);
         }
 
         private void HandleReceiveAcknowledge(in ReceivedAcknowledgeCriticalPacketEvent receivedAcknowledgeCriticalPacketEvent)
         {
             NetBananaConsole.Log("Handling acknowledgement packet");
             PacketType receivedPacketType = receivedAcknowledgeCriticalPacketEvent.packetType;
-            int clientId = receivedAcknowledgeCriticalPacketEvent.clientId;
+            int recipientId = receivedAcknowledgeCriticalPacketEvent.clientId;
+            uint packetId = receivedAcknowledgeCriticalPacketEvent.packetID;
 
-            if (sentPackets.Contains(clientId, receivedPacketType, receivedAcknowledgeCriticalPacketEvent.packetID))
+            if (pendingPackets.Contains(recipientId, receivedPacketType, packetId))
             {
-                // Critical Packets NEVER delete. Right now they get deleted when acknowledged.
-                // NetBananaConsole.Log("Deleted saved important sortable packet");
-                // sentPackets.Remove(clientId, receivedPacketType, receivedAcknowledgeCriticalPacketEvent.packetID);
+                pendingPackets.Remove(recipientId, receivedPacketType, packetId);
+                NetBananaConsole.Log($"CRITICAL ACKED type={receivedPacketType} recipientId={recipientId} packetId={packetId}, stopping resends");
             }
         }
 
@@ -186,7 +221,7 @@ namespace NetBanana.Packets
                 }
             }
 
-            //EventBus.Raise<SendAcknowledgeCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket);
+            EventBus.Raise<SendAcknowledgeCriticalPacketEvent>(receivedCriticalPacketEvent.netPacket);
 
             if (executeFlag)
             {

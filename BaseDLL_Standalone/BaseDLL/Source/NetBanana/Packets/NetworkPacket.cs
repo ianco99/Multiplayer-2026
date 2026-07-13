@@ -77,6 +77,9 @@ namespace NetBanana.Packets
 		//RPC
 		public static readonly PacketType RPCInvoke = new PacketType(216);
 
+		//Chat
+		public static readonly PacketType Chat = new PacketType(217);
+
 		public bool Equals(PacketType other) => Value == other.Value;
 		public override bool Equals(object obj) => obj is PacketType o && Equals(o);
 		public override int GetHashCode() => Value;

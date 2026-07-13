@@ -75,6 +75,8 @@ namespace NetBanana
                 { PacketType.ReplicateString.Value, new NetReplicateString() },
 
                 { PacketType.RPCInvoke.Value, new NetRPCInvoke() },
+
+                { PacketType.Chat.Value, new NetChat() },
             };
 
             _metadataHandlers = new Dictionary<PacketMetadata, MetadataHandler>()
@@ -173,10 +175,16 @@ namespace NetBanana
 
         public static void HandleFirstPacket(NetworkPacket netPacket, IPEndPoint ipEndPoint)
         {
-            if (netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
+            if (!netPacket.packetMetadata.HasFlag(PacketMetadata.Critical))
+                return;
+
+            if (netPacket.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
             {
-                EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
+                EventBus.Raise<ReceivedAcknowledgeCriticalPacketEvent>(netPacket.packetType, netPacket.packetId, netPacket.clientId);
+                return;
             }
+
+            EventBus.Raise<ReceivedFirstCriticalPacketEvent>(netPacket, ipEndPoint.Address.GetAddressBytes(), ipEndPoint.Port);
         }
 
 

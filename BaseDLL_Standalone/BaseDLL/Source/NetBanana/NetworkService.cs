@@ -37,6 +37,9 @@ namespace NetBanana.BaseDLL
 
         private const float MAX_TIMEOUT_SECONDS = 3000f;
 
+        private const int SERVER_PEER_ID = -1;
+        private const int UNRESOLVED_RECIPIENT_ID = int.MinValue;
+
         public Dictionary<int, Client> Connections = new Dictionary<int, Client>();
         public readonly Dictionary<IPEndPoint, int> _ipToId = new Dictionary<IPEndPoint, int>();
 
@@ -158,7 +161,8 @@ namespace NetBanana.BaseDLL
                 { PacketType.DespawnRequest, new DespawnRequestHandler() },
                 { PacketType.Despawn, new DespawnHandler() },
                 { PacketType.ReplicateField, new ReplicateHandler() },
-                { PacketType.RPCInvoke, new RPCInvokeHandler() }
+                { PacketType.RPCInvoke, new RPCInvokeHandler() },
+                { PacketType.Chat, new ChatHandler() }
             };
         }
 
@@ -246,7 +250,7 @@ namespace NetBanana.BaseDLL
             NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
                 acknowledgeFirstCriticalPacketEvent.netPacket.packetType,
                 acknowledgeFirstCriticalPacketEvent.netPacket.packetId,
-                acknowledgeFirstCriticalPacketEvent.netPacket.clientId);
+                MyClientId);
 
             if (IsServer)
                 SendToConnection(netPacket, new IPEndPoint(new IPAddress(acknowledgeFirstCriticalPacketEvent.address), acknowledgeFirstCriticalPacketEvent.port));
@@ -262,12 +266,20 @@ namespace NetBanana.BaseDLL
             NetworkPacket netPacket = PacketFactory.BuildCriticalAcknowledge(
                 sendAcknowledgeCriticalPacketEvent.netPacket.packetType,
                 sendAcknowledgeCriticalPacketEvent.netPacket.packetId,
-                sendAcknowledgeCriticalPacketEvent.netPacket.clientId);
+                MyClientId);
 
-            if (IsServer)
-                SendToConnection(netPacket, Connections[sendAcknowledgeCriticalPacketEvent.netPacket.clientId].ipEndPoint);
-            else
+            if (!IsServer)
+            {
                 SendToServer(netPacket);
+                return;
+            }
+
+            int senderId = sendAcknowledgeCriticalPacketEvent.netPacket.clientId;
+
+            if (Connections.TryGetValue(senderId, out Client sender) && sender.ipEndPoint != null)
+                SendToConnection(netPacket, sender.ipEndPoint);
+            else
+                NetBananaConsole.Error($"Cannot acknowledge critical packet, unknown sender clientId={senderId}");
         }
 
         private void AcknowledgeImportantSortablePacket(
@@ -371,11 +383,52 @@ namespace NetBanana.BaseDLL
         public void SendToConnection(NetworkPacket packet, IPEndPoint ip)
         {
             _connection.Send(packet.SerializePacket(), ip);
+
+            RegisterCriticalSend(packet, ResolveRecipientId(ip));
         }
 
         public void SendToServer(NetworkPacket packet)
         {
             _connection.Send(packet.SerializePacket());
+
+            RegisterCriticalSend(packet, SERVER_PEER_ID);
+        }
+
+        public void ResendCriticalPacket(NetworkPacket packet, int recipientId)
+        {
+            if (!IsServer)
+            {
+                _connection.Send(packet.SerializePacket());
+                return;
+            }
+
+            if (Connections.TryGetValue(recipientId, out Client client) && client.ipEndPoint != null)
+                _connection.Send(packet.SerializePacket(), client.ipEndPoint);
+        }
+
+        private void RegisterCriticalSend(NetworkPacket packet, int recipientId)
+        {
+            if (recipientId == UNRESOLVED_RECIPIENT_ID)
+                return;
+
+            if (!packet.packetMetadata.HasFlag(PacketMetadata.Critical))
+                return;
+
+            if (packet.packetMetadata.HasFlag(PacketMetadata.Acknowledge))
+                return;
+
+            EventBus.Raise<SentCriticalPacketEvent>(packet, recipientId);
+        }
+
+        private int ResolveRecipientId(IPEndPoint ip)
+        {
+            foreach (KeyValuePair<int, Client> connection in Connections)
+            {
+                if (connection.Value.ipEndPoint != null && connection.Value.ipEndPoint.Equals(ip))
+                    return connection.Key;
+            }
+
+            return UNRESOLVED_RECIPIENT_ID;
         }
 
         public void StartClientOnGameServer(IPAddress ip, int port, string name, NetworkAuthorityMode mode = NetworkAuthorityMode.ClientAuthoritative)
@@ -450,6 +503,35 @@ namespace NetBanana.BaseDLL
                 NetworkPacket copy = packet;
                 if (!_relayMode) copy.clientId = -1;
                 SendToConnection(copy, kv.Value.ipEndPoint);
+            }
+        }
+
+        public void SendChat(string senderName, string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return;
+
+            if (IsServer)
+            {
+                RelayChat(MyClientId, senderName, text);
+                return;
+            }
+
+            NetworkPacket packet = PacketFactory.BuildChat(MyClientId, senderName, text, MyClientId);
+            SendToServer(packet);
+        }
+
+        public void RelayChat(int senderClientId, string senderName, string text)
+        {
+            NetBananaConsole.Log($"CHAT RELAY from clientId={senderClientId} \"{text}\"");
+
+            foreach (KeyValuePair<int, Client> connection in Connections)
+            {
+                if (connection.Key == senderClientId) continue;
+                if (connection.Value.ipEndPoint == null) continue;
+
+                NetworkPacket packet = PacketFactory.BuildChat(senderClientId, senderName, text, SERVER_PEER_ID);
+                SendToConnection(packet, connection.Value.ipEndPoint);
             }
         }
 

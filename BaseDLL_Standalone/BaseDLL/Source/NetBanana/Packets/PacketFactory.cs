@@ -238,6 +238,13 @@ namespace NetBanana.Packets
 				NextIdFor(PacketType.RPCInvoke), NetworkService.MyClientId, payload);
 		}
 
+		public NetworkPacket BuildChat(int senderClientId, string senderName, string text, int packetClientId)
+		{
+			byte[] payload = new NetChat(senderClientId, senderName, text).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.Chat, PacketMetadata.Important,
+				NextIdFor(PacketType.Chat), packetClientId, payload);
+		}
+
 		public NetworkPacket BuildReplicate(List<int> path, object newValue, Type valueType, PacketMetadata metadata)
 		{
 			Type lookupType = valueType.IsEnum ? Enum.GetUnderlyingType(valueType) : valueType;
