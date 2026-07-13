@@ -1617,6 +1617,10 @@ MonoBehaviour:
   - typeId: 0
     prefab: {fileID: 5850486228140783442, guid: 9e5a98035eeaa4d458c81d4c1e6d3737, type: 3}
   - typeId: 1
+    prefab: {fileID: 5850486228140783442, guid: 9e5a98035eeaa4d458c81d4c1e6d3737, type: 3}
+  - typeId: 2
+    prefab: {fileID: 1198861836791808472, guid: 24ba658a52dd5834bb2c8957bcc1ab98, type: 3}
+  - typeId: 3
     prefab: {fileID: 1198861836791808472, guid: 24ba658a52dd5834bb2c8957bcc1ab98, type: 3}
   castle0: {fileID: 1263345878}
   castle1: {fileID: 195331331}

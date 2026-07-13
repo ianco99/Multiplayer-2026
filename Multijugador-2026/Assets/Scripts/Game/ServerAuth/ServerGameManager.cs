@@ -19,7 +19,7 @@ public class ServerGameManager : MonoBehaviour
 	private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 	private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
-	[SerializeField] private NetworkPrefabEntry[] instantiableObjects;
+	[SerializeField] public NetworkPrefabEntry[] instantiableObjects;
 	[SerializeField] private Transform castle0;
 	[SerializeField] private Transform castle1;
 	[SerializeField] private ServerMapManager serverMapManager;
@@ -33,6 +33,7 @@ public class ServerGameManager : MonoBehaviour
 	
 	private void Awake()
 	{
+			
 		if (GameSession.bootstrappedSession)
 		{
 			EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(HandleSpawnEvent);
@@ -58,17 +59,17 @@ public class ServerGameManager : MonoBehaviour
 				daata.GetComponent<NetworkBehaviour>()
 					.Setup(callback.message.OwnerClientId, callback.message.EntityInstanceId);
 
-				if (callback.message.TypeId == 1)
+				if (callback.message.TypeId == 2 || callback.message.TypeId == 3)
 				{
 					ServerUnitModel unit = daata.GetComponent<ServerUnitModel>();
-					unit.SetUpNetwork(callback.message.OwnerClientId);
+					unit.SetUpNetwork(callback.message.OwnerClientId, callback.message.TypeId);
 
 					serverMapManager.PlaceOccupant(unit, serverMapManager.WorldToGrid(data));
 				}
-				else if (callback.message.TypeId == 0)
+				else if (callback.message.TypeId == 0 || callback.message.TypeId == 1)
 				{
 					ServerCastleModel castle = daata.GetComponent<ServerCastleModel>();
-					castle.SetUpNetwork(callback.message.OwnerClientId);
+					castle.SetUpNetwork(callback.message.OwnerClientId, callback.message.TypeId);
 
 					serverMapManager.PlaceOccupant(castle, serverMapManager.WorldToGrid(data));
 				}
@@ -107,7 +108,7 @@ public class ServerGameManager : MonoBehaviour
 	private void SetUpFaction0()
 	{
 		Debug.Log("Setting up faction 0");
-		SpawnEntity(0, 0, GetNumerics(castle0.position),
+		SpawnEntity(0, -1, GetNumerics(castle0.position),
 			GetNumerics(UnityEngine.Quaternion.identity));
 
 		List<Vector2Int> unitsToAdd = new List<Vector2Int>();
@@ -142,7 +143,7 @@ public class ServerGameManager : MonoBehaviour
 
 		for (int i = 0; i < unitsToAdd.Count; i++)
 		{
-			SpawnEntity(1, 0, new Vector3(unitsToAdd[i].x, castle1.position.y, unitsToAdd[i].y),
+			SpawnEntity(2, -1, new Vector3(unitsToAdd[i].x, castle1.position.y, unitsToAdd[i].y),
 				GetNumerics(UnityEngine.Quaternion.identity));
 		}
 	}
@@ -151,7 +152,7 @@ public class ServerGameManager : MonoBehaviour
 	{
 		Debug.Log("Setting up faction 1");
 
-		SpawnEntity(0, 1, GetNumerics(castle1.position),
+		SpawnEntity(1, -1, GetNumerics(castle1.position),
 			GetNumerics(UnityEngine.Quaternion.identity));
 
 		List<Vector2Int> unitsToAdd = new List<Vector2Int>();
@@ -186,7 +187,7 @@ public class ServerGameManager : MonoBehaviour
 
 		for (int i = 0; i < unitsToAdd.Count; i++)
 		{
-			SpawnEntity(1, 1, new Vector3(unitsToAdd[i].x, castle0.position.y, unitsToAdd[i].y),
+			SpawnEntity(3, -1, new Vector3(unitsToAdd[i].x, castle0.position.y, unitsToAdd[i].y),
 				GetNumerics(UnityEngine.Quaternion.identity));
 		}
 	}

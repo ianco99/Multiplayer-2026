@@ -10,9 +10,17 @@ namespace Game.ServerAuth
 		[Net(10001)] public int y;
 
 		private int ownerId;
-		public void SetUpNetwork(int ownerId)
+
+		public void SetUpNetwork(int ownerId, int faction)
 		{
 			this.ownerId = ownerId;
+
+			if (faction == 0 || faction == 2)
+				faction = 0;
+			else
+				faction = 1;
+			
+			GetComponent<ServerCastleView>().SetUpNetworkView(faction);
 		}
 
 		public int GetX()

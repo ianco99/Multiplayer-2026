@@ -10,12 +10,12 @@ using UnityEngine;
 
 public class Cell
 {
-	public Vector2Int Coord;
+	[Net(001)] public Vector2Int Coord;
 	public IPlaceable Occupant;
 	public MeshRenderer Renderer;
 	public Material BaseMaterial;
 
-	public bool IsOccupied => Occupant != null;
+	[Net(002)] public bool IsOccupied => Occupant != null;
 }
 
 public class MapManager : MonoBehaviour

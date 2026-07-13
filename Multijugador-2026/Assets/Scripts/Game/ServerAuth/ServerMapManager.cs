@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Game.Model;
 using Game.Simulation;
 using ianco99.ToolBox.Events;
@@ -23,7 +24,7 @@ namespace Game.ServerAuth
 
 		[SerializeField] private ServerGameManager serverGameManager;
 		
-		[Net(10010)] public Cell[,] cells;
+		[Net(10010)] public Dictionary<int,List<Cell>> cells;
 
 		private void Awake()
 		{
@@ -41,8 +42,18 @@ namespace Game.ServerAuth
 			Width = GameRules.MapSize;
 			Height = GameRules.MapSize;
 
-			cells = new Cell[Width, Height];
+			cells = new Dictionary<int, List<Cell>>();
 
+			for (int x = 0; x < Width; x++)
+			{
+				cells.Add(x, new List<Cell>());
+				for (int y = 0; y < Height; y++)
+				{
+					cells[x].Add(null);
+				}
+			}
+			
+			
 
 			for (int x = 0; x < Width; x++)
 			for (int y = 0; y < Height; y++)
@@ -60,7 +71,7 @@ namespace Game.ServerAuth
 				cell.Renderer = cubeRenderer;
 				cell.BaseMaterial = tileMaterial;
 
-				cells[x, y] = cell;
+				cells[x][y] = cell;
 			}
 		}
 		
@@ -71,12 +82,12 @@ namespace Game.ServerAuth
 
 		public bool IsOccupied(Vector2Int coord)
 		{
-			return InBounds(coord) && cells[coord.x, coord.y].IsOccupied;
+			return InBounds(coord) && cells[coord.x][coord.y].IsOccupied;
 		}
 
 		public IPlaceable GetOccupant(Vector2Int coord)
 		{
-			return InBounds(coord) ? cells[coord.x, coord.y].Occupant : null;
+			return InBounds(coord) ? cells[coord.x][coord.y].Occupant : null;
 		}
 
 		public bool TryGetCoord(IPlaceable occupant, out Vector2Int coord)
@@ -84,7 +95,7 @@ namespace Game.ServerAuth
 			for (int x = 0; x < Width; x++)
 			for (int y = 0; y < Height; y++)
 			{
-				if (ReferenceEquals(cells[x, y].Occupant, occupant))
+				if (ReferenceEquals(cells[x][y].Occupant, occupant))
 				{
 					coord = new Vector2Int(x, y);
 					return true;
@@ -99,7 +110,7 @@ namespace Game.ServerAuth
 		{
 			if (occupant == null || !InBounds(coord) || IsOccupied(coord)) return false;
 
-			cells[coord.x, coord.y].Occupant = occupant;
+			cells[coord.x][coord.y].Occupant = occupant;
 			occupant.SetX(coord.x);
 			occupant.SetY(coord.y);
 			return true;
@@ -108,7 +119,7 @@ namespace Game.ServerAuth
 		public void RemoveOccupant(Vector2Int coord)
 		{
 			if (!InBounds(coord)) return;
-			cells[coord.x, coord.y].Occupant = null;
+			cells[coord.x][coord.y].Occupant = null;
 		}
 
 		public bool MoveOccupant(IPlaceable occupant, Vector2Int to)

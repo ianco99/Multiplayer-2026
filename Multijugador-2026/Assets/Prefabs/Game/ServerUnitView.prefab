@@ -11,10 +11,10 @@ GameObject:
   - component: {fileID: 5875196638375286374}
   - component: {fileID: 7995090246044068223}
   - component: {fileID: 6905968554015414555}
-  - component: {fileID: 3919679016578361588}
   - component: {fileID: -8874873658119729454}
   - component: {fileID: 1122334455667788990}
   - component: {fileID: -4575195454212181695}
+  - component: {fileID: 6147522250318085145}
   m_Layer: 0
   m_Name: ServerUnitView
   m_TagString: Untagged
@@ -95,20 +95,6 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!114 &3919679016578361588
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1198861836791808472}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1d03cdc55e9c14b4e898db3939ec53fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.View.UnitView
-  bodyRenderer: {fileID: 6905968554015414555}
-  hpLabel: {fileID: 0}
 --- !u!114 &-8874873658119729454
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -144,7 +130,7 @@ MonoBehaviour:
         m_MethodName: set_sharedMaterial
         m_Mode: 2
         m_Arguments:
-          m_ObjectArgument: {fileID: 2100000, guid: d4ea3fb45b52f4d4e8273aaf600cc1c3, type: 2}
+          m_ObjectArgument: {fileID: 2100000, guid: 8d2880988d122ad48abac1561fdb1be2, type: 2}
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Material, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
@@ -184,6 +170,50 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cd8d9a9df6b8469faa1d5bebbd15be6a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.ServerAuth.ServerUnitModel
+  x: 0
+  y: 0
+--- !u!114 &6147522250318085145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1198861836791808472}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2e6746e6ebb4b888add3e1d6389dd3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.ServerAuth.ServerUnitView
+  OnOwner0:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 6905968554015414555}
+        m_TargetAssemblyTypeName: UnityEngine.MeshRenderer, UnityEngine
+        m_MethodName: set_sharedMaterial
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2100000, guid: 8d2880988d122ad48abac1561fdb1be2, type: 2}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Material, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+  OnOwner1:
+    m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 6905968554015414555}
+        m_TargetAssemblyTypeName: UnityEngine.MeshRenderer, UnityEngine
+        m_MethodName: set_sharedMaterial
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 2100000, guid: d4ea3fb45b52f4d4e8273aaf600cc1c3, type: 2}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Material, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!1 &5725897855619630439
 GameObject:
   m_ObjectHideFlags: 0
