@@ -7,58 +7,55 @@ using UnityEngine.UI;
 
 internal sealed class NetworkScreen : MonoBehaviourSingleton<NetworkScreen>
 {
-    public Button connectBtn;
-    public Button startServerBtn;
-    public Toggle serverToggle;
-    public InputField addressInputField;
-    public InputField portInputField;
-    public InputField usernameInputField;
-    public InputField trackIdInputField;
-    public NetworkStartup networkStartup;
-    
-    NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+	public Button connectBtn;
+	public Button startServerBtn;
+	public Toggle serverAuthToggle;
+	public InputField addressInputField;
+	public InputField portInputField;
+	public InputField usernameInputField;
+	public InputField trackIdInputField;
+	public NetworkStartup networkStartup;
 
-    protected override void Initialize()
-    {
-        connectBtn.onClick.AddListener(OnConnectBtnClick);
-        startServerBtn.onClick.AddListener(OnStartServerBtnClick);
-    }
+	NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
-    void OnConnectBtnClick()
-    {
-        IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
-        int port = int.Parse(portInputField.text);
-        GameSession.PlayerName = usernameInputField.text;
+	protected override void Initialize()
+	{
+		connectBtn.onClick.AddListener(OnConnectBtnClick);
+		startServerBtn.onClick.AddListener(OnStartServerBtnClick);
+	}
 
-        int trackId = 0;
-        if (trackIdInputField != null && int.TryParse(trackIdInputField.text, out int parsedTrack))
-            trackId = parsedTrack;
-        GameSession.TrackId = trackId;
+	void OnConnectBtnClick()
+	{
+		IPAddress ipAddress = IPAddress.Parse(addressInputField.text);
+		int port = int.Parse(portInputField.text);
+		GameSession.PlayerName = usernameInputField.text;
 
-        if (serverToggle.isOn)
-        {
-            GameSession.RedirectAddress = ipAddress;
-            GameSession.RedirectPort = port;
-            GameSession.bootstrappedSession = true;
-            networkStartup.ServerConnectionBootstrapper();
-        }
-        else
-        {
-        NetworkService.StartClient(ipAddress, port, GameSession.PlayerName, networkStartup.BuildAuthorityMode);
-        }
+		int trackId = 0;
+		if (trackIdInputField != null && int.TryParse(trackIdInputField.text, out int parsedTrack))
+			trackId = parsedTrack;
+		GameSession.TrackId = trackId;
 
-        SwitchToChatScreen();
-    }
+		if (serverAuthToggle.isOn)
+		{
+			NetworkService.StartClient(ipAddress, port, GameSession.PlayerName, NetworkAuthorityMode.ServerAuthoritative);
+		}
+		else
+		{
+			NetworkService.StartClient(ipAddress, port, GameSession.PlayerName, NetworkAuthorityMode.ServerAuthoritative);
+		}
 
-    void OnStartServerBtnClick()
-    {
-        NetworkService.StartServer(5005);
-        SwitchToChatScreen();
-    }
+		SwitchToChatScreen();
+	}
 
-    void SwitchToChatScreen()
-    {
-        ChatScreen.Instance.gameObject.SetActive(true);
-        this.gameObject.SetActive(false);
-    }
+	void OnStartServerBtnClick()
+	{
+		NetworkService.StartServer(5005);
+		SwitchToChatScreen();
+	}
+
+	void SwitchToChatScreen()
+	{
+		ChatScreen.Instance.gameObject.SetActive(true);
+		this.gameObject.SetActive(false);
+	}
 }

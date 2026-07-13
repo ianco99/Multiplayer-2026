@@ -33,7 +33,6 @@ namespace Game
 
 		private const int AttackDamage = 25;
 
-
 		private InteractionMode currentMode = InteractionMode.None;
 		private UnitModel selectedUnit;
 		private CastleModel selectedCastle;

@@ -19,15 +19,9 @@ namespace Gameplay
 	{
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-		private NetworkConsole _console;
 
 		[SerializeField] private bool IsGameServer;
 		[SerializeField] private NetworkAuthorityMode buildAuthorityMode = NetworkAuthorityMode.ClientAuthoritative;
-		[SerializeField] private GameObject itemBoxPrefab;
-		[SerializeField] private GameObject bananaPrefab;
-		[SerializeField] private GameObject oilPatchPrefab;
-		[SerializeField] private GameObject bulletPrefab;
-		[SerializeField] private Transform[] itemBoxSpawns;
 
 		private bool _spawned = false;
 
@@ -51,7 +45,6 @@ namespace Gameplay
 			ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
 			NetworkService.Init();
 			NetworkService.LateInit();
-			_console = new NetworkConsole();
 
 			int port = ParseServerPort();
 			NetworkService.StartServer(port, NetworkAuthorityMode.ServerAuthoritative);
@@ -91,7 +84,6 @@ namespace Gameplay
 			ServiceProvider.Instance.AddService<NetworkService>(new NetworkService());
 			NetworkService.Init();
 			NetworkService.LateInit();
-			_console = new NetworkConsole();
 			EventBus.Subscribe<ProcessPacketEvent<NetServerRedirect>>(OnServerRedirect);
 			EventBus.Subscribe<ProcessPacketEvent<NetGameplayTest>>(OnGameplayTest);
 			EventBus.Subscribe<ProcessPacketEvent<NetHandshakeAcknowledge>>(OnHandshakeAcknowledged);

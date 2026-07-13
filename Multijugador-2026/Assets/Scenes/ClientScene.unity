@@ -733,7 +733,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   connectBtn: {fileID: 396509903}
   startServerBtn: {fileID: 306608487}
-  serverToggle: {fileID: 1237971813}
+  serverAuthToggle: {fileID: 1237971813}
   addressInputField: {fileID: 2123302590}
   portInputField: {fileID: 1178065961}
   usernameInputField: {fileID: 1558557928}
@@ -2507,7 +2507,7 @@ GameObject:
   - component: {fileID: 1237971812}
   - component: {fileID: 1237971813}
   m_Layer: 5
-  m_Name: ServerToggle
+  m_Name: AuthToggle
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2530,10 +2530,10 @@ RectTransform:
   - {fileID: 1823664371}
   m_Father: {fileID: 294039874}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 254.86725, y: 41.29793}
-  m_SizeDelta: {x: 160, y: 20}
+  m_AnchorMin: {x: 0.71875, y: 0.5504017}
+  m_AnchorMax: {x: 0.9175, y: 0.5856394}
+  m_AnchoredPosition: {x: 0.36724854, y: 0.7979317}
+  m_SizeDelta: {x: 1, y: -1}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1237971813
 MonoBehaviour:
@@ -3765,7 +3765,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Server Connection?
+  m_Text: Server Authoritative?
 --- !u!222 &1823664373
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -3973,13 +3973,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NetworkStartup
   IsGameServer: 0
-  carPrefabs:
-  - {fileID: 6766223244974481894, guid: 28904546ee34af6449568dec9a6e43d5, type: 3}
-  itemBoxPrefab: {fileID: 0}
-  bananaPrefab: {fileID: 0}
-  oilPatchPrefab: {fileID: 0}
-  bulletPrefab: {fileID: 0}
-  itemBoxSpawns: []
+  buildAuthorityMode: 0
 --- !u!1 &2097084991
 GameObject:
   m_ObjectHideFlags: 0

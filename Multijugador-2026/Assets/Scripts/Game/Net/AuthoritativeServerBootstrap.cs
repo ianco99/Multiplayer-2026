@@ -7,7 +7,9 @@ namespace Game.Net
     {
         private void Start()
         {
-            SceneManager.LoadScene("GameScene", LoadSceneMode.Additive);
+            Debug.LogError("I AM IN BOOTSTRAP");
+
+            SceneManager.LoadScene("Gameplay", LoadSceneMode.Additive);
         }
     }
 }

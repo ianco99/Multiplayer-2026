@@ -162,12 +162,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Gameplay.NetworkStartup
   IsGameServer: 1
-  buildAuthorityMode: 0
-  itemBoxPrefab: {fileID: 0}
-  bananaPrefab: {fileID: 0}
-  oilPatchPrefab: {fileID: 0}
-  bulletPrefab: {fileID: 0}
-  itemBoxSpawns: []
+  buildAuthorityMode: 1
 --- !u!4 &1586509042
 Transform:
   m_ObjectHideFlags: 0

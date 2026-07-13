@@ -30,7 +30,7 @@ namespace Matchmaker
             ?? @"..\..\..\Server\Server\bin\Release\net8.0\Server.exe";
 
         private readonly string authServerExePath =
-            Environment.GetEnvironmentVariable("AUTH_SERVER_EXE")
+            Environment.GetEnvironmentVariable("UNITY_SERVER_EXE")
             ?? @"..\..\..\..\Multijugador-2026\Builds\AuthoritativeServer\AuthoritativeServer.exe";
 
         //Path is outPath\ServerBuild\ServerBuild.exe

@@ -44,6 +44,11 @@ public class GameManager : MonoBehaviour
 	{
 		EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetUpGame);
 		EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(OnSpawnApproval);
+
+		if (NetworkService.IsServer)
+		{
+			NetworkService.SendGameStart();
+		}
 	}
 
 	private void OnSpawnApproval(in ProcessPacketEvent<NetSpawnApproval> callback)
@@ -96,17 +101,32 @@ public class GameManager : MonoBehaviour
 
 		randomGen = new Random((int)seed);
 
-		if (NetworkService.MyClientId == 0)
+		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
 		{
-			SetUpFaction0();
+			if (NetworkService.MyClientId == 0)
+			{
+				SetUpFaction0();
+			}
+			else
+			{
+				SetUpFaction1();
+			}
+
+			inputManager0.SetUpNetwork(0);
+			inputManager1.SetUpNetwork(1);
 		}
+		//Server auth
 		else
 		{
-			SetUpFaction1();
+			if (NetworkService.IsServer)
+			{
+				SetUpFaction0();
+				SetUpFaction1();
+			}
+			
+			inputManager0.SetUpNetwork(-1);
+			inputManager1.SetUpNetwork(-1);
 		}
-
-		inputManager0.SetUpNetwork(0);
-		inputManager1.SetUpNetwork(1);
 	}
 
 	private void SetUpFaction0()
