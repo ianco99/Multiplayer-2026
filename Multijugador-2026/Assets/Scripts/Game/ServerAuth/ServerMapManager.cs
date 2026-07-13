@@ -82,6 +82,8 @@ namespace Game.ServerAuth
 
 		public bool IsOccupied(Vector2Int coord)
 		{
+			if(cells == null) return false;
+			
 			return InBounds(coord) && cells[coord.x][coord.y].IsOccupied;
 		}
 
@@ -90,6 +92,44 @@ namespace Game.ServerAuth
 			return InBounds(coord) ? cells[coord.x][coord.y].Occupant : null;
 		}
 
+		public List<Vector2Int> GetAvailableMoves(ServerUnitModel unit)
+		{
+			List<Vector2Int> moves = new List<Vector2Int>();
+
+			for (int dx = -1; dx <= 1; dx++)
+			for (int dy = -1; dy <= 1; dy++)
+			{
+				if (dx == 0 && dy == 0) continue;
+
+				Vector2Int coord = new Vector2Int(unit.x + dx, unit.y + dy);
+				if (InBounds(coord) && !IsOccupied(coord))
+				{
+					moves.Add(coord);
+				}
+			}
+
+			return moves;
+		}
+
+		public List<Vector2Int> GetLocalAvailableMoves(Vector2Int unit)
+		{
+			List<Vector2Int> moves = new List<Vector2Int>();
+
+			for (int dx = -1; dx <= 1; dx++)
+			for (int dy = -1; dy <= 1; dy++)
+			{
+				if (dx == 0 && dy == 0) continue;
+
+				Vector2Int coord = new Vector2Int(unit.x + dx, unit.y + dy);
+				if (InBounds(coord) && !IsOccupied(coord))
+				{
+					moves.Add(coord);
+				}
+			}
+
+			return moves;
+		}
+		
 		public bool TryGetCoord(IPlaceable occupant, out Vector2Int coord)
 		{
 			for (int x = 0; x < Width; x++)

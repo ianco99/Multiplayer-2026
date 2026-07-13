@@ -709,9 +709,9 @@ namespace NetBanana.BaseDLL
             SendToServer(packet);
         }
 
-        public void MouseGridInputPacket(int mouseClick, int originX, int originY, int mouseX, int mouseY)
+        public void MouseGridInputPacket(int mouseClick, int mouseX, int mouseY)
         {
-            NetworkPacket packet = PacketFactory.BuildMouseGridInput(mouseClick, originX, originY, mouseX, mouseY);
+            NetworkPacket packet = PacketFactory.BuildMouseGridInput(mouseClick, mouseX, mouseY);
             SendToServer(packet);
         }
 

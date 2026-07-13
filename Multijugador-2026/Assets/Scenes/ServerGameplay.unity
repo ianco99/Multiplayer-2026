@@ -164,6 +164,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 129308024}
+  - component: {fileID: 129308026}
+  - component: {fileID: 129308025}
   m_Layer: 0
   m_Name: InputManager1
   m_TagString: Untagged
@@ -186,6 +188,40 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &129308025
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 129308023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6d67a7ddedae4fae8b93ca29b89bf7b0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.ServerAuth.ClientInputManager
+  serverGameManager: {fileID: 1782100087}
+  serverInputManager: {fileID: 129308026}
+  serverMapManager: {fileID: 171645741}
+  moveMaterial: {fileID: 2100000, guid: f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6, type: 2}
+  createMaterial: {fileID: 2100000, guid: c2d3e4f5061728394a5b6c7d8e9f0102, type: 2}
+  attackMaterial: {fileID: 2100000, guid: b1c2d3e4f5061728394a5b6c7d8e9f01, type: 2}
+--- !u!114 &129308026
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 129308023}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be162a4a2ca3442d9941eb7dca29d08e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.ServerAuth.ServerInputManager
+  serverGameManager: {fileID: 1782100087}
+  serverMapManager: {fileID: 171645741}
+  selectedCoord: {x: 0, y: 0}
+  selectedMode: 0
 --- !u!1 &171645739
 GameObject:
   m_ObjectHideFlags: 0
@@ -1533,6 +1569,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1632262999}
+  - component: {fileID: 1632263000}
   m_Layer: 0
   m_Name: TurnManager
   m_TagString: Untagged
@@ -1555,6 +1592,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1632263000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1632262998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5159a856ae1f47c4bd1a2b834981150f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Game.ServerTurnManager
+  serverGameManager: {fileID: 1782100087}
+  uiObjects:
+  - {fileID: 626971994}
 --- !u!1 &1782100084
 GameObject:
   m_ObjectHideFlags: 0
@@ -1626,6 +1678,7 @@ MonoBehaviour:
   castle1: {fileID: 195331331}
   serverMapManager: {fileID: 171645741}
   currentTurn: 0
+  turnCurrency: 8
 --- !u!1 &1893539852
 GameObject:
   m_ObjectHideFlags: 0

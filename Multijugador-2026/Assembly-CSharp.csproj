@@ -58,6 +58,7 @@
     <Compile Include="Assets\Scripts\Game\ServerAuth\ServerUnitView.cs" />
     <Compile Include="Assets\Scripts\Game\GameManager.cs" />
     <Compile Include="Assets\Scripts\Game\ServerAuth\ClientGameManager.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ClientInputManager.cs" />
     <Compile Include="Assets\Scripts\Console.cs" />
     <Compile Include="Assets\Scripts\Utils\TestDictionaryGUI.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkBehaviour.cs" />
@@ -89,6 +90,7 @@
     <Compile Include="Assets\Scripts\Network\NetworkViewFactory.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkConsole.cs" />
     <Compile Include="Assets\Scripts\Utils\MonoBehaviourSingleton.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ServerInputManager.cs" />
     <Compile Include="Assets\Scripts\Game\ServerAuth\ServerUnitModel.cs" />
     <Compile Include="Assets\Scripts\Network\NetworkSpawnContext.cs" />
     <Compile Include="Assets\Scripts\Game\WinConditionManager.cs" />
@@ -97,6 +99,7 @@
     <Compile Include="Assets\Scripts\Utils\DictionaryGUIDrawer.cs" />
     <Compile Include="Assets\Scripts\Game\View\InteractionMode.cs" />
     <Compile Include="Assets\Scripts\Gameplay\CarController.cs" />
+    <Compile Include="Assets\Scripts\Game\ServerAuth\ServerTurnManager.cs" />
     <None Include="Assets\TextMesh Pro\Shaders\TMPro.cginc" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile Overlay.shader" />
     <None Include="Assets\TextMesh Pro\Shaders\TMP_SDF-Mobile-2-Pass.shader" />

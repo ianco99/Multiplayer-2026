@@ -9,7 +9,7 @@ namespace Game.ServerAuth
 		[Net(10000)] public int x;
 		[Net(10001)] public int y;
 
-		private int ownerId;
+		public int ownerId;
 		public void SetUpNetwork(int ownerId, int faction)
 		{
 			this.ownerId = ownerId;

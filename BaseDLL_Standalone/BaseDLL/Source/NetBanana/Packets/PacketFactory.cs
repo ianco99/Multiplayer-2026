@@ -129,9 +129,9 @@ namespace NetBanana.Packets
 			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, NextIdFor(PacketType.MatchRequest), -1, payload);
 		}
 
-		public NetworkPacket BuildMouseGridInput(int mouseButton, int originX, int originY, int mouseX, int mouseY)
+		public NetworkPacket BuildMouseGridInput(int mouseButton, int mouseX, int mouseY)
 		{
-			byte[] payload = new NetMouseGridInput(mouseButton, originX, originY, mouseX, mouseY).Serialize();
+			byte[] payload = new NetMouseGridInput(mouseButton, mouseX, mouseY).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.MouseGridInput, PacketMetadata.Important,NextIdFor(PacketType.MouseGridInput), NetworkService.MyClientId, payload);
         }
 

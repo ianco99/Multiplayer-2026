@@ -12,16 +12,17 @@ using UnityEngine;
 
 namespace Game
 {
+	public enum InteractionMode
+	{
+		None = -1,
+		Move = 0,
+		Create = 1,
+		Attack = 2,
+		EndTurn = 3
+	}
 	public class InputManager : MonoBehaviour
 	{
-		private enum InteractionMode
-		{
-			None = -1,
-			Move = 0,
-			Create = 1,
-			Attack = 2,
-			EndTurn = 3
-		}
+		
 
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 		EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
@@ -57,43 +58,6 @@ namespace Game
 			this.owner = owner;
 			EventBus.Raise<StartRootEvent>(GetType(), this, owner);
 
-			if (NetworkService.IsServer && IsServerAuthoritative)
-			{
-				EventBus.Subscribe<ProcessPacketEvent<NetMouseGridInput>>(HandleMouseClientInput);
-			}
-		}
-
-		private void HandleMouseClientInput(in ProcessPacketEvent<NetMouseGridInput> callback)
-		{
-			if (callback.packet.clientId != owner)
-				return;
-
-			if (gameManager.currentTurn != owner)
-				return;
-
-			InteractionMode mode = (InteractionMode)callback.message.mouseClick;
-
-			if (mode == InteractionMode.EndTurn)
-			{
-				Spend(currentTurnCurrency);
-				return;
-			}
-
-			if (!CanAfford(CostFor(mode)))
-				return;
-
-			Vector2Int origin = new Vector2Int(callback.message.originX, callback.message.originY);
-			Vector2Int target = new Vector2Int(callback.message.mouseWorldPosX, callback.message.mouseWorldPosY);
-
-			UnitModel actingUnit = mapManager.GetOccupant(origin) as UnitModel;
-
-			if (actingUnit == null || actingUnit.ownerId != owner)
-				return;
-
-			if (!IsLegalTarget(actingUnit, mode, target))
-				return;
-
-			Execute(actingUnit, mode, target);
 		}
 
 		private void Update()
@@ -129,12 +93,6 @@ namespace Game
 
 		private void EndTurn()
 		{
-			if (IsServerAuthoritative)
-			{
-				NetworkService.MouseGridInputPacket((int)InteractionMode.EndTurn, 0, 0, 0, 0);
-				return;
-			}
-
 			Spend(currentTurnCurrency);
 		}
 
@@ -176,12 +134,6 @@ namespace Game
 
 		private void Submit(InteractionMode mode, Vector2Int target)
 		{
-			if (IsServerAuthoritative)
-			{
-				NetworkService.MouseGridInputPacket((int)mode, selectedUnit.x, selectedUnit.y, target.x, target.y);
-				return;
-			}
-
 			Execute(selectedUnit, mode, target);
 		}
 

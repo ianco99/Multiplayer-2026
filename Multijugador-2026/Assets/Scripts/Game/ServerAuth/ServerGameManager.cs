@@ -25,7 +25,7 @@ public class ServerGameManager : MonoBehaviour
 	[SerializeField] private ServerMapManager serverMapManager;
 	
 	[Net(10000)] public int currentTurn;
-
+	[Net(10001)] public int turnCurrency = 8;
 	
 	private long seed;
 
