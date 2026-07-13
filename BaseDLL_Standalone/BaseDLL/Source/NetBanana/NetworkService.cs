@@ -541,6 +541,8 @@ namespace NetBanana.BaseDLL
             }
         }
 
+    
+
         public void ReplicateValuePacket(List<int> path, object newValue, Type valueType, PacketMetadata metadata)
         {
             NetworkPacket packet = PacketFactory.BuildReplicate(path, newValue, valueType, metadata);
@@ -689,6 +691,13 @@ namespace NetBanana.BaseDLL
             SendToServer(packet);
         }
 
+        public void MouseGridInputPacket(int mouseClick, int mouseX, int mouseY)
+        {
+            NetworkPacket packet = PacketFactory.BuildMouseGridInput(mouseClick, mouseX, mouseY);
+            SendToServer(packet);
+        }
+
+        //LEAN MIRA ESTO
         public void RegisterPacketType(int id, IMessage prototype, IMessageHandler handler)
         {
             PacketType packetType = new PacketType(id);

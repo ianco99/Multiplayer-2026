@@ -1,8 +1,11 @@
 using System.Collections.Generic;
 using Game.Model;
 using Game.Simulation;
+using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
+using NetBanana.Events;
+using NetBanana.Reflection;
 using UnityEngine;
 
 public class Cell
@@ -18,6 +21,7 @@ public class Cell
 public class MapManager : MonoBehaviour
 {
 	private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+	private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 	
 
 	public int Width;
@@ -27,7 +31,7 @@ public class MapManager : MonoBehaviour
 	[SerializeField] private Material whiteMaterial;
 
 	[SerializeField] private GameManager gameManager;
-	public Cell[,] cells;
+	[Net(10010)] public Cell[,] cells;
 
 	void Awake()
 	{
@@ -35,6 +39,10 @@ public class MapManager : MonoBehaviour
 		Height = GameRules.MapSize;
 
 		cells = new Cell[Width, Height];
+		
+		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+			EventBus.Raise<StartRootEvent>(GetType(), this, -1);
+			
 		for (int x = 0; x < Width; x++)
 		for (int y = 0; y < Height; y++)
 		{
@@ -117,6 +125,9 @@ public class MapManager : MonoBehaviour
 
 	public bool PlaceOccupant(IPlaceable occupant, Vector2Int coord)
 	{
+		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative && !NetworkService.IsServer)
+			return false;
+		
 		if (occupant == null || !InBounds(coord) || IsOccupied(coord)) return false;
 
 		cells[coord.x, coord.y].Occupant = occupant;
@@ -127,12 +138,18 @@ public class MapManager : MonoBehaviour
 
 	public void RemoveOccupant(Vector2Int coord)
 	{
+		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative && !NetworkService.IsServer)
+			return;
+		
 		if (!InBounds(coord)) return;
 		cells[coord.x, coord.y].Occupant = null;
 	}
 
 	public bool MoveOccupant(IPlaceable occupant, Vector2Int to)
 	{
+		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative && !NetworkService.IsServer)
+			return false;
+		
 		if (occupant == null || !InBounds(to) || IsOccupied(to)) return false;
 
 		if (TryGetCoord(occupant, out Vector2Int from))

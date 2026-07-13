@@ -1,9 +1,9 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using Game;
 using Game.Model;
 using Gameplay;
-using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
@@ -11,7 +11,9 @@ using NetBanana.Messages;
 using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Reflection;
 using TMPro;
+using Unity.VisualScripting;
 using UnityEngine;
+using EventBus = ianco99.ToolBox.Events.EventBus;
 using Quaternion = System.Numerics.Quaternion;
 using Random = System.Random;
 using Vector3 = System.Numerics.Vector3;
@@ -45,8 +47,20 @@ public class GameManager : MonoBehaviour
 		EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetUpGame);
 		EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(OnSpawnApproval);
 
+		Debug.LogError("1: Server");
+		StartCoroutine(WaitForReconnect());
+	}
+
+	private IEnumerator WaitForReconnect()
+	{
+		Debug.LogError("2: Server entered");
+		yield return new WaitForSeconds(8.0f);
+
+		Debug.LogError("3: Server entered");
 		if (NetworkService.IsServer)
 		{
+			Debug.LogError("4: Server entered");
+
 			NetworkService.SendGameStart();
 		}
 	}
@@ -101,7 +115,7 @@ public class GameManager : MonoBehaviour
 
 		randomGen = new Random((int)seed);
 
-		if(NetworkService.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
+		if (NetworkService.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
 		{
 			if (NetworkService.MyClientId == 0)
 			{
@@ -123,7 +137,7 @@ public class GameManager : MonoBehaviour
 				SetUpFaction0();
 				SetUpFaction1();
 			}
-			
+
 			inputManager0.SetUpNetwork(-1);
 			inputManager1.SetUpNetwork(-1);
 		}
@@ -169,7 +183,6 @@ public class GameManager : MonoBehaviour
 			NetworkService.SpawnRequestPacket(1, new Vector3(unitsToAdd[i].x, castle1.position.y, unitsToAdd[i].y),
 				GetNumerics(UnityEngine.Quaternion.identity));
 		}
-
 	}
 
 	private void SetUpFaction1()

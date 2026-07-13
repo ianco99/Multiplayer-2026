@@ -2,7 +2,6 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
-using NetBanana.Logs;
 using NetBanana.Packets;
 using System;
 using System.Collections.Generic;

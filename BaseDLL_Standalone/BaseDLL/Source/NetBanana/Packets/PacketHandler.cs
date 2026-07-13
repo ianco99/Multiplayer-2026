@@ -56,6 +56,8 @@ namespace NetBanana
                 { PacketType.CommandRequest.Value, new NetCommandRequest() },
                 { PacketType.CommandRejected.Value, new NetCommandRejected() },
 
+                { PacketType.MouseGridInput.Value, new NetMouseGridInput() },
+
                 { PacketType.ReplicateField.Value, new NetReplicate() },
                 { PacketType.ReplicateSByte.Value, new NetReplicateSByte() },
                 { PacketType.ReplicateByte.Value, new NetReplicateByte() },

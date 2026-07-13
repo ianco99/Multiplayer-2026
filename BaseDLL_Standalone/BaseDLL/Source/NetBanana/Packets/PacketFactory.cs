@@ -9,6 +9,7 @@ using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Logs;
 using NetBanana.Messages;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
 using NetBanana.Reflection;
@@ -128,7 +129,14 @@ namespace NetBanana.Packets
 			return _packetPool.Get<NetworkPacket>(PacketType.MatchRequest, PacketMetadata.Critical, NextIdFor(PacketType.MatchRequest), -1, payload);
 		}
 
-		public NetworkPacket BuildMatchFound(string ip, int port)
+		public NetworkPacket BuildMouseGridInput(int mouseButton, int mouseX, int mouseY)
+		{
+			byte[] payload = new NetMouseGridInput(mouseButton, mouseX, mouseY).Serialize();
+			return _packetPool.Get<NetworkPacket>(PacketType.MouseGridInput, PacketMetadata.Important,NextIdFor(PacketType.MouseGridInput), -1, payload);
+        }
+
+
+        public NetworkPacket BuildMatchFound(string ip, int port)
 		{
 			byte[] payload = new NetMatchFound(ip, port).Serialize();
 			return _packetPool.Get<NetworkPacket>(PacketType.MatchFound, PacketMetadata.Critical, NextIdFor(PacketType.MatchFound), -1, payload);

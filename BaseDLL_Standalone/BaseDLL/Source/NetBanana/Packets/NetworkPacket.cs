@@ -51,6 +51,9 @@ namespace NetBanana.Packets
 		public static readonly PacketType CommandRequest = new PacketType(124);
 		public static readonly PacketType CommandRejected = new PacketType(125);
 
+		//ServAuthGameplay
+		public static readonly PacketType MouseGridInput = new PacketType(150);
+
 
 		//Replication
 		public static readonly PacketType ReplicateField = new PacketType(200);

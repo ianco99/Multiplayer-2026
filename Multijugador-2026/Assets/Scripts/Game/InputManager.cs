@@ -1,10 +1,12 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using Game.Model;
 using Game.Simulation;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Reflection;
 using UnityEngine;
 
@@ -14,10 +16,10 @@ namespace Game
 	{
 		private enum InteractionMode
 		{
-			None,
-			Move,
-			Attack,
-			Create
+			None = -1,
+			Move = 0,
+			Create = 1,
+			Attack = 2
 		}
 
 		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -41,6 +43,19 @@ namespace Game
 
 		public int turnCurrency = 8;
 		[Net(10)] public int currentTurnCurrency = 0;
+
+		private void Awake()
+		{
+			if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+			{
+				EventBus.Subscribe<ProcessPacketEvent<NetMouseGridInput>>(HandleMouseClientInput);
+			}
+		}
+
+		private void HandleMouseClientInput(in ProcessPacketEvent<NetMouseGridInput> callback)
+		{
+			
+		}
 
 		private void Update()
 		{
@@ -91,7 +106,17 @@ namespace Game
 			if (selectedUnit != null && currentMode == mode &&
 			    TryResolveTarget(mode, hit, hitUnit, out Vector2Int target))
 			{
-				Execute(mode, target);
+				//Send input
+				if (!NetworkService.IsServer &&
+				    NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+				{
+					NetworkService.MouseGridInputPacket((int)mode,target.x, target.y);					
+				}
+				else if (NetworkService.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
+				{
+					Execute(mode, target);
+				}
+
 				ClearSelection();
 				return;
 			}
@@ -101,7 +126,17 @@ namespace Game
 			if (selectedUnit != null && currentMode == mode &&
 			    TryResolveTarget(mode, hit, hitCastle, out Vector2Int targetCastle))
 			{
-				Execute(mode, targetCastle);
+				//Send input
+				if (!NetworkService.IsServer &&
+				    NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+				{
+					NetworkService.MouseGridInputPacket((int)mode,targetCastle.x, targetCastle.y);					
+				}
+				else if (NetworkService.AuthorityMode == NetworkAuthorityMode.ClientAuthoritative)
+				{
+					Execute(mode, targetCastle);
+					
+				}
 				ClearSelection();
 			}
 
@@ -201,13 +236,29 @@ namespace Game
 
 				if (occupant is UnitModel unitTarget)
 				{
-					selectedUnit.Attack(unitTarget);
-					Spend(GameRules.AttackCost);
+					if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+					{
+						
+					}
+					else
+					{
+						selectedUnit.Attack(unitTarget);
+						Spend(GameRules.AttackCost);
+					}
+					
 				}
 				else if (occupant is CastleModel castleTarget)
 				{
-					selectedUnit.Attack(castleTarget);
-					Spend(GameRules.AttackCost);
+					if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+					{
+						
+					}
+					else
+					{
+						selectedUnit.Attack(castleTarget);
+                        					Spend(GameRules.AttackCost);
+					}
+					
 				}
 
 				return;
@@ -215,20 +266,37 @@ namespace Game
 
 			if (mode == InteractionMode.Create)
 			{
-				Vector3 spawnWorld = mapManager.GridToWorld(coord);
-				spawnWorld.y = selectedUnit.transform.position.y;
-				NetworkService.SpawnRequestPacket(1, GameManager.GetNumerics(spawnWorld),
-					GameManager.GetNumerics(Quaternion.identity));
+				if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+				{
+						
+				}
+				else
+				{
+					Vector3 spawnWorld = mapManager.GridToWorld(coord);
+					spawnWorld.y = selectedUnit.transform.position.y;
+					NetworkService.SpawnRequestPacket(1, GameManager.GetNumerics(spawnWorld),
+						GameManager.GetNumerics(Quaternion.identity));
 
-				Spend(GameRules.CreateCost);
+					Spend(GameRules.CreateCost);
+				}
+
+				
 				return;
 			}
 
 			if (mapManager.IsOccupied(coord)) return;
 
-			selectedUnit.Move(coord);
+			if (NetworkService.IsServer && NetworkService.AuthorityMode == NetworkAuthorityMode.ServerAuthoritative)
+			{
+						
+			}
+			else
+			{
+				selectedUnit.Move(coord);
 
-			Spend(GameRules.MoveCost);
+				Spend(GameRules.MoveCost);
+			}
+			
 		}
 
 		public List<Vector2Int> GetAttackableEnemies(UnitModel unit)
