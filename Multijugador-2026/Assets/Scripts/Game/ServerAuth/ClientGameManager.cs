@@ -4,7 +4,6 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Events;
 using NetBanana.Messages;
-using NetBanana.Messages.ArchitecturalTypes;
 using UnityEngine;
 
 namespace Game.ServerAuth
@@ -12,13 +11,13 @@ namespace Game.ServerAuth
 	public class ClientGameManager : MonoBehaviour
 	{
 		[SerializeField] private ServerGameManager serverGameManager;
+		[SerializeField] private ServerMapManager serverMapManager;
 		private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 		private void Awake()
 		{
 			if (GameSession.bootstrappedSession)
 				return;
-			
-			EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(SetupGame);
+
 			EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(HandleSpawnEvent);
 		}
 
@@ -43,7 +42,7 @@ namespace Game.ServerAuth
 					if (callback.message.TypeId == 2 || callback.message.TypeId == 3)
 					{
 						ServerUnitModel unit = daata.GetComponent<ServerUnitModel>();
-						unit.SetUpNetwork(callback.message.OwnerClientId, callback.message.TypeId);
+						unit.SetUpNetwork(serverMapManager,callback.message.OwnerClientId, callback.message.TypeId);
 					}
 					else if (callback.message.TypeId == 0 || callback.message.TypeId == 1)
 					{
@@ -52,12 +51,6 @@ namespace Game.ServerAuth
 					}
 				}
 			}
-		}
-
-		private void SetupGame(in ProcessPacketEvent<NetGameStart> callback)
-		{
-			serverGameManager.SetUpNetwork();
-
 		}
 	}
 }

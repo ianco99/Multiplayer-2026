@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using Game.Model;
+using Game.Simulation;
 using Gameplay;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
@@ -17,8 +18,9 @@ namespace Game.ServerAuth
 		[SerializeField] private ServerGameManager serverGameManager;
 		[SerializeField] private ServerMapManager serverMapManager;
 
-		[Net(10001)] public Vector2Int selectedCoord;
-		[Net(10002)] public InteractionMode selectedMode = InteractionMode.None;
+		[Net(10001)] public int selectedCoordX;
+		[Net(10002)] public int selectedCoordY;
+		[Net(10003)] public int selectedMode = -1;
 
 		private void Awake()
 		{
@@ -27,18 +29,21 @@ namespace Game.ServerAuth
 
 		private void OnGameStart(in ProcessPacketEvent<NetGameStart> callback)
 		{
+			EventBus.Raise<StartRootEvent>(GetType(), this, -1);
+
 			if (GameSession.bootstrappedSession)
-			{
 				EventBus.Subscribe<ProcessPacketEvent<NetMouseGridInput>>(HandleClientInteraction);
-			}
 		}
 
 		private void HandleClientInteraction(in ProcessPacketEvent<NetMouseGridInput> callback)
 		{
+			Debug.LogError("Handling packet from client: " + callback.packet.clientId);
 			if (callback.packet.clientId != serverGameManager.currentTurn)
 				return;
-			
-			selectedMode = InteractionMode.None;
+
+			Debug.LogError("Received ClientInteraction");
+
+
 			OnMouseInputHandle(callback);
 		}
 
@@ -70,18 +75,23 @@ namespace Game.ServerAuth
 					throw new ArgumentOutOfRangeException();
 			}
 
-			if (selectedCoord == Vector2Int.zero)
+			Debug.LogError("Could afford everything");
+			if (new Vector2Int(selectedCoordX, selectedCoordY) == Vector2Int.zero)
 			{
+				Debug.LogError("No selection");
 				IPlaceable occupant = serverMapManager.GetOccupant(new Vector2Int(callback.message.mouseWorldPosX,
 					callback.message.mouseWorldPosY));
 
+				Debug.LogError("Gotten occupant in " + occupant.GetX() + ", " + occupant.GetY());
 				if (occupant is ServerUnitModel unit)
 				{
-					if (unit.ownerId == callback.packet.clientId)
+					Debug.LogError("Occupant is unit: " + unit.factionId);
+					if (unit.factionId == callback.packet.clientId)
 					{
-						selectedCoord = new Vector2Int(callback.message.mouseWorldPosX,
-							callback.message.mouseWorldPosY);
-						selectedMode = (InteractionMode)callback.message.mouseClick;
+						Debug.LogError("Occupant is mine");
+						selectedCoordX = callback.message.mouseWorldPosX;
+						selectedCoordY = callback.message.mouseWorldPosY;
+						selectedMode = callback.message.mouseClick;
 					}
 				}
 			}
@@ -90,7 +100,8 @@ namespace Game.ServerAuth
 				Vector2Int target =
 					new Vector2Int(callback.message.mouseWorldPosX, callback.message.mouseWorldPosY);
 
-				ServerUnitModel actingUnit = serverMapManager.GetOccupant(selectedCoord) as ServerUnitModel;
+				ServerUnitModel actingUnit =
+					serverMapManager.GetOccupant(new Vector2Int(selectedCoordX, selectedCoordY)) as ServerUnitModel;
 
 				if (actingUnit == null || actingUnit.ownerId != callback.packet.clientId)
 					return;
@@ -98,12 +109,19 @@ namespace Game.ServerAuth
 				if (!IsLegalTarget(actingUnit, interactionMode, target))
 					return;
 
+				Debug.LogError("Executing action");
 				Execute(actingUnit, interactionMode, target);
 			}
 		}
 
 		private void Execute(ServerUnitModel unit, InteractionMode mode, Vector2Int coord)
 		{
+			if (serverMapManager.IsOccupied(coord)) return;
+
+			Debug.LogError("Executing not occupied action");
+			unit.Move(coord);
+
+			Spend(GameRules.MoveCost);
 		}
 
 		private bool IsLegalTarget(ServerUnitModel unit, InteractionMode mode, Vector2Int target)
@@ -163,6 +181,11 @@ namespace Game.ServerAuth
 			}
 
 			return enemies;
+		}
+
+		public void Spend(int cost)
+		{
+			serverGameManager.turnCurrency -= cost;
 		}
 
 		public bool CanAfford(int cost)

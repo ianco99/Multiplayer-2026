@@ -1,12 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
 using Game.Model;
+using ianco99.ToolBox.Services;
+using NetBanana.BaseDLL;
 using UnityEngine;
 
 namespace Game.ServerAuth
 {
 	public class ClientInputManager : MonoBehaviour
 	{
+		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+		
 		[SerializeField] private ServerGameManager serverGameManager;
 		[SerializeField] private ServerInputManager serverInputManager;
 		[SerializeField] private ServerMapManager serverMapManager;
@@ -18,16 +22,55 @@ namespace Game.ServerAuth
 
 		private void Update()
 		{
-			if (serverInputManager.selectedMode != InteractionMode.None)
+			if (serverInputManager.selectedMode != (int)InteractionMode.None)
 			{
-				if (serverInputManager.selectedMode == InteractionMode.Attack)
+				if (serverInputManager.selectedMode == (int)InteractionMode.Attack)
 				{
-					Highlight(GetAttackableEnemies(serverInputManager.selectedCoord, serverGameManager.currentTurn), attackMaterial);
+					Highlight(GetAttackableEnemies(new Vector2Int(serverInputManager.selectedCoordX, serverInputManager.selectedCoordY), serverGameManager.currentTurn), attackMaterial);
 				}
-				else if (serverInputManager.selectedMode == InteractionMode.Create)
-					Highlight(serverMapManager.GetLocalAvailableMoves(serverInputManager.selectedCoord), createMaterial);
+				else if (serverInputManager.selectedMode == (int)InteractionMode.Create)
+					Highlight(serverMapManager.GetLocalAvailableMoves(new Vector2Int(serverInputManager.selectedCoordX, serverInputManager.selectedCoordY)), createMaterial);
 				else
-					Highlight(serverMapManager.GetLocalAvailableMoves(serverInputManager.selectedCoord), moveMaterial);
+					Highlight(serverMapManager.GetLocalAvailableMoves(new Vector2Int(serverInputManager.selectedCoordX, serverInputManager.selectedCoordY)), moveMaterial);
+			}
+
+			if (serverGameManager.currentTurn != NetworkService.MyClientId)
+				return;
+			
+			if (Input.GetMouseButtonDown(0))
+				HandleClick(0);
+			else if (Input.GetMouseButtonDown(1))
+				HandleClick(2);
+			else if (Input.GetMouseButtonDown(2))
+				HandleClick(1);
+		}
+
+		private void HandleClick(int click)
+		{
+			Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+			if (!Physics.Raycast(ray, out RaycastHit hit))
+			{
+				return;
+			}
+
+			ServerUnitModel hitUnit = hit.collider.GetComponentInParent<ServerUnitModel>();
+
+			if (hitUnit != null)
+			{
+				Vector2Int clickPos = serverMapManager.WorldToGrid(hit.collider.transform.position);
+				Debug.LogError("Sending click");
+				NetworkService.MouseGridInputPacket(click, clickPos.x, clickPos.y);
+				return;
+			}
+
+			CastleModel hitCastle = hit.collider.GetComponentInParent<CastleModel>();
+
+			if (hitCastle != null)
+			{
+				Vector2Int clickPos = serverMapManager.WorldToGrid(hit.collider.transform.position);
+				Debug.LogError("Sending click");
+				NetworkService.MouseGridInputPacket(click, clickPos.x, clickPos.y);
+				return;
 			}
 		}
 

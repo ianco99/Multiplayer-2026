@@ -8,6 +8,7 @@ using ianco99.ToolBox.Services;
 using NetBanana.BaseDLL;
 using NetBanana.Events;
 using NetBanana.Messages;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Reflection;
 using UnityEngine;
 using Quaternion = System.Numerics.Quaternion;
@@ -33,12 +34,18 @@ public class ServerGameManager : MonoBehaviour
 	
 	private void Awake()
 	{
-			
+		EventBus.Subscribe<ProcessPacketEvent<NetGameStart>>(OnGameStart);
+
 		if (GameSession.bootstrappedSession)
 		{
 			EventBus.Subscribe<ProcessPacketEvent<NetSpawnApproval>>(HandleSpawnEvent);
 			StartCoroutine(WaitForConnections());
 		}
+	}
+
+	private void OnGameStart(in ProcessPacketEvent<NetGameStart> callback)
+	{
+		EventBus.Raise<StartRootEvent>(GetType(), this, -1);
 	}
 
 	private void HandleSpawnEvent(in ProcessPacketEvent<NetSpawnApproval> callback)
@@ -62,7 +69,7 @@ public class ServerGameManager : MonoBehaviour
 				if (callback.message.TypeId == 2 || callback.message.TypeId == 3)
 				{
 					ServerUnitModel unit = daata.GetComponent<ServerUnitModel>();
-					unit.SetUpNetwork(callback.message.OwnerClientId, callback.message.TypeId);
+					unit.SetUpNetwork(serverMapManager,callback.message.OwnerClientId, callback.message.TypeId);
 
 					serverMapManager.PlaceOccupant(unit, serverMapManager.WorldToGrid(data));
 				}
@@ -77,11 +84,6 @@ public class ServerGameManager : MonoBehaviour
 		}
 	}
 
-	public void SetUpNetwork()
-	{
-		EventBus.Raise<StartRootEvent>(GetType(), this, -1);
-	}
-	
 	private IEnumerator WaitForConnections()
 	{
 		yield return new WaitForSeconds(10.0f);
