@@ -1,49 +1,61 @@
-﻿using NetBanana.Logs;
+using System.IO;
 using NetBanana.Packets;
-using System.Collections.Generic;
-using System.Text;
 
-namespace NetBanana.Messages
+namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public class NetHandShake : BaseMessage
+    public sealed class NetHandShake : NetMessage
     {
-        public string clientName;
+        public const int PROTOCOL_VERSION = 2;
 
-        public NetHandShake(string b) : base(PacketType.HandshakeClient)
+        private string clientName;
+        private int authority;
+        private int transport;
+        private int purpose;
+        private int matchID;
+        private int protocolVersion;
+
+        public override PacketType PacketType => PacketType.HandshakeClient;
+        public string ClientName => clientName;
+        public int Authority => authority;
+        public int Transport => transport;
+        public int Purpose => purpose;
+        public int MatchID => matchID;
+        public int ProtocolVersion => protocolVersion;
+
+        public NetHandShake()
         {
-            clientName = b;
+            clientName = string.Empty;
+            protocolVersion = PROTOCOL_VERSION;
         }
 
-        public NetHandShake() : base(PacketType.HandshakeClient)
+        public NetHandShake(string clientName, int authority, int transport, int purpose, int matchID)
         {
-            clientName = null;
+            this.clientName = clientName;
+            this.authority = authority;
+            this.transport = transport;
+            this.purpose = purpose;
+            this.matchID = matchID;
+            protocolVersion = PROTOCOL_VERSION;
         }
 
-        public override byte[] Serialize()
+        protected override void Write(BinaryWriter writer)
         {
-            List<byte> outData = new List<byte>();
-
-            outData.AddRange(Encoding.UTF8.GetBytes(clientName));
-
-            return outData.ToArray();
+            WriteNullableString(writer, clientName);
+            writer.Write(authority);
+            writer.Write(transport);
+            writer.Write(purpose);
+            writer.Write(matchID);
+            writer.Write(protocolVersion);
         }
 
-        public override void LoadData(byte[] message)
+        protected override void Read(BinaryReader reader)
         {
-            List<byte> outData = new List<byte>();
-
-            for (int i = 0; i < message.Length; i++)
-            {
-                outData.Add(message[i]);
-            }
-
-            string nameData = Encoding.UTF8.GetString(outData.ToArray());
-            clientName = nameData;
-        }
-
-        public override void LogData()
-        {
-            NetBananaConsole.Log($"NETHANDSHAKE: {clientName}");
+            clientName = ReadNullableString(reader);
+            authority = reader.ReadInt32();
+            transport = reader.ReadInt32();
+            purpose = reader.ReadInt32();
+            matchID = reader.ReadInt32();
+            protocolVersion = reader.ReadInt32();
         }
     }
 }

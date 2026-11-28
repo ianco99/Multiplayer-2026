@@ -1,65 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateDecimal : NetReplicate
+    public sealed class NetReplicateDecimal : NetReplicate
     {
-        private decimal newValue;
-        public override PacketType GetReplicationType()
-        {
-            //useful in message handler
-            return PacketType.ReplicateDecimal;
-        }
-        public NetReplicateDecimal(List<int> path, decimal newValue) : base(path)
-        {
-            this.newValue = newValue;
-        }
+        private decimal value;
 
-        public NetReplicateDecimal()
+        public override PacketType PacketType => PacketType.ReplicateDecimal;
+        public override Type ValueType => typeof(decimal);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            newValue = default;
+            this.value = (decimal)value;
         }
 
-        public override byte[] Serialize()
+        protected override void WriteValue(BinaryWriter writer)
         {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            int[] bits = decimal.GetBits(newValue);
-            for (int i = 0; i < bits.Length; i++)
-            {
-                output.AddRange(BitConverter.GetBytes(bits[i]));
-            }
-            return output.ToArray();
+            writer.Write(value);
         }
 
-        public override void LoadData(byte[] message)
+        protected override void ReadValue(BinaryReader reader)
         {
-            base.LoadData(message);
-
-            int offset = 4 + 4 * path.Count;
-            int[] bits = new int[4];
-            for (int i = 0; i < bits.Length; i++)
-            {
-                bits[i] = BitConverter.ToInt32(message, offset + i * 4);
-            }
-            newValue = new decimal(bits);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (decimal)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(decimal);
+            value = reader.ReadDecimal();
         }
     }
 }

@@ -1,54 +1,30 @@
-﻿using NetBanana.Packets;
-using System.Collections.Generic;
+using System;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateByte : NetReplicate
+    public sealed class NetReplicateByte : NetReplicate
     {
-        private byte newValue;
-        public override PacketType GetReplicationType()
+        private byte value;
+
+        public override PacketType PacketType => PacketType.ReplicateByte;
+        public override Type ValueType => typeof(byte);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            return PacketType.ReplicateByte;
+            this.value = (byte)value;
         }
 
-        public NetReplicateByte(List<int> path, byte newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateByte()
+        protected override void ReadValue(BinaryReader reader)
         {
-            this.newValue = default;
-        }
-
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.Add(newValue);
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = message[4 + 4 * path.Count];
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (byte)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(byte);
+            value = reader.ReadByte();
         }
     }
 }

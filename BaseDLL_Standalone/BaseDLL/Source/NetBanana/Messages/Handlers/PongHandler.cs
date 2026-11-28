@@ -1,20 +1,21 @@
-﻿using ianco99.ToolBox.Services;
-using NetBanana.Logs;
-using System;
-using System.Net;
+using ianco99.ToolBox.Services;
+using NetBanana.Connections;
+using NetBanana.Messages.ArchitecturalTypes;
+using NetBanana.Packets;
+using NetBanana.Ping;
 
 namespace NetBanana.Messages.Handlers
 {
-    public class PongHandler : IMessageHandler
+    public sealed class PongHandler : IMessageHandler
     {
-        ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
-        
-        public void Handle(IMessage message, IPEndPoint ip)
-        {
-            TimeSpan diff = DateTime.UtcNow - ClientManager.lastPong;
-            ClientManager.lastPong = DateTime.UtcNow;
+        private PingMonitor PingMonitor => ServiceProvider.Instance.GetService<PingMonitor>();
 
-            NetBananaConsole.Log("MS: " + diff.Milliseconds);
+        private readonly NetPong message = new NetPong();
+
+        public void Handle(Peer peer, NetworkPacket packet)
+        {
+            message.LoadData(packet.Payload);
+            PingMonitor.OnPong(peer, message.EchoedTicks);
         }
     }
 }

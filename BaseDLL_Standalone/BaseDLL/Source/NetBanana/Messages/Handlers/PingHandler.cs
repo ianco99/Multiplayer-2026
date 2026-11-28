@@ -1,19 +1,21 @@
-using System.Net;
 using ianco99.ToolBox.Services;
-using NetBanana.BaseDLL;
+using NetBanana.Connections;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Packets;
+using NetBanana.Ping;
 
 namespace NetBanana.Messages.Handlers
 {
-    public class PingHandler : IMessageHandler
+    public sealed class PingHandler : IMessageHandler
     {
-        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        PacketFactory PacketFactory => ServiceProvider.Instance.GetService<PacketFactory>();
+        private PingMonitor PingMonitor => ServiceProvider.Instance.GetService<PingMonitor>();
 
-        public void Handle(IMessage message, IPEndPoint ip)
+        private readonly NetPing message = new NetPing();
+
+        public void Handle(Peer peer, NetworkPacket packet)
         {
-            NetworkPacket packet = PacketFactory.BuildPong(NetworkService.MyClientId);
-            NetworkService.SendToConnection(packet, ip);
+            message.LoadData(packet.Payload);
+            PingMonitor.OnPing(peer, message.SentTicks);
         }
     }
 }

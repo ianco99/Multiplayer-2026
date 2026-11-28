@@ -45,7 +45,7 @@ ServerBuild/
 ExportedObj/
 .consulo/
 *.unityproj
-*.sln
+Multijugador-2026/*.sln
 *.suo
 *.tmp
 *.user
@@ -103,3 +103,15 @@ InitTestScene*.unity*
 
 Multijugador-2026_clone_0
 Multijugador-2026_clone_1
+
+# Final repo hygiene
+**/bin/
+**/obj/
+Multijugador-2026/*.csproj
+Multijugador-2026/*.slnx
+*.zip
+Builds/
+Release/
+BaseDLL_Standalone/BaseDLL.sln
+Matchmaker/Matchmaker/Matchmaker.sln
+Server/Server/Server.sln

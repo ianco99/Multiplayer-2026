@@ -1,275 +1,122 @@
-using ianco99.ToolBox.Events;
-using ianco99.ToolBox.Services;
-using NetBanana.BaseDLL;
-using NetBanana.Events;
-using NetBanana.Packets;
-using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Security.Cryptography;
+using ianco99.ToolBox.Services;
+using NetBanana.Packets;
 
 namespace NetBanana.Security
 {
-    internal sealed class NetworkMessageSecurity
+    public sealed class NetworkRandomRegistry : IService
     {
-        public long key;
-        public NetworkRandomNumberGenerator ivGenerator;
-        public Dictionary<uint, long> generatedIvs = new Dictionary<uint, long>();
-        public uint nextExpectedPacketId = 0;
-    }
+        private const int STREAM_SHIFT = 1;
+        private const int PACKET_ID_SHIFT = 3;
+        private const int SEED_BYTES = 8;
 
-    internal sealed class NetworkRandomRegistry : IService
-    {
-        public bool IsPersistance => true;
+        public bool IsPersistance => false;
 
-        EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        private readonly Dictionary<int, ConnectionCipher> cipherByConnectionID;
+        private readonly RandomNumberGenerator seedGenerator;
 
-        private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToEncryption =
-            new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
-
-        private Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>> clientToDecryption =
-            new Dictionary<int, Dictionary<PacketType, NetworkMessageSecurity>>();
-
-        private Dictionary<int, Dictionary<PacketType, List<int>>> checksums = new Dictionary<int, Dictionary<PacketType, List<int>>>();
-
-        private List<PacketType> packetTypesToSecure = new List<PacketType>();
-
-        private long _seed;
-
-        private byte[] byteBuffer = new byte[8];
-        private long _longBuffer = 0;
-
-        private Dictionary<int, NetworkRandomNumberGenerator> randomGenerator =
-            new Dictionary<int, NetworkRandomNumberGenerator>();
-
-
-        internal NetworkRandomRegistry()
+        public NetworkRandomRegistry()
         {
-            EventBus.Subscribe<CreatedPacketTypeClassEvent>(HandlePacketTypeClassCreated);
+            cipherByConnectionID = new Dictionary<int, ConnectionCipher>();
+            seedGenerator = RandomNumberGenerator.Create();
         }
 
-        public void SetSeed(long seed, int clientid, bool isServer) // ADDED isServer
+        public long CreateConnectionSeed()
         {
-            _seed = seed;
+            byte[] seedBytes = new byte[SEED_BYTES];
+            seedGenerator.GetBytes(seedBytes);
+            return System.BitConverter.ToInt64(seedBytes, 0);
+        }
 
-            foreach (KeyValuePair<int, Client> item in NetworkService.Connections)
+        public void Configure(int connectionID, long seed)
+        {
+            Remove(connectionID);
+
+            NetworkRandomNumberGenerator keyGenerator = new NetworkRandomNumberGenerator(seed);
+            Aes aes = Aes.Create();
+            aes.Key = keyGenerator.GetKey();
+            aes.Mode = CipherMode.CBC;
+            aes.Padding = PaddingMode.PKCS7;
+
+            cipherByConnectionID.Add(connectionID, new ConnectionCipher(seed, aes));
+        }
+
+        public bool IsConfigured(int connectionID) => cipherByConnectionID.ContainsKey(connectionID);
+
+        public byte[] Encrypt(int connectionID, bool isFromServer, DeliveryStream stream, uint packetID, byte[] payload)
+        {
+            ConnectionCipher cipher = cipherByConnectionID[connectionID];
+            byte[] iv = DeriveIV(cipher.seed, isFromServer, stream, packetID);
+
+            using (ICryptoTransform encryptor = cipher.aes.CreateEncryptor(cipher.aes.Key, iv))
             {
-                if (clientid == item.Key)
+                return encryptor.TransformFinalBlock(payload, 0, payload.Length);
+            }
+        }
+
+        public bool TryDecrypt(int connectionID, bool isFromServer, DeliveryStream stream, uint packetID, byte[] payload, out byte[] plainPayload)
+        {
+            plainPayload = null;
+
+            if (!cipherByConnectionID.TryGetValue(connectionID, out ConnectionCipher cipher))
+                return false;
+
+            byte[] iv = DeriveIV(cipher.seed, isFromServer, stream, packetID);
+
+            try
+            {
+                using (ICryptoTransform decryptor = cipher.aes.CreateDecryptor(cipher.aes.Key, iv))
                 {
-                    randomGenerator[item.Key] = new NetworkRandomNumberGenerator(_seed);
-                    clientToEncryption[clientid] = new Dictionary<PacketType, NetworkMessageSecurity>();
-                    clientToDecryption[clientid] = new Dictionary<PacketType, NetworkMessageSecurity>();
-
-                    for (int i = 0; i < packetTypesToSecure.Count; i++)
-                    {
-                        if (isServer)
-                        {
-                            // Server generates Encryption first (Value 1), then Decryption (Value 2)
-                            GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
-                            GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
-
-                        }
-                        else
-                        {
-                            // Client generates Decryption first (Value 1) to match Server's Encryption
-                            // Then generates Encryption (Value 2) to match Server's Decryption
-                            GenerateDecryptionSecurity(item.Key, packetTypesToSecure[i]);
-                            GenerateEncryptionSecurity(item.Key, packetTypesToSecure[i]);
-
-                        }
-
-                        GenerateChecksumSecurity(item.Key, packetTypesToSecure[i]);
-                    }
-
+                    plainPayload = decryptor.TransformFinalBlock(payload, 0, payload.Length);
                 }
             }
-        }
-
-        private void HandlePacketTypeClassCreated(in CreatedPacketTypeClassEvent createdPacketTypeClassEvent)
-        {
-            if (!packetTypesToSecure.Contains(createdPacketTypeClassEvent.PacketType))
-                packetTypesToSecure.Add(createdPacketTypeClassEvent.PacketType);
-        }
-
-
-        private void GenerateEncryptionSecurity(int clientid, PacketType packetType)
-        {
-            NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
-
-            clientToEncryption[clientid].Add(packetType, new NetworkMessageSecurity());
-
-            _longBuffer = randomGen.GetLong(byteBuffer);
-
-            clientToEncryption[clientid][packetType].key = _longBuffer;
-            clientToEncryption[clientid][packetType].ivGenerator = new NetworkRandomNumberGenerator(_longBuffer);
-        }
-
-        private void GenerateDecryptionSecurity(int clientid, PacketType packetType)
-        {
-            NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
-
-            clientToDecryption[clientid].Add(packetType, new NetworkMessageSecurity());
-
-            _longBuffer = randomGen.GetLong(byteBuffer);
-
-            clientToDecryption[clientid][packetType].key = _longBuffer;
-            clientToDecryption[clientid][packetType].ivGenerator = new NetworkRandomNumberGenerator(_longBuffer);
-        }
-
-        private void GenerateChecksumSecurity(int clientid, PacketType packetType)
-        {
-            //TODO: TEST
-            NetworkRandomNumberGenerator randomGen = randomGenerator[clientid];
-
-            if (!checksums.ContainsKey(clientid))
-                checksums.Add(clientid, new Dictionary<PacketType, List<int>>());
-
-            if (!checksums[clientid].ContainsKey(packetType))
-                checksums[clientid].Add(packetType, new List<int>());
-
-            List<int> checksumOperations = new List<int>(10);
-            for (int i = 0; i < 10; i++)
+            catch (CryptographicException)
             {
-                _longBuffer = randomGen.GetLong(byteBuffer);
-                checksumOperations.Add((int)_longBuffer);
+                return false;
             }
 
-
-            checksums[clientid][packetType] = checksumOperations;
+            return true;
         }
 
-        public byte[] DecryptPayload(NetworkPacket networkPacket)
+        public void Remove(int connectionID)
         {
-            return Decrypt(networkPacket);
+            if (!cipherByConnectionID.TryGetValue(connectionID, out ConnectionCipher cipher))
+                return;
+
+            cipher.aes.Dispose();
+            cipherByConnectionID.Remove(connectionID);
         }
 
-        private byte[] Decrypt(NetworkPacket networkPacket)
+        public void Clear()
         {
-            NetworkMessageSecurity security = clientToDecryption[networkPacket.clientId][networkPacket.packetType];
-            byte[] baseKey = BitConverter.GetBytes(security.key);
-
-            long ivLong;
-            if (security.generatedIvs.ContainsKey(networkPacket.packetId))
+            foreach (ConnectionCipher cipher in cipherByConnectionID.Values)
             {
-                ivLong = security.generatedIvs[networkPacket.packetId];
-            }
-            else
-            {
-                while (security.nextExpectedPacketId <= networkPacket.packetId)
-                {
-                    long newIv = security.ivGenerator.GetLong(byteBuffer);
-                    security.generatedIvs.Add(security.nextExpectedPacketId, newIv);
-                    security.nextExpectedPacketId++;
-                }
-                ivLong = security.generatedIvs[networkPacket.packetId];
+                cipher.aes.Dispose();
             }
 
-            byte[] baseIV = BitConverter.GetBytes(ivLong);
-
-            // 2. Expand them to fit AES requirements
-            byte[] Key = ExpandTo32Bytes(baseKey);
-            byte[] IV = ExpandTo16Bytes(baseIV);
-
-            // Create an Aes object with the specified key and IV.
-            using (Aes aesAlg = Aes.Create())
-            {
-                aesAlg.Key = Key;
-                aesAlg.IV = IV;
-
-                ICryptoTransform decryptor = aesAlg.CreateDecryptor(aesAlg.Key, aesAlg.IV);
-
-                using (MemoryStream msDecrypt = new MemoryStream(networkPacket.payload))
-                {
-                    using (CryptoStream csDecrypt = new CryptoStream(msDecrypt, decryptor, CryptoStreamMode.Read))
-                    {
-                        using (MemoryStream msPlain = new MemoryStream())
-                        {
-                            csDecrypt.CopyTo(msPlain);
-                            return msPlain.ToArray();
-                        }
-                    }
-                }
-            }
+            cipherByConnectionID.Clear();
         }
 
-        public byte[] EncryptPayload(NetworkPacket networkPacket)
+        private static byte[] DeriveIV(long seed, bool isFromServer, DeliveryStream stream, uint packetID)
         {
-            return Encrypt(networkPacket);
+            long directionBits = isFromServer ? 1L : 0L;
+            long streamBits = (long)stream << STREAM_SHIFT;
+            long packetBits = (long)packetID << PACKET_ID_SHIFT;
+            NetworkRandomNumberGenerator ivGenerator = new NetworkRandomNumberGenerator(seed ^ directionBits ^ streamBits ^ packetBits);
+            return ivGenerator.GetIV();
         }
 
-        private byte[] Encrypt(NetworkPacket networkPacket)
+        private readonly struct ConnectionCipher
         {
-            NetworkMessageSecurity security = clientToEncryption[networkPacket.clientId][networkPacket.packetType];
-            byte[] baseKey = BitConverter.GetBytes(security.key);
+            public readonly long seed;
+            public readonly Aes aes;
 
-            long ivLong;
-            if (security.generatedIvs.ContainsKey(networkPacket.packetId))
+            public ConnectionCipher(long seed, Aes aes)
             {
-                ivLong = security.generatedIvs[networkPacket.packetId];
+                this.seed = seed;
+                this.aes = aes;
             }
-            else
-            {
-                while (security.nextExpectedPacketId <= networkPacket.packetId)
-                {
-                    long newIv = security.ivGenerator.GetLong(byteBuffer);
-                    security.generatedIvs.Add(security.nextExpectedPacketId, newIv);
-                    security.nextExpectedPacketId++;
-                }
-                ivLong = security.generatedIvs[networkPacket.packetId];
-            }
-
-            byte[] baseIV = BitConverter.GetBytes(ivLong);
-
-            // 2. Expand them to fit AES requirements
-            byte[] Key = ExpandTo32Bytes(baseKey);
-            byte[] IV = ExpandTo16Bytes(baseIV);
-
-            byte[] encrypted;
-
-            using (Aes aesAlg = Aes.Create())
-            {
-                aesAlg.Key = Key;
-                aesAlg.IV = IV;
-
-                ICryptoTransform encryptor = aesAlg.CreateEncryptor(aesAlg.Key, aesAlg.IV);
-
-                using (MemoryStream msEncrypt = new MemoryStream())
-                {
-                    using (CryptoStream csEncrypt = new CryptoStream(msEncrypt, encryptor, CryptoStreamMode.Write))
-                    {
-                        // FIX: Removed StreamWriter! Write the raw bytes directly to the CryptoStream.
-                        csEncrypt.Write(networkPacket.payload, 0, networkPacket.payload.Length);
-                    }
-                    encrypted = msEncrypt.ToArray();
-                }
-            }
-
-            return encrypted;
-        }
-
-        /// <summary>
-        /// Quadruplicates an 8-byte array to create a 32-byte array (256-bit).
-        /// </summary>
-        private byte[] ExpandTo32Bytes(byte[] eightByteArray)
-        {
-            byte[] expanded = new byte[32];
-            Buffer.BlockCopy(eightByteArray, 0, expanded, 0, 8);
-            Buffer.BlockCopy(eightByteArray, 0, expanded, 8, 8);
-            Buffer.BlockCopy(eightByteArray, 0, expanded, 16, 8);
-            Buffer.BlockCopy(eightByteArray, 0, expanded, 24, 8);
-            return expanded;
-        }
-
-        /// <summary>
-        /// Duplicates an 8-byte array to create a 16-byte array (128-bit).
-        /// </summary>
-        private byte[] ExpandTo16Bytes(byte[] eightByteArray)
-        {
-            byte[] expanded = new byte[16];
-            Buffer.BlockCopy(eightByteArray, 0, expanded, 0, 8);
-            Buffer.BlockCopy(eightByteArray, 0, expanded, 8, 8);
-            return expanded;
         }
     }
 }

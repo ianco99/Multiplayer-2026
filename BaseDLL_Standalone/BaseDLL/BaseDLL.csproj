@@ -1,21 +1,21 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>NetBanana</RootNamespace>
   </PropertyGroup>
 
   <ItemGroup>
     <Reference Include="0Harmony">
       <HintPath>lib\0Harmony.dll</HintPath>
     </Reference>
-    <Reference Include="MathNet.Numerics">
-      <HintPath>lib\MathNet.Numerics.dll</HintPath>
-    </Reference>
   </ItemGroup>
 
-  <Target Name="DeployBaseDll" AfterTargets="Build">
-    <Exec Command="&quot;$(MSBuildProjectDirectory)\..\deploy-basedll.bat&quot; &quot;$(TargetPath)&quot;" />
+  <Target Name="DeployBaseDll" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\..\deploy-basedll.bat&quot; &quot;$(TargetDir)&quot;" />
   </Target>
 
 </Project>

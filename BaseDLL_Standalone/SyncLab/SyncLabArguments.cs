@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+
+namespace SyncLab
+{
+    public sealed class SyncLabArguments
+    {
+        private const string MODE_FLAG = "--mode";
+        private const string SUITE_FLAG = "--suite";
+        private const string PORT_FLAG = "--port";
+        private const string ADDRESS_FLAG = "--address";
+        private const string SEED_FLAG = "--seed";
+        private const string AUTHORITY_FLAG = "--authority";
+        private const string TRANSPORT_FLAG = "--transport";
+        private const string DURATION_FLAG = "--duration";
+
+        private const string DEFAULT_MODE = "unit";
+        private const string DEFAULT_SUITE = "all";
+        private const int DEFAULT_PORT = 15500;
+        private const string DEFAULT_ADDRESS = "127.0.0.1";
+        private const int DEFAULT_SEED = 1;
+        private const string DEFAULT_AUTHORITY = "server";
+        private const string DEFAULT_TRANSPORT = "udp";
+        private const float DEFAULT_DURATION = 20f;
+
+        private readonly string mode;
+        private readonly string suite;
+        private readonly int port;
+        private readonly string address;
+        private readonly int seed;
+        private readonly string authority;
+        private readonly string transport;
+        private readonly float duration;
+
+        public string Mode => mode;
+        public string Suite => suite;
+        public int Port => port;
+        public string Address => address;
+        public int Seed => seed;
+        public string Authority => authority;
+        public string Transport => transport;
+        public float Duration => duration;
+
+        public SyncLabArguments(string[] arguments)
+        {
+            Dictionary<string, string> valueByFlag = new Dictionary<string, string>();
+
+            for (int i = 0; i + 1 < arguments.Length; i += 2)
+            {
+                valueByFlag[arguments[i]] = arguments[i + 1];
+            }
+
+            mode = ReadString(valueByFlag, MODE_FLAG, DEFAULT_MODE);
+            suite = ReadString(valueByFlag, SUITE_FLAG, DEFAULT_SUITE);
+            port = ReadInt(valueByFlag, PORT_FLAG, DEFAULT_PORT);
+            address = ReadString(valueByFlag, ADDRESS_FLAG, DEFAULT_ADDRESS);
+            seed = ReadInt(valueByFlag, SEED_FLAG, DEFAULT_SEED);
+            authority = ReadString(valueByFlag, AUTHORITY_FLAG, DEFAULT_AUTHORITY);
+            transport = ReadString(valueByFlag, TRANSPORT_FLAG, DEFAULT_TRANSPORT);
+            duration = ReadFloat(valueByFlag, DURATION_FLAG, DEFAULT_DURATION);
+        }
+
+        private static string ReadString(Dictionary<string, string> valueByFlag, string flag, string defaultValue)
+        {
+            return valueByFlag.TryGetValue(flag, out string value) ? value : defaultValue;
+        }
+
+        private static int ReadInt(Dictionary<string, string> valueByFlag, string flag, int defaultValue)
+        {
+            return valueByFlag.TryGetValue(flag, out string value) ? int.Parse(value) : defaultValue;
+        }
+
+        private static float ReadFloat(Dictionary<string, string> valueByFlag, string flag, float defaultValue)
+        {
+            return valueByFlag.TryGetValue(flag, out string value) ? float.Parse(value, System.Globalization.CultureInfo.InvariantCulture) : defaultValue;
+        }
+    }
+}

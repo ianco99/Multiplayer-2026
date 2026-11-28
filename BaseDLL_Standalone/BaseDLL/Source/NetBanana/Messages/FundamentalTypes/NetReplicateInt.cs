@@ -1,67 +1,30 @@
-﻿using NetBanana.Logs;
-using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateInt : NetReplicate
+    public sealed class NetReplicateInt : NetReplicate
     {
-        private int newValue;
-        public override PacketType GetReplicationType()
+        private int value;
+
+        public override PacketType PacketType => PacketType.ReplicateInt;
+        public override Type ValueType => typeof(int);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateInt;
+            this.value = (int)value;
         }
 
-        public NetReplicateInt(List<int> path, int newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateInt()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
+            value = reader.ReadInt32();
         }
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-            
-            newValue = BitConverter.ToInt32(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(int);
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (int)newValue;
-        }
-
-        public override PacketType GetPacketType()
-        {
-            return PacketType.ReplicateInt;
-        }
-
-        public override void LogData()
-        {
-            NetBananaConsole.Log($"Replicate int with path {string.Join(",", path)} and new value {newValue}");
-        }
-
     }
 }

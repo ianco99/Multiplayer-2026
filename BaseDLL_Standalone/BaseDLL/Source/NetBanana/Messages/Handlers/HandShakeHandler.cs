@@ -1,35 +1,21 @@
-﻿using System;
-using System.Net;
 using ianco99.ToolBox.Services;
-using NetBanana.Logs;
-using NetBanana.BaseDLL;
+using NetBanana.Connections;
+using NetBanana.Handshake;
+using NetBanana.Messages.ArchitecturalTypes;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-    public class HandShakeHandler : IMessageHandler
+    public sealed class HandShakeHandler : IMessageHandler
     {
-        ServerManager ServerManager => ServiceProvider.Instance.GetService<ServerManager>();
-        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        private HandshakeProtocol HandshakeProtocol => ServiceProvider.Instance.GetService<HandshakeProtocol>();
 
-        public void Handle(IMessage message, IPEndPoint ip)
+        private readonly NetHandShake message = new NetHandShake();
+
+        public void Handle(Peer peer, NetworkPacket packet)
         {
-            try
-            {
-                if (message is NetHandShake handShake)
-                {
-                    ServerManager.AddClient(handShake.clientName, ip);
-
-                    if(ServerManager.Clients.Count == 2)
-                    {
-                        NetworkService.SendGameStart();
-                    }
-                }
-            }
-            catch (Exception e)
-            {
-                Console.WriteLine(e);
-                throw;
-            }
+            message.LoadData(packet.Payload);
+            HandshakeProtocol.OnClientHandshake(peer, message);
         }
     }
 }

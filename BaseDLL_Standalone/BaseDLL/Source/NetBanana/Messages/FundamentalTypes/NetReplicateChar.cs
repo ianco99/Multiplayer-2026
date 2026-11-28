@@ -1,55 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateChar : NetReplicate
+    public sealed class NetReplicateChar : NetReplicate
     {
-        private char newValue;
-        public override PacketType GetReplicationType()
+        private char value;
+
+        public override PacketType PacketType => PacketType.ReplicateChar;
+        public override Type ValueType => typeof(char);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateChar;
+            this.value = (char)value;
         }
 
-        public NetReplicateChar(List<int> path, char newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write((ushort)value);
         }
 
-        public NetReplicateChar()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
-        }
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = BitConverter.ToChar(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (char)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(char);
+            value = (char)reader.ReadUInt16();
         }
     }
 }

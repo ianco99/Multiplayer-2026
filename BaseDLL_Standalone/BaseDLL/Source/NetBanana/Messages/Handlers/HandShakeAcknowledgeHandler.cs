@@ -1,37 +1,21 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Net;
 using ianco99.ToolBox.Services;
-using NetBanana.Logs;
-using NetBanana.BaseDLL;
+using NetBanana.Connections;
+using NetBanana.Handshake;
+using NetBanana.Messages.ArchitecturalTypes;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-	public class HandShakeAcknowledgeHandler : IMessageHandler
-	{
-		private Action<int, string> setClientDataMethod;
-		private Action<string> setNameMethod;
+    public sealed class HandShakeAcknowledgeHandler : IMessageHandler
+    {
+        private HandshakeProtocol HandshakeProtocol => ServiceProvider.Instance.GetService<HandshakeProtocol>();
 
-		ClientManager ClientManager => ServiceProvider.Instance.GetService<ClientManager>();
-		NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        private readonly NetHandshakeAcknowledge message = new NetHandshakeAcknowledge();
 
-		public HandShakeAcknowledgeHandler()
-		{
-		}
-
-		public void Handle(IMessage message, IPEndPoint ip)
-		{
-			NetHandshakeAcknowledge acknowledge = (NetHandshakeAcknowledge)message;
-			
-			foreach (Client client in acknowledge.clients.Values)
-			{
-				ClientManager.AddClientToList(client.id, client.name);
-			}
-
-
-			//TODO: Change to eventbus
-			ClientManager.SetClientData(acknowledge.acknowledgeId, acknowledge.acknowledgeClient.name,
-				acknowledge.randSeed);
-		}
-	}
+        public void Handle(Peer peer, NetworkPacket packet)
+        {
+            message.LoadData(packet.Payload);
+            HandshakeProtocol.OnServerHandshake(peer, message);
+        }
+    }
 }

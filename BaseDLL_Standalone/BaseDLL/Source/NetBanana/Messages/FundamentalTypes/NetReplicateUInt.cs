@@ -1,56 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateUInt : NetReplicate
+    public sealed class NetReplicateUInt : NetReplicate
     {
-        private uint newValue;
-        public override PacketType GetReplicationType()
+        private uint value;
+
+        public override PacketType PacketType => PacketType.ReplicateUInt;
+        public override Type ValueType => typeof(uint);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateUInt;
+            this.value = (uint)value;
         }
 
-        public NetReplicateUInt(List<int> path, uint newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateUInt()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
-        }
-
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = BitConverter.ToUInt32(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (uint)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(uint);
+            value = reader.ReadUInt32();
         }
     }
 }

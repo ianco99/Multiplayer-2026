@@ -1,36 +1,32 @@
-using NetBanana.Logs;
+using System.IO;
 using NetBanana.Packets;
-using System;
 
-namespace NetBanana.Messages
+namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public class NetDisconnectTimeout : BaseMessage
+    public sealed class NetDisconnectTimeout : NetMessage
     {
-        public int disconnectedClientId;
+        private int timedOutClientID;
 
-        public NetDisconnectTimeout(int disconnectedClientId) : base(PacketType.DisconnectTimeout)
+        public override PacketType PacketType => PacketType.DisconnectTimeout;
+        public int TimedOutClientID => timedOutClientID;
+
+        public NetDisconnectTimeout()
         {
-            this.disconnectedClientId = disconnectedClientId;
         }
 
-        public NetDisconnectTimeout() : base(PacketType.DisconnectTimeout)
+        public NetDisconnectTimeout(int timedOutClientID)
         {
-            disconnectedClientId = default;
+            this.timedOutClientID = timedOutClientID;
         }
 
-        public override byte[] Serialize()
+        protected override void Write(BinaryWriter writer)
         {
-            return BitConverter.GetBytes(disconnectedClientId);
+            writer.Write(timedOutClientID);
         }
 
-        public override void LoadData(byte[] message)
+        protected override void Read(BinaryReader reader)
         {
-            disconnectedClientId = BitConverter.ToInt32(message, 0);
-        }
-
-        public override void LogData()
-        {
-            NetBananaConsole.Log($"Net disconnect timeout: client {disconnectedClientId}");
+            timedOutClientID = reader.ReadInt32();
         }
     }
 }

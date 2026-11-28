@@ -1,42 +1,32 @@
-﻿using NetBanana.Logs;
+using System.IO;
 using NetBanana.Packets;
-using System;
-using System.Collections.Generic;
 
-namespace NetBanana.Messages
+namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public class NetPing : BaseMessage
+    public sealed class NetPing : NetMessage
     {
-        public long Ticks;
-        public NetPing(long ticks) : base(PacketType.Ping)
+        private long sentTicks;
+
+        public override PacketType PacketType => PacketType.Ping;
+        public long SentTicks => sentTicks;
+
+        public NetPing()
         {
-            Ticks = ticks;
-        }
-        
-        public NetPing() : base(PacketType.Ping)
-        {
-            
-        }
-        
-        public override void LoadData(byte[] message)
-        {
-            
         }
 
-        public override byte[] Serialize()
+        public NetPing(long sentTicks)
         {
-            List<byte> outData = new List<byte>();
-
-            outData.AddRange(BitConverter.GetBytes(PacketType.Ping.Value));
-            
-            outData.AddRange(BitConverter.GetBytes(Ticks));
-            
-            return outData.ToArray();
+            this.sentTicks = sentTicks;
         }
 
-        public override void LogData()
+        protected override void Write(BinaryWriter writer)
         {
-            NetBananaConsole.Log($"NET PING:");
+            writer.Write(sentTicks);
+        }
+
+        protected override void Read(BinaryReader reader)
+        {
+            sentTicks = reader.ReadInt64();
         }
     }
 }

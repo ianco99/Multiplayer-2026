@@ -1,69 +1,51 @@
-﻿using System;
+using System;
 using System.Security.Cryptography;
 
 namespace NetBanana.Security
 {
-	public class NetworkRandomNumberGenerator : RandomNumberGenerator
-	{
-		private long _currentState;
+    public sealed class NetworkRandomNumberGenerator : RandomNumberGenerator
+    {
+        private const long MULTIPLIER = 1103515245;
+        private const long INCREMENT = 12345;
+        private const long MODULUS = 2147483648;
+        private const int CHAOTIC_BITS_SHIFT = 16;
+        private const int KEY_SIZE = 32;
+        private const int IV_SIZE = 16;
 
-		private const long Multiplier = 1103515245; // a
-		private const long Increment = 12345; // c
-		private const long Modulus = 2147483648; // m (2^31)
+        private long currentState;
 
-
-		public NetworkRandomNumberGenerator(long seed)
-		{
-			_currentState = seed;
-		}
-
-		public long GetLong(byte[] data)
+        public NetworkRandomNumberGenerator(long seed)
         {
-			if (data == null) throw new ArgumentNullException(nameof(data));
+            currentState = seed & (MODULUS - 1);
+        }
 
-			GetBytes(data.AsSpan());
+        public long GetLong(byte[] buffer)
+        {
+            GetBytes(buffer);
+            return BitConverter.ToInt64(buffer, 0);
+        }
 
-			return BitConverter.ToInt64(data);
-		}
+        public override void GetBytes(byte[] data)
+        {
+            for (int i = 0; i < data.Length; i++)
+            {
+                currentState = (MULTIPLIER * currentState + INCREMENT) % MODULUS;
+                data[i] = (byte)(currentState >> CHAOTIC_BITS_SHIFT);
+            }
+        }
 
-		public override void GetBytes(byte[] data)
-		{
-			if (data == null) throw new ArgumentNullException(nameof(data));
+        public byte[] GetKey()
+        {
+            byte[] key = new byte[KEY_SIZE];
+            GetBytes(key);
+            return key;
+        }
 
-			GetBytes(data.AsSpan());
-		}
-
-		public override void GetBytes(Span<byte> data)
-		{
-			for (int i = 0; i < data.Length; i++)
-			{
-				// The simple equation: X_{n+1} = (a * X_n + c) % m			Linear Congruential Generator (LCG)
-				_currentState = (Multiplier * _currentState + Increment) % Modulus;
-
-				// Shift right by 16 bits to grab the "most chaotic" part of the number,
-				// and cast it to a byte (0-255).
-				data[i] = (byte)(_currentState >> 16);
-			}
-		}
-		
-		/// <summary>
-		/// Generates a 32-byte (256-bit) array for an AES Key.
-		/// </summary>
-		public byte[] GetKey()
-		{
-			byte[] keyData = new byte[32];
-			GetBytes(keyData);
-			return keyData;
-		}
-
-		/// <summary>
-		/// Generates a 16-byte (128-bit) array for an AES IV.
-		/// </summary>
-		public byte[] GetIV()
-		{
-			byte[] ivData = new byte[16];
-			GetBytes(ivData);
-			return ivData;
-		}
-	}
+        public byte[] GetIV()
+        {
+            byte[] iv = new byte[IV_SIZE];
+            GetBytes(iv);
+            return iv;
+        }
+    }
 }
