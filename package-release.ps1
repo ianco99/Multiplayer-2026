@@ -29,6 +29,7 @@ New-Item -ItemType Directory -Force $library | Out-Null
 Copy-Item (Join-Path $repository 'BaseDLL_Standalone\BaseDLL\bin\Release\netstandard2.1\BaseDLL.dll') $library
 Copy-Item (Join-Path $repository 'BaseDLL_Standalone\lib\Steamworks\Windows-x64\*') $library
 Copy-Item (Join-Path $repository 'Multijugador-2026\Assets\Plugins\0Harmony.dll') $library
+Copy-Item (Join-Path $repository 'Multijugador-2026\Assets\Plugins\LiteDB.dll') $library
 
 $relayUdp = Join-Path $staging '4-ServidorNoAutoritativoUDP'
 $relaySteam = Join-Path $staging '6-ServidorNoAutoritativoSteam'

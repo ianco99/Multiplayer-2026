@@ -15,7 +15,7 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | M4 | Matchmaker v2, relay servers, CSV blueprints | ✅ | matchmaker + launched `RelayServer.Udp.exe` + 2 clients; server-authority match via a launched server; rejections; `close`/`quit` kill servers |
 | M5 | Steam transport | 🟡 | `RelayServer.Steam.exe` starts a Steam game server and listens (no Steam client needed); clients need Steam running, **not tested yet** |
 | M6 | Unity game, UI, editor tools, build tools | ✅ | Unity batch compile + `Shooter/Set Up Everything` + 3 player builds; bots vs the built Unity server (14/14, 17/17 via matchmaker); Unity clients in both authority modes |
-| M7 | Explanation docs, acceptance checklist | 🟡 | `Docs/Final/Explained/` written; acceptance checklist below |
+| M7 | Explanation docs, acceptance checklist | ✅ | `Docs/Final/Explained/`, `Docs/Final/Acceptance.md`, user guide PDF, release script |
 
 ## SyncLab results (last run)
 
