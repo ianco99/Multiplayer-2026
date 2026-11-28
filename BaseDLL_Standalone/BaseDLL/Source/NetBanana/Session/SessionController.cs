@@ -226,7 +226,6 @@ namespace NetBanana.Session
             int matchSeed = Environment.TickCount;
             session.SetMatchSeed(matchSeed);
             session.SetPhase(SessionPhases.PLAYING);
-            ReplayRecorder.Begin(NetworkService.Now);
             NetBananaConsole.Log($"Match started (seed {matchSeed})");
             EventBus.Raise<MatchStartedEvent>(matchSeed);
         }

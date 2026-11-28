@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 
 namespace SyncLab
 {
@@ -15,6 +16,7 @@ namespace SyncLab
         private const string DURATION_FLAG = "--duration";
         private const string PLAYERS_FLAG = "--players";
         private const string NAME_FLAG = "--name";
+        private const string REPLAY_FLAG = "--replay";
 
         private const string DEFAULT_MODE = "unit";
         private const string DEFAULT_SUITE = "all";
@@ -26,6 +28,7 @@ namespace SyncLab
         private const float DEFAULT_DURATION = 20f;
         private const int DEFAULT_PLAYERS = 1;
         private const string DEFAULT_NAME = "LabPlayer";
+        private const string DEFAULT_REPLAY_FILE_NAME = "synclab_last.nbreplay";
 
         private readonly string mode;
         private readonly string suite;
@@ -37,6 +40,7 @@ namespace SyncLab
         private readonly float duration;
         private readonly int players;
         private readonly string name;
+        private readonly string replayFilePath;
 
         public string Mode => mode;
         public string Suite => suite;
@@ -48,6 +52,7 @@ namespace SyncLab
         public float Duration => duration;
         public int Players => players;
         public string Name => name;
+        public string ReplayFilePath => replayFilePath;
 
         public SyncLabArguments(string[] arguments)
         {
@@ -68,6 +73,7 @@ namespace SyncLab
             duration = ReadFloat(valueByFlag, DURATION_FLAG, DEFAULT_DURATION);
             players = ReadInt(valueByFlag, PLAYERS_FLAG, DEFAULT_PLAYERS);
             name = ReadString(valueByFlag, NAME_FLAG, DEFAULT_NAME);
+            replayFilePath = ReadString(valueByFlag, REPLAY_FLAG, Path.Combine(Path.GetTempPath(), DEFAULT_REPLAY_FILE_NAME));
         }
 
         private static string ReadString(Dictionary<string, string> valueByFlag, string flag, string defaultValue)

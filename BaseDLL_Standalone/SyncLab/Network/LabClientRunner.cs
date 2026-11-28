@@ -12,6 +12,7 @@ using NetBanana.Factory.Events;
 using NetBanana.Handshake;
 using NetBanana.Handshake.Events;
 using NetBanana.Ping.Events;
+using NetBanana.Replay;
 using NetBanana.Transport;
 using SyncLab.Models;
 using SyncLab.Models.Events;
@@ -35,6 +36,7 @@ namespace SyncLab.Network
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
         private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
 
         private readonly SyncLabArguments arguments;
         private readonly SyncLabReport report;
@@ -126,6 +128,11 @@ namespace SyncLab.Network
             NetworkService.Chat.Submit("hello from " + arguments.Name);
             bool hasChat = WaitUntil(() => chatMessages.Contains("hello from " + arguments.Name), STEP_TIMEOUT_SECONDS);
             report.Check(suite, "chat Submit -> server Publish -> mirrored to sender", hasChat, $"{chatMessages.Count} chat lines");
+
+            ReplayFile replayFile = ReplayRecorder.CreateFile((int)NetworkAuthority.Mode, (int)TransportKind.Udp, arguments.Name, string.Empty);
+            replayFile.Write(arguments.ReplayFilePath);
+            report.Check(suite, "replay file written", replayFile.Records.Count > 0, "no records");
+            Console.WriteLine($"[{arguments.Name}] replay {arguments.ReplayFilePath}: {replayFile.Records.Count} records, {replayFile.Duration:0.0} s");
 
             NetworkService.Chat.Submit("this contains a BadWord inside");
             bool isBanned = WaitUntil(() => wasDisconnectedByServer, STEP_TIMEOUT_SECONDS);

@@ -52,6 +52,7 @@ namespace NetBanana
         private ReplayPlayer ReplayPlayer => ServiceProvider.Instance.GetService<ReplayPlayer>();
         private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
         private ChatModerator ChatModerator => ServiceProvider.Instance.GetService<ChatModerator>();
+        private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
 
         private readonly NetworkSettings settings;
         private readonly List<TransportEvent> transportEvents;
@@ -133,6 +134,7 @@ namespace NetBanana
             transport = TransportFactory.Create(startSettings.Transport);
             transport.StartServer(startSettings.Port);
             isRunning = true;
+            ReplayRecorder.Begin(now);
 
             NetBananaConsole.Log($"Server started on port {startSettings.Port} ({startSettings.Transport}, {startSettings.Authority})");
         }
@@ -167,6 +169,7 @@ namespace NetBanana
         {
             isHandshakeCompleted = true;
             NetworkAuthority.Configure(false, startSettings.Authority, localClientID, localRole);
+            ReplayRecorder.Begin(now);
         }
 
         public void Tick(float deltaTime)

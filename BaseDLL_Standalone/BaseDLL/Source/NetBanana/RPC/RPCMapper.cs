@@ -276,7 +276,14 @@ namespace NetBanana.RPC
             bool isLocalAuthority = NetworkAuthority.IsLocalAuthority(call.RootID);
             bool shouldMirror;
 
-            if (NetworkAuthority.LocalRole == PeerRole.ReplayViewer || (isMirror && !isLocalAuthority))
+            if (NetworkAuthority.LocalRole == PeerRole.ReplayViewer)
+            {
+                if (!isMirror)
+                    return;
+
+                shouldMirror = false;
+            }
+            else if (isMirror && !isLocalAuthority)
             {
                 shouldMirror = false;
             }
