@@ -12,8 +12,8 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | M1 | BaseDLL transport + packet layer (transports, packet, delivery streams, peers, handshake, ping, disconnect, encryption) | ✅ | SyncLab `packet-format`, `delivery` (seeds 1,2,3,7,42), `net-basic` over UDP and TCP, timeouts |
 | M2 | Sync graph v2, registry, factory, authority | ✅ | SyncLab `shapes` (11 checks, 300 random rounds × 9 seeds), `net-basic`, `relay-*` |
 | M3 | RPC v2, session, chat + bans, replay, relay forwarding | ✅ | SyncLab `net-basic`, `relay-owner` + `relay-observer`, `replay`, timeout kills |
-| M4 | Matchmaker v2, relay servers, CSV blueprints | ⬜ | — |
-| M5 | Steam transport | ⬜ | — |
+| M4 | Matchmaker v2, relay servers, CSV blueprints | ✅ | matchmaker + launched `RelayServer.Udp.exe` + 2 clients; server-authority match via a launched server; rejections; `close`/`quit` kill servers |
+| M5 | Steam transport | 🟡 | `RelayServer.Steam.exe` starts a Steam game server and listens (no Steam client needed); clients need Steam running, **not tested yet** |
 | M6 | Unity game, UI, editor tools, build tools | ⬜ | — |
 | M7 | Explanation docs, acceptance checklist | ⬜ | — |
 
@@ -28,6 +28,13 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | `relay-owner` / `relay-observer` | 3 processes, client authority | owner spawns via `RequestSpawn`, state forwarded by owner, observer's request reaches the owner, mirror reaches the observer |
 | timeouts | kill -9 | client drops 3 s after the last server ping; server drops a killed player at 5 s and the other wins |
 | `replay` | record in `net-basic`, play in a fresh process | same final state; request not run twice; mirror and chat line exactly once |
+| matchmaker, client authority | matchmaker + launched relay + 2 clients (`--via-matchmaker true`) | paired, ticket has authority/transport/port, relay forwards, relay saves its replay and exits, matchmaker logs the exit |
+| matchmaker, server authority | matchmaker + launched SyncLab server + 2 clients | 15/15 each |
+| `mm-queued` | server-authority and client-authority clients at once | neither is paired with the other |
+| `mm-duplicate` / `mm-banned` | name already connected / name in `BannedUsers.txt` | rejected with `NameTaken` / `Banned`, no ticket |
+| `close 1` / `quit` | console commands | relay killed, clients detect it in 3 s; quit kills the remaining server; no leftover processes |
+| Steam relay | `RelayServer.Steam.exe` alone | Steam game server + listen socket open, wait timeout, clean exit |
+| Steam client without Steam running | `--transport steam` | clear error, `ConnectionLostEvent`, no crash |
 
 ## Log
 
@@ -38,8 +45,14 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 - 2026-11-28 — Fix: BaseDLL now uses the `Lib.Harmony` 2.3.6 package. The old `lib/0Harmony.dll` was the net35 build and crashes on .NET 8 (`AccessTools` type initializer). Unity keeps its own plugin copy.
 - 2026-11-28 — Fix: the relay forwarded only roots whose type it did not know; now it forwards every root it is not the authority of.
 - 2026-11-28 — Fix: replay viewers skip recorded requests and run only mirrors.
+- 2026-11-28 — M4: `MatchmakerTicket` root (100000 + clientID, owner only, ordered stream, status written last) and `MatchmakerClient` in BaseDLL; matchmaker app (`MatchQueue` by authority + transport, `TicketRegistry`, `MatchmakerHandshakePolicy`, `MatchLauncher` + `RunningMatch`, `ServerCatalog` from `Servers.csv`, settings from `Matchmaker.csv`, console `list` / `close <id>` / `quit`); `ServerLaunchArguments` shared by matchmaker, relay and Unity server; `RelayServer.Core` + `.Udp` + `.Steam`. Old `Server/` relay removed.
+- 2026-11-28 — Fix: the session only runs on servers that call `SessionController.Configure` (the matchmaker no longer "starts a match" when two clients connect). Pending RPCs of a removed peer are forgotten in `NetworkService`.
+- 2026-11-28 — M5: official Steamworks.NET standalone 2025.165.0 (Windows x64, MIT) in `BaseDLL_Standalone/lib/Steamworks/`; `SteamTransport` (game server mode with anonymous logon, client mode with `ConnectByIPAddress`, `IP_AllowWithoutAuth = 2`, poll group, callback kept in a field). Each exe references `Steamworks.NET` directly because the SDK leaves a project's raw DLL references out of `deps.json`.
+- 2026-11-28 — Fix: a client whose transport drops (Steam missing, TCP closed) now raises `ConnectionLostEvent`.
 
 ## Needs Ian
 
 - Read `Docs/Final/00-MasterPlan.md` §17 to see how each `Reply.txt` point was applied.
+- **Steam client test** (needs Steam running and logged in): start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.
+- `BaseDLL_Standalone/BaseDLL/lib/0Harmony.dll` (old net35 build) is no longer referenced; delete it if you agree.
 - `Multijugador-2026/Assets/Plugins/0Harmony.dll`: check in the Inspector that Unity uses the **net472 or netstandard2.0** build of Harmony 2.3.6, not net35 (the run will copy one in M6; confirm it loads in the Editor and in a server build).
