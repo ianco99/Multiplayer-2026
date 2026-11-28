@@ -15,6 +15,7 @@ using NetBanana.Handshake.Events;
 using NetBanana.Matchmaking;
 using NetBanana.Ping.Events;
 using NetBanana.Replay;
+using NetBanana.Session;
 using NetBanana.Transport;
 using SyncLab.Models;
 using SyncLab.Models.Events;
@@ -30,6 +31,13 @@ namespace SyncLab.Network
         private const string STAYS_QUEUED_SUITE = "mm-queued";
         private const string BANNED_NAME_SUITE = "mm-banned";
         private const string DUPLICATE_NAME_SUITE = "mm-duplicate";
+        private const string RESTORE_HOLDER_SUITE = "restore-holder";
+        private const string RESTORE_DROPPER_SUITE = "restore-dropper";
+        private const string RESTORE_RETURNER_SUITE = "restore-returner";
+        private const string HOLDER_LABEL = "holder cube";
+        private const string DROPPER_LABEL = "dropper cube";
+        private const float RESTORE_WAIT_SECONDS = 60f;
+        private const float AFTER_RESUME_SECONDS = 3f;
         private const float QUEUE_OBSERVATION_SECONDS = 8f;
         private const float STEP_TIMEOUT_SECONDS = 10f;
         private const float LONG_TIMEOUT_SECONDS = 30f;
@@ -95,7 +103,10 @@ namespace SyncLab.Network
                 return;
             }
 
-            if (arguments.IsViaMatchmaker && !new LabMatchmaking(arguments, report).TryFindMatch(authority, out serverAddress, out serverPort, out transport))
+            HandshakePurpose purpose = arguments.Suite == RESTORE_RETURNER_SUITE ? HandshakePurpose.Reconnect : HandshakePurpose.Play;
+            int matchID = 0;
+
+            if (arguments.IsViaMatchmaker && !new LabMatchmaking(arguments, report).TryFindMatch(authority, purpose, out serverAddress, out serverPort, out transport, out matchID))
                 return;
 
             using (node = new SyncLabNode($"[{arguments.Name}]"))
@@ -107,7 +118,7 @@ namespace SyncLab.Network
                 EventBus.Subscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
                 EventBus.Subscribe<ConnectionLostEvent>(OnConnectionLost);
 
-                NetworkService.StartClient(NetworkStartSettings.ForGameServer(transport, serverAddress, serverPort, arguments.Name, authority, HandshakePurpose.Play, 0));
+                NetworkService.StartClient(NetworkStartSettings.ForGameServer(transport, serverAddress, serverPort, arguments.Name, authority, purpose, matchID));
 
                 bool isConnected = WaitUntil(() => isHandshakeAccepted, STEP_TIMEOUT_SECONDS);
                 report.Check(arguments.Suite, "handshake accepted", isConnected, "no handshake acknowledge");
@@ -169,6 +180,12 @@ namespace SyncLab.Network
                 RunRelayObserver();
             else if (arguments.Suite == TIMEOUT_SUITE)
                 RunTimeoutClient();
+            else if (arguments.Suite == RESTORE_HOLDER_SUITE)
+                RunRestoreHolder();
+            else if (arguments.Suite == RESTORE_DROPPER_SUITE)
+                RunRestoreDropper();
+            else if (arguments.Suite == RESTORE_RETURNER_SUITE)
+                RunRestoreReturner();
         }
 
         private void RunNetBasic()
@@ -267,6 +284,92 @@ namespace SyncLab.Network
 
             bool hasAnnouncement = WaitUntil(() => announcements.Contains($"color {REQUESTED_COLOR_RELAY}"), STEP_TIMEOUT_SECONDS);
             report.Check(suite, "owner's Everyone RPC mirrored to me", hasAnnouncement, $"{announcements.Count} announcements");
+        }
+
+        private LabCubeModel SpawnOwnCube(string label)
+        {
+            WaitUntil(() => NetworkService.Session.IsPlaying, LONG_TIMEOUT_SECONDS);
+            NetworkFactory.RequestSpawn(LabCubeModel.TYPE_ID);
+            LabCubeModel cube = null;
+            bool hasCube = WaitUntil(() => TryFindCube(true, out cube), STEP_TIMEOUT_SECONDS);
+            report.Check(arguments.Suite, "relay spawned my cube", hasCube, "no owned cube");
+
+            if (hasCube)
+                cube.SetLabel(label);
+
+            return cube;
+        }
+
+        private void RunRestoreHolder()
+        {
+            string suite = arguments.Suite;
+            LabCubeModel cube = SpawnOwnCube(HOLDER_LABEL);
+
+            if (cube == null)
+                return;
+
+            bool hasSeenPause = false;
+            bool hasSeenResume = false;
+            float secondsSinceResume = 0f;
+            float elapsed = 0f;
+
+            while (elapsed < RESTORE_WAIT_SECONDS && NetworkService.IsRunning && secondsSinceResume < AFTER_RESUME_SECONDS)
+            {
+                if (IsAuthority(cube))
+                    cube.Move(OWNER_SPEED * 0.01f);
+
+                float stepSeconds = node.Step();
+                elapsed += stepSeconds;
+                int phase = NetworkService.Session.Phase;
+                hasSeenResume |= hasSeenPause && phase == SessionPhases.PLAYING;
+                hasSeenPause |= phase == SessionPhases.PAUSED;
+
+                if (hasSeenResume)
+                    secondsSinceResume += stepSeconds;
+            }
+
+            report.Check(suite, "relay paused the match when the other client dropped", hasSeenPause, $"phase {NetworkService.Session.Phase}");
+            report.Check(suite, "match resumed after the state was restored", hasSeenResume, $"phase {NetworkService.Session.Phase}");
+        }
+
+        private void RunRestoreDropper()
+        {
+            LabCubeModel cube = SpawnOwnCube(DROPPER_LABEL);
+
+            while (cube != null && NetworkService.IsRunning)
+            {
+                cube.Move(OWNER_SPEED * 0.01f);
+                node.Step();
+            }
+        }
+
+        private void RunRestoreReturner()
+        {
+            string suite = arguments.Suite;
+            bool isPlaying = WaitUntil(() => NetworkService.Session.IsPlaying, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "match is playing again after the restore", isPlaying, $"phase {NetworkService.Session.Phase}");
+
+            LabCubeModel myCube = null;
+            bool hasMyCube = WaitUntil(() => TryFindCube(true, out myCube) && myCube.Label == DROPPER_LABEL, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "my cube came back from the other client with its label", hasMyCube, myCube == null ? "no owned cube" : $"label '{myCube.Label}'");
+
+            if (!hasMyCube)
+                return;
+
+            report.Check(suite, "my cube kept the position it had before I dropped", myCube.PositionX > 0f, $"position {myCube.PositionX}");
+            bool isMyAuthorityAgain = WaitUntil(() => IsAuthority(myCube), STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "I am the authority of my cube again", isMyAuthorityAgain, "still restoring");
+
+            NetworkFactory.CollectModels(cubes);
+            bool hasHolderCube = false;
+
+            for (int i = 0; i < cubes.Count; i++)
+            {
+                hasHolderCube |= cubes[i].Label == HOLDER_LABEL;
+            }
+
+            report.Check(suite, "the other client's cube arrived too", hasHolderCube, $"{cubes.Count} cubes");
+            WaitUntil(() => false, AFTER_RESUME_SECONDS);
         }
 
         private void RunTimeoutClient()

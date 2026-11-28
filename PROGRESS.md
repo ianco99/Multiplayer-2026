@@ -42,6 +42,7 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | 2 Unity clients (client authority) | `--auto-play` × 2, matchmaker launches the relay | both connect through the relay, exactly one hosts the power-up, relay times them out after they close, saves replay, exits |
 | O4 spectator | 2 idle bots + `--suite spectate` through the matchmaker | 10/10: list of running matches by authority, joins as Spectator, full state shows both players, owns nothing, chat works, sees the end |
 | O3 reconnect (server authority) | kill one bot mid-match, window 30 s, `--suite reconnect` | pause on drop, rejoin through the matchmaker with purpose Reconnect, same client id and player, resume (6/6 + 7/7) |
+| O3 reconnect (client authority) | real relay, holder + dropper (killed) + returner (`restore-*` suites) | relay pauses, returner gets the same id, the holder sends everything it holds and confirms, relay resumes; returner's cube keeps label and position and its authority comes back (7/7, 9/9) |
 | O1 TCP matchmaker | matchmaker `--transport tcp`, game over UDP | 17/17 each |
 | O5 files in chat | `net-basic` | 1000 random bytes in 11 Base64 chunks arrive intact |
 | O2 release + guide | `package-release.ps1`, then the unzipped matchmaker | it launches its own `Servers/` copies; bots 17/17 |
@@ -74,7 +75,7 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 - **One unexplained stall:** in one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
 - Files in chat: the transfer is tested, the Unity buttons are not (View png/jpg and especially **Play mp3** in a Windows build need a manual check).
 - The user guide has no screenshots yet; add a few English ones if you want them.
-- Not implemented yet: O6 database. Not tested: O3 reconnect in a **client-authority** match (the relay's restore flow); set `Reconnect Window` to 120 in `Matchmaker/Matchmaker/Data/Blueprints/Matchmaker.csv` to demo O3 (it is 0 for the mandatory behaviour).
+- Not implemented yet: O6 database. Set `Reconnect Window` to 120 in `Matchmaker/Matchmaker/Data/Blueprints/Matchmaker.csv` to demo O3 (it is 0 for the mandatory behaviour).
 
 - Read `Docs/Final/00-MasterPlan.md` §17 to see how each `Reply.txt` point was applied.
 - **Steam client test** (needs Steam running and logged in): start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.
