@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using ianco99.ToolBox.Services;
+using NetBanana.Logs;
+using NetBanana.Matchmaking;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
+using NetBanana.Storage;
 using NetBanana.Sync;
 
 namespace NetBanana.Replay
@@ -50,6 +54,23 @@ namespace NetBanana.Replay
         public ReplayFile CreateFile(int authority, int transport, string playerNames, string mapID)
         {
             return new ReplayFile(authority, transport, playerNames, mapID, DateTime.Now.Ticks, new List<ReplayRecord>(records));
+        }
+
+        public string SaveServerReplay(ServerLaunchArguments arguments, int authority, int transport, string playerNames, string mapID)
+        {
+            ReplayFile replayFile = CreateFile(authority, transport, playerNames, mapID);
+            Directory.CreateDirectory(arguments.ReplaysFolder);
+            string replayPath = Path.Combine(arguments.ReplaysFolder, replayFile.CreateFileName());
+            replayFile.Write(replayPath);
+            NetBananaConsole.Log($"Replay saved: {replayPath} ({replayFile.Records.Count} messages)");
+
+            if (arguments.HasDatabase && ServiceProvider.Instance.ContainsService<NetworkDatabase>())
+            {
+                int replayID = ServiceProvider.Instance.GetService<NetworkDatabase>().SaveReplay(replayFile);
+                NetBananaConsole.Log($"Replay stored in the database as {replayID}");
+            }
+
+            return replayPath;
         }
 
         private void Record(ReplicationMessage message, int authorClientID, float now)

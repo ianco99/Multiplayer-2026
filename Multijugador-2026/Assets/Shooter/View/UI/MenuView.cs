@@ -19,6 +19,7 @@ namespace Shooter.View.UI
         private const float MATCH_ROW_HEIGHT = 0.12f;
         private const int MAX_LISTED_MATCHES = 8;
         private const int NO_REVISION = -1;
+        private const int BYTES_PER_KILOBYTE = 1024;
 
         private static readonly Color backgroundColor = new Color(0.05f, 0.06f, 0.09f, 1f);
 
@@ -36,6 +37,8 @@ namespace Shooter.View.UI
         private readonly List<GameObject> matchRows;
         private TransportKind selectedTransport;
         private int shownMatchesRevision;
+        private int shownReplaysRevision;
+        private string shownDownloadPath;
 
         public MenuView(UIFactoryView uiFactory, Transform parent, MenuGameplay menuGameplay)
         {
@@ -44,6 +47,8 @@ namespace Shooter.View.UI
             matchRows = new List<GameObject>();
             selectedTransport = ClientSession.GameTransport;
             shownMatchesRevision = NO_REVISION;
+            shownReplaysRevision = NO_REVISION;
+            shownDownloadPath = string.Empty;
 
             canvas = uiFactory.CreateCanvas("Menu", parent, SORTING_ORDER);
             RectTransform root = uiFactory.CreatePanel(canvas.transform, "Background", Vector2.zero, Vector2.one, backgroundColor);
@@ -69,6 +74,7 @@ namespace Shooter.View.UI
             replayInput = uiFactory.CreateInputField(root, "Replay", new Vector2(0.1f, 0.2f), new Vector2(0.35f, 0.27f), SMALL_FONT, "Replay file path (.nbreplay)");
             uiFactory.CreateButton(root, "Watch", new Vector2(0.36f, 0.2f), new Vector2(0.45f, 0.27f), BODY_FONT, OnWatchClicked);
             uiFactory.CreateButton(root, "Quit", new Vector2(0.1f, 0.08f), new Vector2(0.27f, 0.16f), BODY_FONT, OnQuitClicked);
+            uiFactory.CreateButton(root, "Replays", new Vector2(0.28f, 0.08f), new Vector2(0.45f, 0.16f), BODY_FONT, OnReplaysClicked);
 
             statusText = uiFactory.CreateText(root, "Status", new Vector2(0.5f, 0.66f), new Vector2(0.95f, 0.73f), BODY_FONT, TextAlignmentOptions.TopLeft);
             matchList = uiFactory.CreateRect(root, "Matches", new Vector2(0.5f, 0.1f), new Vector2(0.95f, 0.64f));
@@ -78,6 +84,22 @@ namespace Shooter.View.UI
         public void Tick()
         {
             statusText.text = menuGameplay.StatusText;
+
+            if (menuGameplay.LastDownloadedReplayPath != shownDownloadPath)
+            {
+                shownDownloadPath = menuGameplay.LastDownloadedReplayPath;
+                replayInput.text = shownDownloadPath;
+            }
+
+            if (menuGameplay.State == MenuStates.BROWSING_REPLAYS && menuGameplay.HasTicket)
+            {
+                if (menuGameplay.Ticket.StoredReplaysRevision != shownReplaysRevision)
+                    ShowStoredReplays(menuGameplay.Ticket);
+
+                return;
+            }
+
+            shownReplaysRevision = NO_REVISION;
 
             if (menuGameplay.State != MenuStates.BROWSING || !menuGameplay.HasTicket)
             {
@@ -110,6 +132,29 @@ namespace Shooter.View.UI
                 GameObject row = uiFactory.CreateButton(matchList, label, new Vector2(0f, top - MATCH_ROW_HEIGHT), new Vector2(1f, top), SMALL_FONT, () => menuGameplay.Spectate(matchID)).gameObject;
                 matchRows.Add(row);
             }
+        }
+
+        private void ShowStoredReplays(MatchmakerTicket ticket)
+        {
+            shownReplaysRevision = ticket.StoredReplaysRevision;
+            ClearMatchRows();
+            IReadOnlyList<StoredReplayInfo> storedReplays = ticket.StoredReplays;
+            int listedCount = Math.Min(storedReplays.Count, MAX_LISTED_MATCHES);
+
+            for (int i = 0; i < listedCount; i++)
+            {
+                StoredReplayInfo replayInfo = storedReplays[storedReplays.Count - 1 - i];
+                int replayID = replayInfo.replayID;
+                float top = 1f - i * MATCH_ROW_HEIGHT;
+                string label = $"Replay {replayID}: {replayInfo.playerNames}, {replayInfo.dateText} ({replayInfo.sizeBytes / BYTES_PER_KILOBYTE} KB)";
+                GameObject row = uiFactory.CreateButton(matchList, label, new Vector2(0f, top - MATCH_ROW_HEIGHT), new Vector2(1f, top), SMALL_FONT, () => menuGameplay.DownloadStoredReplay(replayID)).gameObject;
+                matchRows.Add(row);
+            }
+        }
+
+        private void OnReplaysClicked()
+        {
+            menuGameplay.BrowseStoredReplays(nameInput.text.Trim(), addressInput.text.Trim());
         }
 
         private void ClearMatchRows()

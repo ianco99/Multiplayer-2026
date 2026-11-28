@@ -61,6 +61,7 @@ namespace SyncLab
                 new PacketFormatSuite(),
                 new DeliverySuite(arguments.Seed),
                 new ShapesSuite(arguments.Seed),
+                new StorageSuite(),
             };
 
             for (int i = 0; i < suites.Count; i++)

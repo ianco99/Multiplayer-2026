@@ -12,5 +12,6 @@ namespace Matchmaker.Tables
         [BlueprintParameter("Match End Grace")] public float matchEndGraceSeconds;
         [BlueprintParameter("Map")] public string mapID;
         [BlueprintParameter("Tick Milliseconds")] public int tickMilliseconds;
+        [BlueprintParameter("Use Database")] public bool useDatabase;
     }
 }

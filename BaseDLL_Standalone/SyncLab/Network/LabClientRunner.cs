@@ -32,6 +32,7 @@ namespace SyncLab.Network
         private const string BANNED_NAME_SUITE = "mm-banned";
         private const string DUPLICATE_NAME_SUITE = "mm-duplicate";
         private const string RESTORE_HOLDER_SUITE = "restore-holder";
+        private const string STORED_REPLAYS_SUITE = "mm-replays";
         private const string RESTORE_DROPPER_SUITE = "restore-dropper";
         private const string RESTORE_RETURNER_SUITE = "restore-returner";
         private const string HOLDER_LABEL = "holder cube";
@@ -93,6 +94,12 @@ namespace SyncLab.Network
             if (arguments.Suite == STAYS_QUEUED_SUITE)
             {
                 RunStaysQueued(authority);
+                return;
+            }
+
+            if (arguments.Suite == STORED_REPLAYS_SUITE)
+            {
+                RunStoredReplays(authority);
                 return;
             }
 
@@ -162,12 +169,52 @@ namespace SyncLab.Network
             }
         }
 
+        private void RunStoredReplays(NetworkAuthorityMode authority)
+        {
+            string suite = arguments.Suite;
+
+            using (node = new SyncLabNode($"[{arguments.Name} replays]"))
+            {
+                ConnectToMatchmaker(authority, HandshakePurpose.BrowseReplays);
+
+                if (!WaitUntil(() => MatchmakerClient.HasTicket, STEP_TIMEOUT_SECONDS))
+                {
+                    report.Check(suite, "matchmaker admitted me to browse replays", false, "no ticket");
+                    return;
+                }
+
+                MatchmakerTicket ticket = MatchmakerClient.Ticket;
+                ticket.RequestStoredReplays();
+                bool hasList = WaitUntil(() => ticket.StoredReplaysRevision > 0, STEP_TIMEOUT_SECONDS);
+                report.Check(suite, "matchmaker listed the replays stored in its database", hasList && ticket.StoredReplays.Count > 0,
+                    $"{ticket.StoredReplays.Count} replays, status {ticket.Status} '{ticket.Message}'");
+
+                if (ticket.StoredReplays.Count == 0)
+                    return;
+
+                StoredReplayInfo newest = ticket.StoredReplays[ticket.StoredReplays.Count - 1];
+                Console.WriteLine($"[{arguments.Name}] downloading replay {newest.replayID}: {newest.playerNames}, {newest.dateText}, {newest.sizeBytes} bytes");
+                ticket.RequestStoredReplay(newest.replayID);
+                byte[] replayData = null;
+                bool isDownloaded = WaitUntil(() => MatchmakerClient.TryGetStoredReplay(newest.replayID, out replayData), LONG_TIMEOUT_SECONDS);
+                ReplayFile replayFile = isDownloaded ? ReplayFile.FromBytes(replayData) : null;
+                report.Check(suite, "the replay downloaded in chunks over the ticket and parses", replayFile != null && replayData.Length == newest.sizeBytes && replayFile.Records.Count > 0,
+                    isDownloaded ? $"{replayData.Length} bytes, {replayFile.Records.Count} records" : "not downloaded");
+                NetworkService.Disconnect(DisconnectReason.Quit);
+            }
+        }
+
         private void ConnectToMatchmaker(NetworkAuthorityMode authority)
+        {
+            ConnectToMatchmaker(authority, HandshakePurpose.Play);
+        }
+
+        private void ConnectToMatchmaker(NetworkAuthorityMode authority, HandshakePurpose purpose)
         {
             TransportKind gameTransport = ServerLaunchArguments.ParseTransport(arguments.GameTransport);
             TransportKind matchmakerTransport = ServerLaunchArguments.ParseTransport(arguments.Transport);
             MatchmakerClient.Connect(NetworkStartSettings.ForMatchmaker(matchmakerTransport, arguments.Address, arguments.Port, arguments.Name,
-                authority, gameTransport, HandshakePurpose.Play));
+                authority, gameTransport, purpose));
         }
 
         private void RunSuite()

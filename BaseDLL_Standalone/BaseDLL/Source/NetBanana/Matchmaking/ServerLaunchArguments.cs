@@ -22,6 +22,7 @@ namespace NetBanana.Matchmaking
         private const string RECONNECT_WINDOW_FLAG = "--reconnect-window";
         private const string MATCH_END_GRACE_FLAG = "--match-end-grace";
         private const string PLAYER_WAIT_TIMEOUT_FLAG = "--player-wait-timeout";
+        private const string DATABASE_FLAG = "--database";
         private const string SERVER_AUTHORITY_VALUE = "server";
         private const string CLIENT_AUTHORITY_VALUE = "client";
         private const string BANNED_TERMS_FILE_NAME = "BannedTerms.txt";
@@ -45,6 +46,7 @@ namespace NetBanana.Matchmaking
         private readonly float reconnectWindowSeconds;
         private readonly float matchEndGraceSeconds;
         private readonly float playerWaitTimeoutSeconds;
+        private readonly string databasePath;
 
         public int Port => port;
         public TransportKind Transport => transport;
@@ -56,6 +58,8 @@ namespace NetBanana.Matchmaking
         public float ReconnectWindowSeconds => reconnectWindowSeconds;
         public float MatchEndGraceSeconds => matchEndGraceSeconds;
         public float PlayerWaitTimeoutSeconds => playerWaitTimeoutSeconds;
+        public string DatabasePath => databasePath;
+        public bool HasDatabase => databasePath.Length > 0;
         public string BannedTermsPath => Path.Combine(dataFolder, BANNED_TERMS_FILE_NAME);
         public string BannedUsersPath => Path.Combine(dataFolder, BANNED_USERS_FILE_NAME);
         public string ReplaysFolder => Path.Combine(dataFolder, REPLAYS_FOLDER_NAME);
@@ -88,10 +92,11 @@ namespace NetBanana.Matchmaking
                 ? float.Parse(graceText, CultureInfo.InvariantCulture) : DEFAULT_MATCH_END_GRACE_SECONDS;
             playerWaitTimeoutSeconds = valueByFlag.TryGetValue(PLAYER_WAIT_TIMEOUT_FLAG, out string waitText)
                 ? float.Parse(waitText, CultureInfo.InvariantCulture) : DEFAULT_PLAYER_WAIT_TIMEOUT_SECONDS;
+            databasePath = valueByFlag.TryGetValue(DATABASE_FLAG, out string databaseText) ? databaseText : string.Empty;
         }
 
         public ServerLaunchArguments(int port, TransportKind transport, NetworkAuthorityMode authority, int matchID, IReadOnlyList<string> playerNames,
-            string mapID, string dataFolder, float reconnectWindowSeconds, float matchEndGraceSeconds, float playerWaitTimeoutSeconds)
+            string mapID, string dataFolder, float reconnectWindowSeconds, float matchEndGraceSeconds, float playerWaitTimeoutSeconds, string databasePath)
         {
             this.port = port;
             this.transport = transport;
@@ -103,6 +108,7 @@ namespace NetBanana.Matchmaking
             this.reconnectWindowSeconds = reconnectWindowSeconds;
             this.matchEndGraceSeconds = matchEndGraceSeconds;
             this.playerWaitTimeoutSeconds = playerWaitTimeoutSeconds;
+            this.databasePath = databasePath;
         }
 
         public string ToCommandLine()
@@ -118,6 +124,9 @@ namespace NetBanana.Matchmaking
             AppendFlag(commandLine, RECONNECT_WINDOW_FLAG, reconnectWindowSeconds.ToString(CultureInfo.InvariantCulture));
             AppendFlag(commandLine, MATCH_END_GRACE_FLAG, matchEndGraceSeconds.ToString(CultureInfo.InvariantCulture));
             AppendFlag(commandLine, PLAYER_WAIT_TIMEOUT_FLAG, playerWaitTimeoutSeconds.ToString(CultureInfo.InvariantCulture));
+
+            if (HasDatabase)
+                AppendFlag(commandLine, DATABASE_FLAG, databasePath);
             return commandLine.ToString();
         }
 

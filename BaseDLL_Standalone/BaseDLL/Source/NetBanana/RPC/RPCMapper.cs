@@ -246,13 +246,22 @@ namespace NetBanana.RPC
                 return;
 
             if (isMirror)
-                return;
+            {
+                if (SnapshotTaker.IsOwnerOnly(rootID))
+                    KeepOnly(peers, NetworkAuthority.OwnerOf(rootID));
 
-            int authorityClientID = NetworkAuthority.AuthorityClientOf(rootID);
+                return;
+            }
+
+            KeepOnly(peers, NetworkAuthority.AuthorityClientOf(rootID));
+        }
+
+        private static void KeepOnly(List<Peer> peers, int clientID)
+        {
 
             for (int i = peers.Count - 1; i >= 0; i--)
             {
-                if (peers[i].ClientID != authorityClientID)
+                if (peers[i].ClientID != clientID)
                     peers.RemoveAt(i);
             }
         }

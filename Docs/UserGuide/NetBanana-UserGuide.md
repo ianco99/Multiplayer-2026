@@ -35,6 +35,8 @@ Both clients can play over UDP or Steam; the transport is chosen in the menu and
 - **Spectate** lists the running matches of your client's authority; click one to watch it with a free camera (right mouse to look, WASD to fly, Q/E down/up). Spectators can chat.
 - **Reconnect** returns you to a paused match after a crash or lost connection (only when the matchmaker has a reconnect window configured).
 - **Watch** plays a replay file (`.nbreplay`); paste its full path in the field.
+- **Replays** lists the replays the servers stored in the matchmaker's database; click one to download it to `Downloads\NetBanana` (its path is filled in for **Watch**).
+- **Chat files**: type a file path under the chat and press **Send file**. Received files appear above the chat with **Save**, **View** (png/jpg) and **Play** (mp3).
 
 ## 3. Controls and rules
 
@@ -64,9 +66,9 @@ Writing a banned word in the chat disconnects you, tells you why, and bans your 
 | Extra Arguments | added before the launch arguments (for example `-logFile -` for Unity) |
 | Show Window | `true` opens each server in its own console; `false` writes its output to `Data/Logs` |
 
-`Data/Blueprints/Matchmaker.csv`: `Server Port Start` / `Server Port Count` (range for servers, two ports each), `Max Match Seconds`, `Player Wait Timeout`, `Reconnect Window` (0 = the remaining player wins; 120 = pause and wait), `Match End Grace`, `Map`.
+`Data/Blueprints/Matchmaker.csv`: `Server Port Start` / `Server Port Count` (range for servers, two ports each), `Max Match Seconds`, `Player Wait Timeout`, `Reconnect Window` (0 = the remaining player wins; 120 = pause and wait), `Match End Grace`, `Map`, `Use Database`.
 
-Moderation files: `Data/BannedTerms.txt` (one term per line), `Data/BannedUsers.txt` (written by the servers). Replays from servers are saved in `Data/Replays`.
+With `Use Database` = `true` the matchmaker creates `Data/NetBanana.db` (LiteDB, one file, no server process), fills its banned terms from `Data/BannedTerms.txt` the first time, keeps bans there, and passes `--database` to every server: servers read the banned terms from it, write bans to it and store their replay in it at the end of each match. With `false`, the text files are used instead: `Data/BannedTerms.txt` (one term per line) and `Data/BannedUsers.txt`. Servers always also save their replay in `Data/Replays`.
 
 Console commands: `list` (running matches with port and process id), `close <match id>`, `quit` (closes every server it started).
 
@@ -75,7 +77,7 @@ Console commands: `list` (running matches with port and process id), `close <mat
 ```
 --port 15600 --transport udp|steam --authority server|client --match 1
 --player-names "Ana,Ben" --map Arena --data <Data folder>
---reconnect-window 0 --match-end-grace 15 --player-wait-timeout 90
+--reconnect-window 0 --match-end-grace 15 --player-wait-timeout 90 [--database <Data>/NetBanana.db]
 ```
 
 ## 5. Using NetBanana in a game

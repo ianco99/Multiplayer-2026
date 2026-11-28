@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using NetBanana.Matchmaking;
+using NetBanana.Storage;
 using NetBanana.Transport;
 
 namespace Matchmaker
@@ -19,6 +20,7 @@ namespace Matchmaker
         private const string BLUEPRINTS_FOLDER_NAME = "Blueprints";
         private const string LOGS_FOLDER_NAME = "Logs";
         private const string BANNED_USERS_FILE_NAME = "BannedUsers.txt";
+        private const string BANNED_TERMS_FILE_NAME = "BannedTerms.txt";
 
         private readonly int port;
         private readonly TransportKind transport;
@@ -32,6 +34,8 @@ namespace Matchmaker
         public string BlueprintsFolder => Path.Combine(dataFolder, BLUEPRINTS_FOLDER_NAME);
         public string LogsFolder => Path.Combine(dataFolder, LOGS_FOLDER_NAME);
         public string BannedUsersPath => Path.Combine(dataFolder, BANNED_USERS_FILE_NAME);
+        public string BannedTermsPath => Path.Combine(dataFolder, BANNED_TERMS_FILE_NAME);
+        public string DatabasePath => Path.Combine(dataFolder, NetworkDatabase.FILE_NAME);
 
         public MatchmakerArguments(string[] arguments)
         {

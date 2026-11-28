@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
 using System.Threading;
 using ianco99.ToolBox.Blueprints;
 using ianco99.ToolBox.Events;
@@ -14,6 +15,7 @@ using NetBanana.Chat;
 using NetBanana.Disconnects;
 using NetBanana.Handshake;
 using NetBanana.Logs;
+using NetBanana.Storage;
 
 namespace Matchmaker
 {
@@ -63,7 +65,7 @@ namespace Matchmaker
             MatchLauncher.Init();
             NetworkService.LateInit();
 
-            BanRegistry.SetFilePath(arguments.BannedUsersPath);
+            ConfigureStorage();
             HandshakeProtocol.SetPolicy(new MatchmakerHandshakePolicy());
             matchmakingController = new MatchmakingController(arguments.PublicAddress);
 
@@ -90,6 +92,25 @@ namespace Matchmaker
             }
 
             NetBananaConsole.Log("Matchmaker stopping");
+        }
+
+        private void ConfigureStorage()
+        {
+            if (!MatchLauncher.Settings.useDatabase)
+            {
+                BanRegistry.SetFilePath(arguments.BannedUsersPath);
+                return;
+            }
+
+            NetworkDatabase database = new NetworkDatabase(arguments.DatabasePath);
+            ServiceProvider.Instance.AddService<NetworkDatabase>(database);
+
+            if (File.Exists(arguments.BannedTermsPath))
+                database.SeedBannedTermsIfEmpty(File.ReadAllLines(arguments.BannedTermsPath));
+
+            BanRegistry.UseDatabase(database);
+            MatchLauncher.UseDatabase(database.DatabasePath);
+            NetBananaConsole.Log($"Database {database.DatabasePath}: {database.LoadBannedTerms().Count} banned terms");
         }
 
         private void HandleCommands()

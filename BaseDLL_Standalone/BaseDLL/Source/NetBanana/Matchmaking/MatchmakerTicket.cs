@@ -29,6 +29,8 @@ namespace NetBanana.Matchmaking
         [Net(9, PacketMetadata.ImportantSortable)] private string mapID = string.Empty;
         [Net(10, PacketMetadata.ImportantSortable)] private List<RunningMatchInfo> runningMatches = new List<RunningMatchInfo>();
         [Net(11, PacketMetadata.ImportantSortable)] private int runningMatchesRevision;
+        [Net(12, PacketMetadata.ImportantSortable)] private List<StoredReplayInfo> storedReplays = new List<StoredReplayInfo>();
+        [Net(13, PacketMetadata.ImportantSortable)] private int storedReplaysRevision;
         [Net(20, PacketMetadata.ImportantSortable)] private int status;
 
         public NetworkAuthorityMode Authority => (NetworkAuthorityMode)authority;
@@ -43,6 +45,8 @@ namespace NetBanana.Matchmaking
         public string MapID => mapID;
         public IReadOnlyList<RunningMatchInfo> RunningMatches => runningMatches;
         public int RunningMatchesRevision => runningMatchesRevision;
+        public IReadOnlyList<StoredReplayInfo> StoredReplays => storedReplays;
+        public int StoredReplaysRevision => storedReplaysRevision;
         public int Status => status;
 
         public static uint RootIDOf(int clientID) => FIRST_TICKET_ROOT_ID + (uint)clientID;
@@ -92,6 +96,18 @@ namespace NetBanana.Matchmaking
             status = TicketStatuses.BROWSING;
         }
 
+        public void SetStoredReplays(List<StoredReplayInfo> replays)
+        {
+            storedReplays.Clear();
+
+            for (int i = 0; i < replays.Count; i++)
+            {
+                storedReplays.Add(replays[i]);
+            }
+
+            storedReplaysRevision++;
+        }
+
         [RPC(0, RPCTarget.Authority)]
         [MethodImpl(MethodImplOptions.NoInlining)]
         public void RequestRunningMatches()
@@ -104,6 +120,27 @@ namespace NetBanana.Matchmaking
         public void RequestSpectate(int requestedMatchID)
         {
             EventBus.Raise<SpectateRequestedEvent>(NetworkAuthority.InvokingClientID, requestedMatchID);
+        }
+
+        [RPC(2, RPCTarget.Authority)]
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void RequestStoredReplays()
+        {
+            EventBus.Raise<StoredReplaysRequestedEvent>(NetworkAuthority.InvokingClientID);
+        }
+
+        [RPC(3, RPCTarget.Authority)]
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void RequestStoredReplay(int replayID)
+        {
+            EventBus.Raise<StoredReplayRequestedEvent>(NetworkAuthority.InvokingClientID, replayID);
+        }
+
+        [RPC(4, RPCTarget.Everyone, PacketMetadata.ImportantSortable)]
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        public void DeliverStoredReplayChunk(int replayID, int chunkIndex, int chunkCount, int totalBytes, string base64Chunk)
+        {
+            EventBus.Raise<StoredReplayChunkReceivedEvent>(replayID, chunkIndex, chunkCount, totalBytes, base64Chunk);
         }
     }
 }

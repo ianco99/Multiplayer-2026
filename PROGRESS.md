@@ -43,6 +43,7 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | O4 spectator | 2 idle bots + `--suite spectate` through the matchmaker | 10/10: list of running matches by authority, joins as Spectator, full state shows both players, owns nothing, chat works, sees the end |
 | O3 reconnect (server authority) | kill one bot mid-match, window 30 s, `--suite reconnect` | pause on drop, rejoin through the matchmaker with purpose Reconnect, same client id and player, resume (6/6 + 7/7) |
 | O3 reconnect (client authority) | real relay, holder + dropper (killed) + returner (`restore-*` suites) | relay pauses, returner gets the same id, the holder sends everything it holds and confirms, relay resumes; returner's cube keeps label and position and its authority comes back (7/7, 9/9) |
+| O6 database | `storage` unit suite + matchmaker with `Use Database` + bots + `mm-replays` | terms seeded once, bans across connections, a match stores its replay, a client lists it and downloads 18,891 bytes in 197 chunks |
 | O1 TCP matchmaker | matchmaker `--transport tcp`, game over UDP | 17/17 each |
 | O5 files in chat | `net-basic` | 1000 random bytes in 11 Base64 chunks arrive intact |
 | O2 release + guide | `package-release.ps1`, then the unzipped matchmaker | it launches its own `Servers/` copies; bots 17/17 |
@@ -67,6 +68,8 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 - 2026-11-28 — O3, O4 and O1 verified end to end against the built Unity server (bot suites `spectate`, `idle`, `reconnect`).
 - 2026-11-28 — O2: English user guide (`Docs/UserGuide/NetBanana-UserGuide.md` → `Docs/NetBanana-UserGuide.pdf`, rendered with headless Chrome). `package-release.ps1` builds the eight release zips named after the PDF list (self-contained .NET apps, Unity builds, matchmaker with its `Servers/` folder) plus the PDF.
 - 2026-11-28 — O5: files in chat (`ChatFileUploader`, `ChatFileStore`, `ChatFile`, four new chat RPCs, server validation) and the Unity chat file UI (send, save, view png/jpg, play mp3).
+- 2026-11-28 — O6: LiteDB 5.0.21 (MIT) `NetworkDatabase` with short-lived direct connections; bans as a strategy (`BanFileStorage` / `BanDatabaseStorage`); `ChatModerator.UseStorage` and `ReplayRecorder.SaveServerReplay` used by relay and Unity server; `--database` launch argument; ticket replay list + chunked download (`MatchmakerClient` reassembles); menu **Replays** button. Fix: `Everyone` RPCs on owner-only roots now reach only the owner.
+- 2026-11-28 — O3 client authority verified (relay restore flow).
 - 2026-11-28 — M7: `Docs/Final/Explained/` (packets and delivery, sync graph, RPC, factory and authority, session/chat/replay, matchmaker/servers/Steam, game MVC, handshake/encryption/transports, SyncLab guide). Project `CLAUDE.md` rewritten for the new layout.
 
 ## Needs Ian
@@ -75,7 +78,7 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 - **One unexplained stall:** in one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
 - Files in chat: the transfer is tested, the Unity buttons are not (View png/jpg and especially **Play mp3** in a Windows build need a manual check).
 - The user guide has no screenshots yet; add a few English ones if you want them.
-- Not implemented yet: O6 database. Set `Reconnect Window` to 120 in `Matchmaker/Matchmaker/Data/Blueprints/Matchmaker.csv` to demo O3 (it is 0 for the mandatory behaviour).
+- O6: the Unity menu's **Replays** list was compiled but not clicked. Set `Reconnect Window` to 120 in `Matchmaker/Matchmaker/Data/Blueprints/Matchmaker.csv` to demo O3 (it is 0 for the mandatory behaviour).
 
 - Read `Docs/Final/00-MasterPlan.md` §17 to see how each `Reply.txt` point was applied.
 - **Steam client test** (needs Steam running and logged in): start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.

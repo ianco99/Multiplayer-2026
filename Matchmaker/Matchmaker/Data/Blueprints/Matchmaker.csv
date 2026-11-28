@@ -1,2 +1,2 @@
-ID,Server Port Start,Server Port Count,Max Match Seconds,Player Wait Timeout,Reconnect Window,Match End Grace,Map,Tick Milliseconds
-Default,15600,200,1800,90,0,15,Arena,10
+ID,Server Port Start,Server Port Count,Max Match Seconds,Player Wait Timeout,Reconnect Window,Match End Grace,Map,Tick Milliseconds,Use Database
+Default,15600,200,1800,90,0,15,Arena,10,true

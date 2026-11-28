@@ -31,6 +31,7 @@ namespace Matchmaker.Servers
         private readonly List<RunningMatch> finishedMatches;
         private MatchmakerSettings settings;
         private int nextMatchID;
+        private string databasePath;
 
         public MatchmakerSettings Settings => settings;
         public IReadOnlyList<RunningMatch> RunningMatches => runningMatches;
@@ -42,6 +43,7 @@ namespace Matchmaker.Servers
             runningMatches = new List<RunningMatch>();
             finishedMatches = new List<RunningMatch>();
             nextMatchID = FIRST_MATCH_ID;
+            databasePath = string.Empty;
         }
 
         public void Init()
@@ -49,6 +51,11 @@ namespace Matchmaker.Servers
             object boundSettings = new MatchmakerSettings();
             BlueprintBinder.Apply(ref boundSettings, TableNames.MATCHMAKER_TABLE_NAME, TableNames.DEFAULT_SETTINGS_ID);
             settings = (MatchmakerSettings)boundSettings;
+        }
+
+        public void UseDatabase(string databasePath)
+        {
+            this.databasePath = databasePath;
         }
 
         public void Tick(float deltaTime)
@@ -111,7 +118,7 @@ namespace Matchmaker.Servers
             nextMatchID++;
 
             ServerLaunchArguments launchArguments = new ServerLaunchArguments(port, transport, authority, matchID, playerNames, settings.mapID, dataFolder,
-                settings.reconnectWindowSeconds, settings.matchEndGraceSeconds, settings.playerWaitTimeoutSeconds);
+                settings.reconnectWindowSeconds, settings.matchEndGraceSeconds, settings.playerWaitTimeoutSeconds, databasePath);
             string commandLine = string.IsNullOrWhiteSpace(server.extraArguments)
                 ? launchArguments.ToCommandLine()
                 : server.extraArguments + " " + launchArguments.ToCommandLine();

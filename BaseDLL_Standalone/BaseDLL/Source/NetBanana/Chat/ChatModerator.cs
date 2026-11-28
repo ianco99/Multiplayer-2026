@@ -8,6 +8,8 @@ using NetBanana.Chat.Events;
 using NetBanana.Connections;
 using NetBanana.Disconnects;
 using NetBanana.Logs;
+using NetBanana.Matchmaking;
+using NetBanana.Storage;
 
 namespace NetBanana.Chat
 {
@@ -39,6 +41,22 @@ namespace NetBanana.Chat
         public void Bind(NetworkChat chat)
         {
             this.chat = chat;
+        }
+
+        public void UseStorage(ServerLaunchArguments arguments)
+        {
+            if (!arguments.HasDatabase)
+            {
+                bannedTermsFilter.LoadFile(arguments.BannedTermsPath);
+                BanRegistry.SetFilePath(arguments.BannedUsersPath);
+                return;
+            }
+
+            NetworkDatabase database = new NetworkDatabase(arguments.DatabasePath);
+            ServiceProvider.Instance.AddService<NetworkDatabase>(database);
+            bannedTermsFilter.SetTerms(database.LoadBannedTerms());
+            BanRegistry.UseDatabase(database);
+            NetBananaConsole.Log($"Moderation reads the database {arguments.DatabasePath}: {bannedTermsFilter.TermCount} banned terms");
         }
 
         public void OnSubmitted(string text)

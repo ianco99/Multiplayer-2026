@@ -86,6 +86,8 @@ namespace NetBanana.Sync
 
         public bool HasRoot(uint rootID) => rootByID.ContainsKey(rootID);
 
+        public bool IsOwnerOnly(uint rootID) => rootByID.TryGetValue(rootID, out SyncRoot syncRoot) && syncRoot.isOwnerOnly;
+
         public bool TryGetRoot(uint rootID, out object root)
         {
             if (rootByID.TryGetValue(rootID, out SyncRoot syncRoot))

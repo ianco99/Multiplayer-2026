@@ -10,6 +10,7 @@ using NetBanana.Disconnects.Events;
 using NetBanana.Handshake;
 using NetBanana.Handshake.Events;
 using NetBanana.Matchmaking;
+using NetBanana.Matchmaking.Events;
 using NetBanana.Ping.Events;
 using NetBanana.Replay;
 using NetBanana.Transport;
@@ -20,6 +21,10 @@ namespace Shooter.Architecture.Client
 {
     public sealed class MenuGameplay : IDisposable
     {
+        private const string DOWNLOADS_FOLDER_NAME = "Downloads";
+        private const string NETBANANA_FOLDER_NAME = "NetBanana";
+        private const string STORED_REPLAY_FILE_FORMAT = "stored_replay_{0}{1}";
+
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private MatchmakerClient MatchmakerClient => ServiceProvider.Instance.GetService<MatchmakerClient>();
@@ -28,9 +33,11 @@ namespace Shooter.Architecture.Client
 
         private int state;
         private string statusText;
+        private string lastDownloadedReplayPath;
 
         public int State => state;
         public string StatusText => statusText;
+        public string LastDownloadedReplayPath => lastDownloadedReplayPath;
         public bool HasTicket => MatchmakerClient.HasTicket;
         public MatchmakerTicket Ticket => MatchmakerClient.Ticket;
 
@@ -38,6 +45,7 @@ namespace Shooter.Architecture.Client
         {
             state = MenuStates.IDLE;
             statusText = string.Empty;
+            lastDownloadedReplayPath = string.Empty;
 
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
@@ -61,6 +69,7 @@ namespace Shooter.Architecture.Client
             EventBus.Subscribe<HandshakeRejectedEvent>(OnHandshakeRejected);
             EventBus.Subscribe<ConnectionLostEvent>(OnConnectionLost);
             EventBus.Subscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
+            EventBus.Subscribe<StoredReplayDownloadedEvent>(OnStoredReplayDownloaded);
         }
 
         public void LateInit()
@@ -81,6 +90,20 @@ namespace Shooter.Architecture.Client
         public void Reconnect(string playerName, string matchmakerAddress)
         {
             ConnectToMatchmaker(playerName, matchmakerAddress, ClientSession.GameTransport, HandshakePurpose.Reconnect, "Looking for your match");
+        }
+
+        public void BrowseStoredReplays(string playerName, string matchmakerAddress)
+        {
+            ConnectToMatchmaker(playerName, matchmakerAddress, ClientSession.GameTransport, HandshakePurpose.BrowseReplays, "Asking for stored replays");
+        }
+
+        public void DownloadStoredReplay(int replayID)
+        {
+            if (!MatchmakerClient.HasTicket)
+                return;
+
+            statusText = $"Downloading replay {replayID}";
+            MatchmakerClient.Ticket.RequestStoredReplay(replayID);
         }
 
         public void Spectate(int matchID)
@@ -135,6 +158,18 @@ namespace Shooter.Architecture.Client
             statusText = "Could not reach the matchmaker";
         }
 
+        private void OnStoredReplayDownloaded(in StoredReplayDownloadedEvent storedReplayDownloadedEvent)
+        {
+            if (!MatchmakerClient.TryGetStoredReplay(storedReplayDownloadedEvent.replayID, out byte[] data))
+                return;
+
+            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), DOWNLOADS_FOLDER_NAME, NETBANANA_FOLDER_NAME);
+            Directory.CreateDirectory(folder);
+            lastDownloadedReplayPath = Path.Combine(folder, string.Format(STORED_REPLAY_FILE_FORMAT, storedReplayDownloadedEvent.replayID, ReplayFile.FILE_EXTENSION));
+            File.WriteAllBytes(lastDownloadedReplayPath, data);
+            statusText = $"Replay saved to {lastDownloadedReplayPath}. Press Watch to play it";
+        }
+
         private void OnDisconnectedByServer(in DisconnectedByServerEvent disconnectedByServerEvent)
         {
             if (state == MenuStates.MATCH_FOUND)
@@ -162,6 +197,21 @@ namespace Shooter.Architecture.Client
                 return;
 
             MatchmakerTicket ticket = MatchmakerClient.Ticket;
+
+            if (ticket.Status == TicketStatuses.WAITING && state == MenuStates.CONNECTING && ticket.Purpose == (int)HandshakePurpose.BrowseReplays)
+            {
+                state = MenuStates.BROWSING_REPLAYS;
+                ticket.RequestStoredReplays();
+                return;
+            }
+
+            if (state == MenuStates.BROWSING_REPLAYS && ticket.Status != TicketStatuses.REJECTED)
+            {
+                if (ticket.StoredReplaysRevision > 0 && lastDownloadedReplayPath.Length == 0 && statusText.StartsWith("Asking", StringComparison.Ordinal))
+                    statusText = $"{ticket.StoredReplays.Count} stored replays";
+
+                return;
+            }
 
             if (ticket.Status == TicketStatuses.WAITING && state == MenuStates.CONNECTING && ticket.Purpose == (int)HandshakePurpose.Spectate)
             {
@@ -215,6 +265,7 @@ namespace Shooter.Architecture.Client
             EventBus.UnSubscribe<HandshakeRejectedEvent>(OnHandshakeRejected);
             EventBus.UnSubscribe<ConnectionLostEvent>(OnConnectionLost);
             EventBus.UnSubscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
+            EventBus.UnSubscribe<StoredReplayDownloadedEvent>(OnStoredReplayDownloaded);
             MatchmakerClient.Dispose();
             NetworkService.Dispose();
             ServiceProvider.Instance.ClearAllNonPersistanceServices();

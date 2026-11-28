@@ -232,7 +232,7 @@ namespace Shooter.View
             isQuitting = true;
 
             if (NetworkService.Session.Phase != SessionPhases.WAITING_FOR_PLAYERS)
-                gameplay.SaveReplay(serverArguments.ReplaysFolder);
+                gameplay.SaveServerReplay(serverArguments);
 
             NetBananaConsole.Log("Server closing");
             Application.Quit();

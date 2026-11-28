@@ -27,7 +27,6 @@ namespace Shooter.Architecture.Gameplay
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
         private HandshakeProtocol HandshakeProtocol => ServiceProvider.Instance.GetService<HandshakeProtocol>();
         private ChatModerator ChatModerator => ServiceProvider.Instance.GetService<ChatModerator>();
-        private BanRegistry BanRegistry => ServiceProvider.Instance.GetService<BanRegistry>();
         private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
         private GameTables GameTables => ServiceProvider.Instance.GetService<GameTables>();
@@ -83,8 +82,7 @@ namespace Shooter.Architecture.Gameplay
             int expectedPlayers = arguments.PlayerNames.Count > 0 ? arguments.PlayerNames.Count : DEFAULT_EXPECTED_PLAYERS;
 
             HandshakeProtocol.SetPolicy(new SessionHandshakePolicy(NetworkAuthorityMode.ServerAuthoritative));
-            ChatModerator.BannedTermsFilter.LoadFile(arguments.BannedTermsPath);
-            BanRegistry.SetFilePath(arguments.BannedUsersPath);
+            ChatModerator.UseStorage(arguments);
             SessionController.Configure(expectedPlayers, arguments.PlayerNames, arguments.ReconnectWindowSeconds, arguments.MatchEndGraceSeconds, mapID);
             NetworkService.StartServer(NetworkStartSettings.ForServer(arguments.Transport, arguments.Port, NetworkAuthorityMode.ServerAuthoritative));
             NetBananaConsole.Log($"Authoritative server for match {arguments.MatchID} on port {arguments.Port} over {arguments.Transport}, map {mapID}");
@@ -130,6 +128,11 @@ namespace Shooter.Architecture.Gameplay
             replayFile.Write(replayPath);
             NetBananaConsole.Log($"Replay saved: {replayPath} ({replayFile.Records.Count} messages)");
             return replayPath;
+        }
+
+        public string SaveServerReplay(ServerLaunchArguments arguments)
+        {
+            return ReplayRecorder.SaveServerReplay(arguments, (int)authority, transport, arguments.PlayerNamesText, mapID);
         }
 
         private void SetMatch(string mapID, NetworkAuthorityMode authority, int transport)

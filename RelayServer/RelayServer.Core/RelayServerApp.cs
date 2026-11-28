@@ -29,7 +29,6 @@ namespace RelayServer.Core
         private HandshakeProtocol HandshakeProtocol => ServiceProvider.Instance.GetService<HandshakeProtocol>();
         private RelayForwarder RelayForwarder => ServiceProvider.Instance.GetService<RelayForwarder>();
         private ChatModerator ChatModerator => ServiceProvider.Instance.GetService<ChatModerator>();
-        private BanRegistry BanRegistry => ServiceProvider.Instance.GetService<BanRegistry>();
         private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
 
@@ -63,8 +62,7 @@ namespace RelayServer.Core
             int expectedPlayers = arguments.PlayerNames.Count > 0 ? arguments.PlayerNames.Count : DEFAULT_EXPECTED_PLAYERS;
             HandshakeProtocol.SetPolicy(new SessionHandshakePolicy(NetworkAuthorityMode.ClientAuthoritative));
             RelayForwarder.SetEnabled(true);
-            ChatModerator.BannedTermsFilter.LoadFile(arguments.BannedTermsPath);
-            BanRegistry.SetFilePath(arguments.BannedUsersPath);
+            ChatModerator.UseStorage(arguments);
             SessionController.Configure(expectedPlayers, arguments.PlayerNames, arguments.ReconnectWindowSeconds, arguments.MatchEndGraceSeconds, arguments.MapID);
             EventBus.Subscribe<MatchFinishedEvent>(OnMatchFinished);
 
@@ -107,11 +105,7 @@ namespace RelayServer.Core
             if (ReplayRecorder.RecordCount == 0 || NetworkService.Session.Phase == SessionPhases.WAITING_FOR_PLAYERS)
                 return;
 
-            ReplayFile replayFile = ReplayRecorder.CreateFile((int)NetworkAuthorityMode.ClientAuthoritative, (int)transport, arguments.PlayerNamesText, arguments.MapID);
-            Directory.CreateDirectory(arguments.ReplaysFolder);
-            string replayPath = Path.Combine(arguments.ReplaysFolder, replayFile.CreateFileName());
-            replayFile.Write(replayPath);
-            NetBananaConsole.Log($"Replay saved: {replayPath} ({replayFile.Records.Count} messages)");
+            ReplayRecorder.SaveServerReplay(arguments, (int)NetworkAuthorityMode.ClientAuthoritative, (int)transport, arguments.PlayerNamesText, arguments.MapID);
         }
 
         private void OnMatchFinished(in MatchFinishedEvent matchFinishedEvent)
