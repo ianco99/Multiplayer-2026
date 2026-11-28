@@ -365,6 +365,9 @@ namespace NetBanana
             if (transport != null)
                 transport.Disconnect(connectionID);
 
+            if (removedPeer.IsAdmitted)
+                RPCMapper.ForgetClient(removedPeer.ClientID);
+
             EventBus.Raise<PeerDisconnectedEvent>(connectionID, removedPeer.ClientID, (int)reason, removedPeer.IsAdmitted);
         }
 

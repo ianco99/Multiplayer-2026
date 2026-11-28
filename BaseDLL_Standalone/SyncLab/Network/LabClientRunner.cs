@@ -11,6 +11,7 @@ using NetBanana.Factory;
 using NetBanana.Factory.Events;
 using NetBanana.Handshake;
 using NetBanana.Handshake.Events;
+using NetBanana.Matchmaking;
 using NetBanana.Ping.Events;
 using NetBanana.Replay;
 using NetBanana.Transport;
@@ -25,6 +26,10 @@ namespace SyncLab.Network
         private const string RELAY_OWNER_SUITE = "relay-owner";
         private const string RELAY_OBSERVER_SUITE = "relay-observer";
         private const string TIMEOUT_SUITE = "timeout-client";
+        private const string STAYS_QUEUED_SUITE = "mm-queued";
+        private const string BANNED_NAME_SUITE = "mm-banned";
+        private const string DUPLICATE_NAME_SUITE = "mm-duplicate";
+        private const float QUEUE_OBSERVATION_SECONDS = 8f;
         private const float STEP_TIMEOUT_SECONDS = 10f;
         private const float LONG_TIMEOUT_SECONDS = 30f;
         private const float MOVE_OBSERVATION_SECONDS = 1f;
@@ -37,6 +42,7 @@ namespace SyncLab.Network
         private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
+        private MatchmakerClient MatchmakerClient => ServiceProvider.Instance.GetService<MatchmakerClient>();
 
         private readonly SyncLabArguments arguments;
         private readonly SyncLabReport report;
@@ -48,6 +54,9 @@ namespace SyncLab.Network
         private bool isConnectionLost;
         private int disconnectReason;
         private bool wasDisconnectedByServer;
+        private bool isHandshakeRejected;
+        private int handshakeRejectReason;
+        private string handshakeRejectText;
 
         public LabClientRunner(SyncLabArguments arguments, SyncLabReport report)
         {
@@ -60,6 +69,27 @@ namespace SyncLab.Network
 
         public void Run()
         {
+            NetworkAuthorityMode authority = arguments.Authority == "client" ? NetworkAuthorityMode.ClientAuthoritative : NetworkAuthorityMode.ServerAuthoritative;
+            TransportKind transport = ServerLaunchArguments.ParseTransport(arguments.Transport);
+            string serverAddress = arguments.Address;
+            int serverPort = arguments.Port;
+
+            if (arguments.Suite == STAYS_QUEUED_SUITE)
+            {
+                RunStaysQueued(authority);
+                return;
+            }
+
+            if (arguments.Suite == BANNED_NAME_SUITE || arguments.Suite == DUPLICATE_NAME_SUITE)
+            {
+                HandshakeRejectReason expectedReason = arguments.Suite == BANNED_NAME_SUITE ? HandshakeRejectReason.Banned : HandshakeRejectReason.NameTaken;
+                RunRejectedByMatchmaker(authority, expectedReason);
+                return;
+            }
+
+            if (arguments.IsViaMatchmaker && !TryFindMatch(authority, out serverAddress, out serverPort, out transport))
+                return;
+
             using (node = new SyncLabNode($"[{arguments.Name}]"))
             {
                 EventBus.Subscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
@@ -68,9 +98,7 @@ namespace SyncLab.Network
                 EventBus.Subscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
                 EventBus.Subscribe<ConnectionLostEvent>(OnConnectionLost);
 
-                NetworkAuthorityMode authority = arguments.Authority == "client" ? NetworkAuthorityMode.ClientAuthoritative : NetworkAuthorityMode.ServerAuthoritative;
-                TransportKind transport = arguments.Transport == "tcp" ? TransportKind.Tcp : TransportKind.Udp;
-                NetworkService.StartClient(new NetworkStartSettings(transport, arguments.Address, arguments.Port, arguments.Name, authority, HandshakePurpose.Play, 0, TransportKind.Udp));
+                NetworkService.StartClient(NetworkStartSettings.ForGameServer(transport, serverAddress, serverPort, arguments.Name, authority, HandshakePurpose.Play, 0));
 
                 bool isConnected = WaitUntil(() => isHandshakeAccepted, STEP_TIMEOUT_SECONDS);
                 report.Check(arguments.Suite, "handshake accepted", isConnected, "no handshake acknowledge");
@@ -84,6 +112,82 @@ namespace SyncLab.Network
                 EventBus.UnSubscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
                 EventBus.UnSubscribe<ConnectionLostEvent>(OnConnectionLost);
             }
+        }
+
+        private bool TryFindMatch(NetworkAuthorityMode authority, out string serverAddress, out int serverPort, out TransportKind serverTransport)
+        {
+            string suite = arguments.Suite;
+            TransportKind gameTransport = ServerLaunchArguments.ParseTransport(arguments.GameTransport);
+            serverAddress = arguments.Address;
+            serverPort = 0;
+            serverTransport = gameTransport;
+            bool isMatchFound;
+
+            using (node = new SyncLabNode($"[{arguments.Name} matchmaking]"))
+            {
+                ConnectToMatchmaker(authority);
+
+                bool hasTicket = WaitUntil(() => MatchmakerClient.HasTicket, STEP_TIMEOUT_SECONDS);
+                report.Check(suite, "matchmaker admitted me and created my ticket", hasTicket, "no ticket");
+
+                isMatchFound = hasTicket && WaitUntil(() => MatchmakerClient.Status == TicketStatuses.MATCH_FOUND || MatchmakerClient.Status == TicketStatuses.REJECTED, LONG_TIMEOUT_SECONDS)
+                    && MatchmakerClient.Status == TicketStatuses.MATCH_FOUND;
+                string ticketMessage = hasTicket ? MatchmakerClient.Ticket.Message : string.Empty;
+                report.Check(suite, "matchmaker paired me and launched a server", isMatchFound, $"status {MatchmakerClient.Status} '{ticketMessage}'");
+
+                if (isMatchFound)
+                {
+                    MatchmakerTicket ticket = MatchmakerClient.Ticket;
+                    serverPort = ticket.ServerPort;
+                    serverTransport = (TransportKind)ticket.ServerTransport;
+
+                    if (ticket.ServerAddress.Length > 0)
+                        serverAddress = ticket.ServerAddress;
+
+                    report.Check(suite, "ticket carries my authority and transport", ticket.Authority == authority && serverTransport == gameTransport,
+                        $"authority {ticket.Authority}, transport {serverTransport}");
+                    Console.WriteLine($"[{arguments.Name}] match {ticket.MatchID} on {serverAddress}:{serverPort} ({serverTransport}), map {ticket.MapID}");
+                }
+
+                NetworkService.Disconnect(DisconnectReason.Quit);
+            }
+
+            return isMatchFound;
+        }
+
+        private void RunStaysQueued(NetworkAuthorityMode authority)
+        {
+            using (node = new SyncLabNode($"[{arguments.Name} matchmaking]"))
+            {
+                ConnectToMatchmaker(authority);
+                bool hasTicket = WaitUntil(() => MatchmakerClient.HasTicket, STEP_TIMEOUT_SECONDS);
+                Wait(QUEUE_OBSERVATION_SECONDS);
+                report.Check(arguments.Suite, $"still queued after {QUEUE_OBSERVATION_SECONDS} s (never paired with another authority or transport)",
+                    hasTicket && MatchmakerClient.Status == TicketStatuses.QUEUED, $"status {MatchmakerClient.Status}");
+                NetworkService.Disconnect(DisconnectReason.Quit);
+            }
+        }
+
+        private void RunRejectedByMatchmaker(NetworkAuthorityMode authority, HandshakeRejectReason expectedReason)
+        {
+            using (node = new SyncLabNode($"[{arguments.Name} matchmaking]"))
+            {
+                EventBus.Subscribe<HandshakeRejectedEvent>(OnHandshakeRejected);
+                ConnectToMatchmaker(authority);
+                bool isRejected = WaitUntil(() => isHandshakeRejected, STEP_TIMEOUT_SECONDS);
+                report.Check(arguments.Suite, $"matchmaker rejected the handshake with reason {expectedReason}",
+                    isRejected && handshakeRejectReason == (int)expectedReason, $"rejected {isRejected}, reason {(HandshakeRejectReason)handshakeRejectReason}, '{handshakeRejectText}'");
+                report.Check(arguments.Suite, "no ticket was created", !MatchmakerClient.HasTicket, "ticket exists");
+                EventBus.UnSubscribe<HandshakeRejectedEvent>(OnHandshakeRejected);
+            }
+        }
+
+        private void ConnectToMatchmaker(NetworkAuthorityMode authority)
+        {
+            TransportKind gameTransport = ServerLaunchArguments.ParseTransport(arguments.GameTransport);
+            TransportKind matchmakerTransport = ServerLaunchArguments.ParseTransport(arguments.Transport);
+            MatchmakerClient.Connect(NetworkStartSettings.ForMatchmaker(matchmakerTransport, arguments.Address, arguments.Port, arguments.Name,
+                authority, gameTransport, HandshakePurpose.Play));
         }
 
         private void RunSuite()
@@ -102,7 +206,7 @@ namespace SyncLab.Network
         {
             string suite = arguments.Suite;
             LabCubeModel cube = null;
-            bool hasCube = WaitUntil(() => TryFindCube(false, out cube), STEP_TIMEOUT_SECONDS);
+            bool hasCube = WaitUntil(() => TryFindCube(true, out cube), STEP_TIMEOUT_SECONDS);
             report.Check(suite, "server spawned a cube through the registry (model + factory)", hasCube, "no cube spawned");
 
             if (!hasCube)
@@ -250,6 +354,13 @@ namespace SyncLab.Network
         private void OnHandshakeAccepted(in HandshakeAcceptedEvent handshakeAcceptedEvent)
         {
             isHandshakeAccepted = true;
+        }
+
+        private void OnHandshakeRejected(in HandshakeRejectedEvent handshakeRejectedEvent)
+        {
+            isHandshakeRejected = true;
+            handshakeRejectReason = handshakeRejectedEvent.reason;
+            handshakeRejectText = handshakeRejectedEvent.text;
         }
 
         private void OnLabAnnounced(in LabAnnouncedEvent labAnnouncedEvent)

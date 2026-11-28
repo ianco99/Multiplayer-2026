@@ -17,6 +17,8 @@ namespace SyncLab
         private const string PLAYERS_FLAG = "--players";
         private const string NAME_FLAG = "--name";
         private const string REPLAY_FLAG = "--replay";
+        private const string VIA_MATCHMAKER_FLAG = "--via-matchmaker";
+        private const string GAME_TRANSPORT_FLAG = "--game-transport";
 
         private const string DEFAULT_MODE = "unit";
         private const string DEFAULT_SUITE = "all";
@@ -41,6 +43,8 @@ namespace SyncLab
         private readonly int players;
         private readonly string name;
         private readonly string replayFilePath;
+        private readonly bool isViaMatchmaker;
+        private readonly string gameTransport;
 
         public string Mode => mode;
         public string Suite => suite;
@@ -53,6 +57,8 @@ namespace SyncLab
         public int Players => players;
         public string Name => name;
         public string ReplayFilePath => replayFilePath;
+        public bool IsViaMatchmaker => isViaMatchmaker;
+        public string GameTransport => gameTransport;
 
         public SyncLabArguments(string[] arguments)
         {
@@ -74,6 +80,8 @@ namespace SyncLab
             players = ReadInt(valueByFlag, PLAYERS_FLAG, DEFAULT_PLAYERS);
             name = ReadString(valueByFlag, NAME_FLAG, DEFAULT_NAME);
             replayFilePath = ReadString(valueByFlag, REPLAY_FLAG, Path.Combine(Path.GetTempPath(), DEFAULT_REPLAY_FILE_NAME));
+            isViaMatchmaker = ReadString(valueByFlag, VIA_MATCHMAKER_FLAG, bool.FalseString).Equals(bool.TrueString, StringComparison.OrdinalIgnoreCase);
+            gameTransport = ReadString(valueByFlag, GAME_TRANSPORT_FLAG, DEFAULT_TRANSPORT);
         }
 
         private static string ReadString(Dictionary<string, string> valueByFlag, string flag, string defaultValue)

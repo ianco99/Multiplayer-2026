@@ -10,7 +10,6 @@ using NetBanana.Factory;
 using NetBanana.Handshake;
 using NetBanana.Logs;
 using NetBanana.Replay;
-using NetBanana.RPC;
 using NetBanana.Session.Events;
 using NetBanana.Sync;
 
@@ -28,7 +27,6 @@ namespace NetBanana.Session
         private SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
         private PeerRegistry PeerRegistry => ServiceProvider.Instance.GetService<PeerRegistry>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
-        private RPCMapper RPCMapper => ServiceProvider.Instance.GetService<RPCMapper>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
         private readonly List<string> expectedPlayerNames;
@@ -42,10 +40,12 @@ namespace NetBanana.Session
         private bool hasRaisedFinished;
         private int lastHandledFullStateRequest;
         private bool isSubscribed;
+        private bool isConfigured;
 
         public NetworkSession Session => session;
         public IReadOnlyList<string> ExpectedPlayerNames => expectedPlayerNames;
         public float ReconnectWindowSeconds => reconnectWindowSeconds;
+        public bool IsConfigured => isConfigured;
 
         public SessionController()
         {
@@ -73,6 +73,7 @@ namespace NetBanana.Session
             this.expectedPlayerCount = expectedPlayerCount;
             this.reconnectWindowSeconds = reconnectWindowSeconds;
             this.matchEndGraceSeconds = matchEndGraceSeconds;
+            isConfigured = true;
             expectedPlayerNames.Clear();
 
             for (int i = 0; i < expectedNames.Count; i++)
@@ -93,6 +94,9 @@ namespace NetBanana.Session
                 TickClient();
                 return;
             }
+
+            if (!isConfigured)
+                return;
 
             if (session.Phase == SessionPhases.PAUSED && session.RestoringClientID == NetworkSession.NO_CLIENT && session.PausedForClientID != NetworkSession.NO_CLIENT)
             {
@@ -168,7 +172,7 @@ namespace NetBanana.Session
 
         private void OnPeerAdmitted(in PeerAdmittedEvent peerAdmittedEvent)
         {
-            if (session == null || !NetworkAuthority.IsServer)
+            if (session == null || !NetworkAuthority.IsServer || !isConfigured)
                 return;
 
             int clientID = peerAdmittedEvent.clientID;
@@ -192,11 +196,10 @@ namespace NetBanana.Session
 
         private void OnPeerDisconnected(in PeerDisconnectedEvent peerDisconnectedEvent)
         {
-            if (session == null || !NetworkAuthority.IsServer || !peerDisconnectedEvent.wasAdmitted)
+            if (session == null || !NetworkAuthority.IsServer || !isConfigured || !peerDisconnectedEvent.wasAdmitted)
                 return;
 
             int clientID = peerDisconnectedEvent.clientID;
-            RPCMapper.ForgetClient(clientID);
 
             if (!session.TryGetPeer(clientID, out SessionPeer peer))
                 return;

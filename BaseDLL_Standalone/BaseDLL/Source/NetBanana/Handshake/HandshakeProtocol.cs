@@ -41,7 +41,7 @@ namespace NetBanana.Handshake
 
         public void SendClientHandshake(Peer serverPeer, NetworkStartSettings settings)
         {
-            NetHandShake handShake = new NetHandShake(settings.PlayerName, (int)settings.Authority,
+            NetHandShake handShake = new NetHandShake(settings.PlayerName, (int)settings.RequestedGameAuthority,
                 (int)settings.RequestedGameTransport, (int)settings.Purpose, settings.MatchID);
             PacketSender.SendMessage(serverPeer, handShake, PacketMetadata.Critical);
         }
