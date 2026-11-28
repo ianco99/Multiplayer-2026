@@ -14,8 +14,8 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | M3 | RPC v2, session, chat + bans, replay, relay forwarding | ✅ | SyncLab `net-basic`, `relay-owner` + `relay-observer`, `replay`, timeout kills |
 | M4 | Matchmaker v2, relay servers, CSV blueprints | ✅ | matchmaker + launched `RelayServer.Udp.exe` + 2 clients; server-authority match via a launched server; rejections; `close`/`quit` kill servers |
 | M5 | Steam transport | 🟡 | `RelayServer.Steam.exe` starts a Steam game server and listens (no Steam client needed); clients need Steam running, **not tested yet** |
-| M6 | Unity game, UI, editor tools, build tools | ⬜ | — |
-| M7 | Explanation docs, acceptance checklist | ⬜ | — |
+| M6 | Unity game, UI, editor tools, build tools | ✅ | Unity batch compile + `Shooter/Set Up Everything` + 3 player builds; bots vs the built Unity server (14/14, 17/17 via matchmaker); Unity clients in both authority modes |
+| M7 | Explanation docs, acceptance checklist | 🟡 | `Docs/Final/Explained/` written; acceptance checklist below |
 
 ## SyncLab results (last run)
 
@@ -35,6 +35,11 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | `close 1` / `quit` | console commands | relay killed, clients detect it in 3 s; quit kills the remaining server; no leftover processes |
 | Steam relay | `RelayServer.Steam.exe` alone | Steam game server + listen socket open, wait timeout, clean exit |
 | Steam client without Steam running | `--transport steam` | clear error, `ConnectionLostEvent`, no crash |
+| client before its server | client starts 7 s before the server | waits (connect-retry window) and plays normally |
+| `bot` vs built Unity server | `AuthoritativeServer.exe` + 2 × `SyncLab.exe --mode bot` | 14/14 each: spawn at 300 HP, server moves capsules from input, NavMesh power-up, grounded reload and airborne switch rejected, airborne reload refills, hits, first kill ends, server saves replay and quits |
+| `bot` through the matchmaker | matchmaker launches the Unity server | 17/17 each |
+| Unity client (server authority) vs bot | `NetBananaArena.exe --auto-play Carl` + bot | menu → matchmaker → Arena scene → game server, stays connected all match, gets the abrupt-disconnect and shutdown notices |
+| 2 Unity clients (client authority) | `--auto-play` × 2, matchmaker launches the relay | both connect through the relay, exactly one hosts the power-up, relay times them out after they close, saves replay, exits |
 
 ## Log
 
@@ -49,8 +54,17 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 - 2026-11-28 — Fix: the session only runs on servers that call `SessionController.Configure` (the matchmaker no longer "starts a match" when two clients connect). Pending RPCs of a removed peer are forgotten in `NetworkService`.
 - 2026-11-28 — M5: official Steamworks.NET standalone 2025.165.0 (Windows x64, MIT) in `BaseDLL_Standalone/lib/Steamworks/`; `SteamTransport` (game server mode with anonymous logon, client mode with `ConnectByIPAddress`, `IP_AllowWithoutAuth = 2`, poll group, callback kept in a field). Each exe references `Steamworks.NET` directly because the SDK leaves a project's raw DLL references out of `deps.json`.
 - 2026-11-28 — Fix: a client whose transport drops (Steam missing, TCP closed) now raises `ConnectionLostEvent`.
+- 2026-11-28 — Fix: a client started before its server no longer times out after 3 s; before the handshake the limit is `Server Connect Retry Seconds`, and the timer resets when the handshake completes.
+- 2026-11-28 — M6: old racing/4X game removed (git history keeps it). `Shooter.Architecture` (engine-free models, rules, tables, `ShooterGameplay`, `MenuGameplay`, persistent `ClientSession`), `Shooter.View` (Unity controllers for input/CharacterController/raycasts/NavMesh, views, runtime UI, `NetworkViewFactory`), `Shooter.Editor` (prefab + scene builders, project setup, build tools for the server and both clients). Steamworks.NET + `steam_api64.dll` in `Assets/Plugins`. CSV tables in `StreamingAssets/Blueprints`.
+- 2026-11-28 — SyncLab `bot` mode compiles the game's architecture sources and plays real matches against the Unity server. `--auto-play <name>` / `--matchmaker-port` launch flags on the client for unattended tests.
+- 2026-11-28 — Fix: in client authority both clients could host the power-up; the host is now chosen once both players are in the session, and never if one exists.
+- 2026-11-28 — M7: `Docs/Final/Explained/` (packets and delivery, sync graph, RPC, factory and authority, session/chat/replay, matchmaker/servers/Steam, game MVC, handshake/encryption/transports, SyncLab guide). Project `CLAUDE.md` rewritten for the new layout.
 
 ## Needs Ian
+
+- **Look at the game.** Open the project, run `Shooter/Set Up Everything` if the prefabs/scenes are missing, then play: menu layout, camera feel, mouse sensitivity (`Player.csv` → Look Sensitivity), colours (`Block Kinds View.csv`), blaster position on the camera (`PrefabBuilder` → `weaponOffset`). Nothing visual was checked by eye.
+- **One unexplained stall:** in one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
+- Not implemented yet: O2 English PDF, O5 files in chat, O6 database. Implemented but not tested end to end: O3 reconnect (pause + 120 s window), O4 spectator list.
 
 - Read `Docs/Final/00-MasterPlan.md` §17 to see how each `Reply.txt` point was applied.
 - **Steam client test** (needs Steam running and logged in): start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.
