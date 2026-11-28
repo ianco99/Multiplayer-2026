@@ -87,7 +87,7 @@ namespace SyncLab.Network
                 return;
             }
 
-            if (arguments.IsViaMatchmaker && !TryFindMatch(authority, out serverAddress, out serverPort, out transport))
+            if (arguments.IsViaMatchmaker && !new LabMatchmaking(arguments, report).TryFindMatch(authority, out serverAddress, out serverPort, out transport))
                 return;
 
             using (node = new SyncLabNode($"[{arguments.Name}]"))
@@ -112,47 +112,6 @@ namespace SyncLab.Network
                 EventBus.UnSubscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
                 EventBus.UnSubscribe<ConnectionLostEvent>(OnConnectionLost);
             }
-        }
-
-        private bool TryFindMatch(NetworkAuthorityMode authority, out string serverAddress, out int serverPort, out TransportKind serverTransport)
-        {
-            string suite = arguments.Suite;
-            TransportKind gameTransport = ServerLaunchArguments.ParseTransport(arguments.GameTransport);
-            serverAddress = arguments.Address;
-            serverPort = 0;
-            serverTransport = gameTransport;
-            bool isMatchFound;
-
-            using (node = new SyncLabNode($"[{arguments.Name} matchmaking]"))
-            {
-                ConnectToMatchmaker(authority);
-
-                bool hasTicket = WaitUntil(() => MatchmakerClient.HasTicket, STEP_TIMEOUT_SECONDS);
-                report.Check(suite, "matchmaker admitted me and created my ticket", hasTicket, "no ticket");
-
-                isMatchFound = hasTicket && WaitUntil(() => MatchmakerClient.Status == TicketStatuses.MATCH_FOUND || MatchmakerClient.Status == TicketStatuses.REJECTED, LONG_TIMEOUT_SECONDS)
-                    && MatchmakerClient.Status == TicketStatuses.MATCH_FOUND;
-                string ticketMessage = hasTicket ? MatchmakerClient.Ticket.Message : string.Empty;
-                report.Check(suite, "matchmaker paired me and launched a server", isMatchFound, $"status {MatchmakerClient.Status} '{ticketMessage}'");
-
-                if (isMatchFound)
-                {
-                    MatchmakerTicket ticket = MatchmakerClient.Ticket;
-                    serverPort = ticket.ServerPort;
-                    serverTransport = (TransportKind)ticket.ServerTransport;
-
-                    if (ticket.ServerAddress.Length > 0)
-                        serverAddress = ticket.ServerAddress;
-
-                    report.Check(suite, "ticket carries my authority and transport", ticket.Authority == authority && serverTransport == gameTransport,
-                        $"authority {ticket.Authority}, transport {serverTransport}");
-                    Console.WriteLine($"[{arguments.Name}] match {ticket.MatchID} on {serverAddress}:{serverPort} ({serverTransport}), map {ticket.MapID}");
-                }
-
-                NetworkService.Disconnect(DisconnectReason.Quit);
-            }
-
-            return isMatchFound;
         }
 
         private void RunStaysQueued(NetworkAuthorityMode authority)

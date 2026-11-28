@@ -16,6 +16,7 @@ namespace SyncLab
         private const string SERVER_MODE = "server";
         private const string CLIENT_MODE = "client";
         private const string REPLAY_MODE = "replay";
+        private const string BOT_MODE = "bot";
 
         private readonly SyncLabArguments arguments;
         private readonly SyncLabReport report;
@@ -36,6 +37,8 @@ namespace SyncLab
                 new LabClientRunner(arguments, report).Run();
             else if (arguments.Mode == REPLAY_MODE)
                 new LabReplayRunner(arguments, report).Run();
+            else if (arguments.Mode == BOT_MODE)
+                new LabShooterBot(arguments, report).Run();
             else
                 Console.WriteLine($"Unknown mode {arguments.Mode}");
 

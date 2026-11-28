@@ -14,6 +14,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\Multijugador-2026\Assets\Shooter\Architecture\**\*.cs" Link="Shooter\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Reference Include="Steamworks.NET">
       <HintPath>..\lib\Steamworks\Windows-x64\Steamworks.NET.dll</HintPath>
     </Reference>

@@ -1,0 +1,6 @@
+ID,Type ID,Prefab Resource Path
+Player,10,Prefabs/Player
+PlayerInput,11,
+PowerUp,20,Prefabs/PowerUp
+Session,-1,Prefabs/SessionView
+Chat,-2,Prefabs/ChatView

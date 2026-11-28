@@ -1,0 +1,300 @@
+using System;
+using System.Collections.Generic;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana;
+using NetBanana.Authority;
+using NetBanana.Factory;
+using NetBanana.Handshake;
+using NetBanana.Handshake.Events;
+using NetBanana.Session;
+using NetBanana.Transport;
+using Shooter.Architecture.Events;
+using Shooter.Architecture.Models;
+
+namespace SyncLab.Network
+{
+    public sealed class LabShooterBot
+    {
+        private const float STEP_TIMEOUT_SECONDS = 15f;
+        private const float MATCH_START_TIMEOUT_SECONDS = 60f;
+        private const float FIGHT_TIMEOUT_SECONDS = 120f;
+        private const float LANE_X = 6f;
+        private const float LANE_REACHED_DISTANCE = 0.6f;
+        private const float MOVED_DISTANCE = 1f;
+        private const float REJECTION_WAIT_SECONDS = 3f;
+        private const float RELOAD_DELAY_SECONDS = 0.15f;
+        private const float RADIANS_TO_DEGREES = 57.29578f;
+        private const float ARENA_HALF_SIZE = 30f;
+        private const int FULL_HEALTH = 300;
+        private const int PISTOL_INDEX = 0;
+        private const int RIFLE_INDEX = 1;
+
+        private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
+        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
+        private readonly SyncLabArguments arguments;
+        private readonly SyncLabReport report;
+        private readonly List<PlayerModel> players;
+        private readonly List<PlayerInputModel> inputs;
+        private readonly List<PowerUpModel> powerUps;
+        private readonly List<int> rejectionCodes;
+        private SyncLabNode node;
+        private bool isHandshakeAccepted;
+        private PlayerModel me;
+        private PlayerModel opponent;
+        private PlayerInputModel input;
+
+        public LabShooterBot(SyncLabArguments arguments, SyncLabReport report)
+        {
+            this.arguments = arguments;
+            this.report = report;
+            players = new List<PlayerModel>();
+            inputs = new List<PlayerInputModel>();
+            powerUps = new List<PowerUpModel>();
+            rejectionCodes = new List<int>();
+        }
+
+        public void Run()
+        {
+            string serverAddress = arguments.Address;
+            int serverPort = arguments.Port;
+            TransportKind transport = TransportKind.Udp;
+
+            if (arguments.IsViaMatchmaker && !new LabMatchmaking(arguments, report).TryFindMatch(NetworkAuthorityMode.ServerAuthoritative, out serverAddress, out serverPort, out transport))
+                return;
+
+            using (node = new SyncLabNode($"[{arguments.Name}]"))
+            {
+                NetworkFactory.RegisterAssembly(typeof(PlayerModel).Assembly);
+                EventBus.Subscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
+                EventBus.Subscribe<ActionRejectedEvent>(OnActionRejected);
+
+                NetworkService.StartClient(NetworkStartSettings.ForGameServer(transport, serverAddress, serverPort, arguments.Name,
+                    NetworkAuthorityMode.ServerAuthoritative, HandshakePurpose.Play, 0));
+
+                if (WaitAndCheck(() => isHandshakeAccepted, STEP_TIMEOUT_SECONDS, "Unity server accepted the handshake", "no acknowledge"))
+                    Play();
+
+                EventBus.UnSubscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
+                EventBus.UnSubscribe<ActionRejectedEvent>(OnActionRejected);
+            }
+        }
+
+        private void Play()
+        {
+            if (!WaitAndCheck(() => NetworkService.Session.IsPlaying, MATCH_START_TIMEOUT_SECONDS, "session reached Playing", $"phase {NetworkService.Session.Phase}"))
+                return;
+
+            if (!WaitAndCheck(FindModels, STEP_TIMEOUT_SECONDS, "server spawned both players and my input through the registry", $"{players.Count} players, {inputs.Count} inputs"))
+                return;
+
+            report.Check(arguments.Suite, $"both players start with {FULL_HEALTH} HP", me.Health == FULL_HEALTH && opponent.Health == FULL_HEALTH, $"{me.Health} / {opponent.Health}");
+            report.Check(arguments.Suite, "server-owned models are not my authority, my input is", !IsLocalAuthority(me) && IsLocalAuthority(input), "authority table wrong");
+            CheckPowerUp();
+
+            float startX = me.PositionX;
+            float startZ = me.PositionZ;
+            bool hasReachedLane = WaitUntil(() => WalkToLane(), STEP_TIMEOUT_SECONDS);
+            float movedDistance = Distance(startX, startZ, me.PositionX, me.PositionZ);
+            report.Check(arguments.Suite, "server moved my capsule from my input (CharacterController)", movedDistance > MOVED_DISTANCE, $"moved {movedDistance:0.00} m");
+            report.Check(arguments.Suite, "reached the firing lane", hasReachedLane, $"at ({me.PositionX:0.0}, {me.PositionZ:0.0})");
+            input.SetMove(0f, 0f);
+
+            rejectionCodes.Clear();
+            input.RequestReload();
+            bool isReloadRejected = WaitUntil(() => rejectionCodes.Contains(RejectionCodes.RELOAD_ONLY_AIRBORNE), REJECTION_WAIT_SECONDS);
+            report.Check(arguments.Suite, "reload on the ground is rejected (mirrored AnnounceRejection RPC)", isReloadRejected, $"codes {string.Join(",", rejectionCodes)}");
+
+            Fight();
+        }
+
+        private void Fight()
+        {
+            string suite = arguments.Suite;
+            bool hasDamagedOpponent = false;
+            bool hasEmptiedPistol = false;
+            bool hasReloadedInAir = false;
+            bool hasRequestedAirSwitch = false;
+            float reloadTimer = -1f;
+            float elapsed = 0f;
+            input.RequestWeapon(PISTOL_INDEX);
+
+            while (elapsed < FIGHT_TIMEOUT_SECONDS && !NetworkService.Session.HasEnded && NetworkService.IsRunning)
+            {
+                Aim(opponent);
+                WeaponState weapon = me.WeaponAt(me.CurrentWeaponIndex);
+                input.SetFireHeld(weapon.ammo > 0 && !me.IsDead);
+
+                if (weapon.ammo == 0 && reloadTimer < 0f && me.IsGrounded)
+                {
+                    input.RequestJump();
+                    reloadTimer = RELOAD_DELAY_SECONDS;
+                }
+
+                float stepSeconds = node.Step();
+                elapsed += stepSeconds;
+
+                if (reloadTimer >= 0f)
+                {
+                    reloadTimer -= stepSeconds;
+
+                    if (reloadTimer < 0f)
+                    {
+                        input.RequestReload();
+
+                        if (!hasRequestedAirSwitch)
+                            input.RequestWeapon(RIFLE_INDEX);
+
+                        hasRequestedAirSwitch = true;
+                    }
+                }
+
+                WeaponState pistol = me.WeaponAt(PISTOL_INDEX);
+                hasReloadedInAir |= hasEmptiedPistol && pistol.ammo == pistol.magazine;
+                hasEmptiedPistol |= pistol.ammo == 0;
+                hasDamagedOpponent |= opponent.Health < FULL_HEALTH;
+            }
+
+            input.SetFireHeld(false);
+            NetworkSession session = NetworkService.Session;
+            report.Check(suite, "my hitscan shots (server raycast) reduced the opponent's health", hasDamagedOpponent, $"opponent HP {opponent.Health}");
+
+            if (hasEmptiedPistol)
+            {
+                report.Check(suite, "jumping and reloading refilled the magazine", hasReloadedInAir || session.HasEnded, $"pistol ammo {me.WeaponAt(PISTOL_INDEX).ammo}");
+                report.Check(suite, "weapon switch in the air is rejected", rejectionCodes.Contains(RejectionCodes.SWITCH_ONLY_GROUNDED) || session.HasEnded,
+                    $"codes {string.Join(",", rejectionCodes)}");
+            }
+
+            report.Check(suite, "first kill ended the match", session.HasEnded && session.EndReason == ShooterEndReasons.KILL,
+                $"phase {session.Phase}, reason {session.EndReason}");
+
+            if (!session.HasEnded)
+                return;
+
+            bool hasWinner = session.WinnerClientID == NetworkAuthority.LocalClientID || session.WinnerClientID == OwnerOf(opponent);
+            report.Check(suite, "winner is one of the two players and the loser is dead", hasWinner && (me.IsDead || opponent.IsDead),
+                $"winner {session.NameOf(session.WinnerClientID)}, me dead {me.IsDead}, opponent dead {opponent.IsDead}");
+            Console.WriteLine($"[{arguments.Name}] winner: {session.NameOf(session.WinnerClientID)} (me {me.Health} HP, opponent {opponent.Health} HP)");
+            WaitUntil(() => false, 1f);
+        }
+
+        private bool FindModels()
+        {
+            NetworkFactory.CollectModels(players);
+            NetworkFactory.CollectModels(inputs);
+            me = null;
+            opponent = null;
+            input = null;
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (!players[i].IsInitialized)
+                    continue;
+
+                if (OwnerOf(players[i]) == NetworkAuthority.LocalClientID)
+                    me = players[i];
+                else
+                    opponent = players[i];
+            }
+
+            for (int i = 0; i < inputs.Count; i++)
+            {
+                if (OwnerOf(inputs[i]) == NetworkAuthority.LocalClientID)
+                    input = inputs[i];
+            }
+
+            return me != null && opponent != null && input != null;
+        }
+
+        private void CheckPowerUp()
+        {
+            bool hasPowerUp = WaitUntil(() =>
+            {
+                NetworkFactory.CollectModels(powerUps);
+                return powerUps.Count > 0 && powerUps[0].IsActive;
+            }, STEP_TIMEOUT_SECONDS);
+
+            bool isInside = hasPowerUp && Math.Abs(powerUps[0].PositionX) < ARENA_HALF_SIZE && Math.Abs(powerUps[0].PositionZ) < ARENA_HALF_SIZE;
+            string where = hasPowerUp ? $"({powerUps[0].PositionX:0.0}, {powerUps[0].PositionY:0.0}, {powerUps[0].PositionZ:0.0})" : "none";
+            report.Check(arguments.Suite, "power-up spawned at a NavMesh point inside the arena", isInside, where);
+        }
+
+        private bool WalkToLane()
+        {
+            float targetZ = me.PositionZ;
+            float distance = Distance(me.PositionX, me.PositionZ, LANE_X, targetZ);
+
+            if (distance < LANE_REACHED_DISTANCE)
+                return true;
+
+            float yaw = (float)Math.Atan2(LANE_X - me.PositionX, targetZ - me.PositionZ) * RADIANS_TO_DEGREES;
+            input.SetLook(yaw, 0f);
+            input.SetMove(0f, 1f);
+            return false;
+        }
+
+        private void Aim(PlayerModel target)
+        {
+            float yaw = (float)Math.Atan2(target.PositionX - me.PositionX, target.PositionZ - me.PositionZ) * RADIANS_TO_DEGREES;
+            input.SetLook(yaw, 0f);
+            input.SetMove(0f, 0f);
+        }
+
+        private bool IsLocalAuthority(object model)
+        {
+            return NetworkFactory.TryGetNetworkID(model, out uint networkID) && NetworkAuthority.IsLocalAuthority(networkID);
+        }
+
+        private int OwnerOf(object model)
+        {
+            if (!NetworkFactory.TryGetNetworkID(model, out uint networkID) || !NetworkFactory.TryGetRecord(networkID, out NetworkRecord record))
+                return NetworkAuthority.NO_CLIENT_ID;
+
+            return record.ownerClientID;
+        }
+
+        private static float Distance(float fromX, float fromZ, float toX, float toZ)
+        {
+            float deltaX = toX - fromX;
+            float deltaZ = toZ - fromZ;
+            return (float)Math.Sqrt(deltaX * deltaX + deltaZ * deltaZ);
+        }
+
+        private bool WaitAndCheck(Func<bool> condition, float timeoutSeconds, string checkName, string failureDetail)
+        {
+            bool isMet = WaitUntil(condition, timeoutSeconds);
+            report.Check(arguments.Suite, checkName, isMet, failureDetail);
+            return isMet;
+        }
+
+        private bool WaitUntil(Func<bool> condition, float timeoutSeconds)
+        {
+            float elapsed = 0f;
+
+            while (elapsed < timeoutSeconds)
+            {
+                if (condition())
+                    return true;
+
+                elapsed += node.Step();
+            }
+
+            return condition();
+        }
+
+        private void OnHandshakeAccepted(in HandshakeAcceptedEvent handshakeAcceptedEvent)
+        {
+            isHandshakeAccepted = true;
+        }
+
+        private void OnActionRejected(in ActionRejectedEvent actionRejectedEvent)
+        {
+            if (me != null && NetworkFactory.TryGetNetworkID(me, out uint myNetworkID) && actionRejectedEvent.playerNetworkID == myNetworkID)
+                rejectionCodes.Add(actionRejectedEvent.rejectionCode);
+        }
+    }
+}
