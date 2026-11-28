@@ -1,0 +1,105 @@
+using System.Collections.Generic;
+
+namespace NetBanana.Sync
+{
+    public sealed class Node
+    {
+        private const int NO_COUNT = -1;
+
+        private readonly Dictionary<uint, Node> childByID;
+        private readonly List<uint> childIDsBuffer;
+        private bool hasHash;
+        private int hashValue;
+        private bool hasNullState;
+        private bool isNull;
+        private int count;
+        private int[] dimensionLengths;
+        private float lastSentTime;
+
+        public bool HasHash => hasHash;
+        public int HashValue => hashValue;
+        public bool HasNullState => hasNullState;
+        public bool IsNull => isNull;
+        public int Count => count;
+        public float LastSentTime => lastSentTime;
+
+        public Node()
+        {
+            childByID = new Dictionary<uint, Node>();
+            childIDsBuffer = new List<uint>();
+            count = NO_COUNT;
+        }
+
+        public Node GetOrCreateChild(uint id)
+        {
+            if (!childByID.TryGetValue(id, out Node child))
+            {
+                child = new Node();
+                childByID.Add(id, child);
+            }
+
+            return child;
+        }
+
+        public void SetHash(int hashValue, float now)
+        {
+            hasHash = true;
+            this.hashValue = hashValue;
+            lastSentTime = now;
+        }
+
+        public void SetNullState(bool isNull)
+        {
+            hasNullState = true;
+            this.isNull = isNull;
+
+            if (isNull)
+                ClearChildren();
+        }
+
+        public void SetCount(int count)
+        {
+            this.count = count;
+        }
+
+        public bool HasSameDimensions(int[] lengths)
+        {
+            if (dimensionLengths == null || dimensionLengths.Length != lengths.Length)
+                return false;
+
+            for (int i = 0; i < lengths.Length; i++)
+            {
+                if (dimensionLengths[i] != lengths[i])
+                    return false;
+            }
+
+            return true;
+        }
+
+        public void SetDimensions(int[] lengths)
+        {
+            dimensionLengths = (int[])lengths.Clone();
+        }
+
+        public void RemoveChildrenFrom(int firstRemovedIndex)
+        {
+            childIDsBuffer.Clear();
+
+            foreach (uint childID in childByID.Keys)
+            {
+                if (childID >= firstRemovedIndex)
+                    childIDsBuffer.Add(childID);
+            }
+
+            for (int i = 0; i < childIDsBuffer.Count; i++)
+            {
+                childByID.Remove(childIDsBuffer[i]);
+            }
+        }
+
+        public void ClearChildren()
+        {
+            childByID.Clear();
+        }
+    }
+}

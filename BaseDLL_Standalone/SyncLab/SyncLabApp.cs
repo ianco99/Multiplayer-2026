@@ -1,5 +1,9 @@
 using System;
 using System.Collections.Generic;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana.Messages.FundamentalTypes;
+using NetBanana.Sync;
 using SyncLab.Suites;
 
 namespace SyncLab
@@ -35,10 +39,15 @@ namespace SyncLab
 
         private void RunUnitSuites()
         {
+            ServiceProvider.Instance.AddService<EventBus>(new EventBus());
+            ServiceProvider.Instance.AddService<NetFieldsCache>(new NetFieldsCache());
+            ServiceProvider.Instance.AddService<PrimitiveMessageRegistry>(new PrimitiveMessageRegistry());
+
             List<ISyncLabSuite> suites = new List<ISyncLabSuite>
             {
                 new PacketFormatSuite(),
                 new DeliverySuite(arguments.Seed),
+                new ShapesSuite(arguments.Seed),
             };
 
             for (int i = 0; i < suites.Count; i++)

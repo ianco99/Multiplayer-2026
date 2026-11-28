@@ -5,17 +5,23 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
 using NetBanana.Authority;
+using NetBanana.Chat;
 using NetBanana.Connections;
 using NetBanana.Connections.Events;
 using NetBanana.Disconnects;
 using NetBanana.Disconnects.Events;
+using NetBanana.Factory;
 using NetBanana.Handshake;
 using NetBanana.Logs;
 using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
 using NetBanana.Ping;
+using NetBanana.Relay;
+using NetBanana.Replay;
+using NetBanana.RPC;
 using NetBanana.Security;
+using NetBanana.Session;
 using NetBanana.Sync;
 using NetBanana.Transport;
 
@@ -25,6 +31,8 @@ namespace NetBanana
     {
         private const int SERVER_CONNECTION_ID = 0;
         private const int DISCONNECT_NOTIFY_COPIES = 3;
+        private const int REPLAY_VIEWER_CLIENT_ID = -3;
+        private const float RESEND_ROUND_TRIPS = 2f;
 
         public bool IsPersistance => false;
 
@@ -39,6 +47,11 @@ namespace NetBanana
         private NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
         private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
         private SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
+        private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
+        private RPCMapper RPCMapper => ServiceProvider.Instance.GetService<RPCMapper>();
+        private ReplayPlayer ReplayPlayer => ServiceProvider.Instance.GetService<ReplayPlayer>();
+        private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
+        private ChatModerator ChatModerator => ServiceProvider.Instance.GetService<ChatModerator>();
 
         private readonly NetworkSettings settings;
         private readonly List<TransportEvent> transportEvents;
@@ -51,8 +64,12 @@ namespace NetBanana
         private bool isRunning;
         private bool isHandshakeCompleted;
         private float now;
+        private NetworkSession session;
+        private NetworkChat chat;
 
         public NetworkSettings Settings => settings;
+        public NetworkSession Session => session;
+        public NetworkChat Chat => chat;
         public ITransport Transport => transport;
         public bool IsServer => isServer;
         public bool IsRunning => isRunning;
@@ -80,15 +97,29 @@ namespace NetBanana
             ServiceProvider.Instance.AddService<HandshakeProtocol>(new HandshakeProtocol());
             ServiceProvider.Instance.AddService<PingMonitor>(new PingMonitor());
             ServiceProvider.Instance.AddService<NetworkAuthority>(new NetworkAuthority());
+            ServiceProvider.Instance.AddService<NetFieldsCache>(new NetFieldsCache());
             ServiceProvider.Instance.AddService<ReplicationInbox>(new ReplicationInbox());
             ServiceProvider.Instance.AddService<SnapshotTaker>(new SnapshotTaker());
+            ServiceProvider.Instance.AddService<RPCMapper>(new RPCMapper());
+            ServiceProvider.Instance.AddService<NetworkFactory>(new NetworkFactory());
+            ServiceProvider.Instance.AddService<RelayForwarder>(new RelayForwarder());
+            ServiceProvider.Instance.AddService<ReplayRecorder>(new ReplayRecorder());
+            ServiceProvider.Instance.AddService<ReplayPlayer>(new ReplayPlayer());
+            ServiceProvider.Instance.AddService<BanRegistry>(new BanRegistry());
+            ServiceProvider.Instance.AddService<ChatModerator>(new ChatModerator());
+            ServiceProvider.Instance.AddService<SessionController>(new SessionController());
 
-            SnapshotTaker.Init();
+            NetworkFactory.Init();
+            session = new NetworkSession();
+            NetworkFactory.RegisterStaticModel(session);
+            chat = new NetworkChat();
+            NetworkFactory.RegisterStaticModel(chat);
+            SessionController.Bind(session);
+            ChatModerator.Bind(chat);
         }
 
         public void LateInit()
         {
-            SnapshotTaker.LateInit();
         }
 
         public void StartServer(NetworkStartSettings startSettings)
@@ -121,6 +152,17 @@ namespace NetBanana
             NetBananaConsole.Log($"Client connecting to {startSettings.Address}:{startSettings.Port} ({startSettings.Transport})");
         }
 
+        public void StartReplay(ReplayFile replayFile)
+        {
+            isServer = false;
+            isHandshakeCompleted = true;
+            now = 0f;
+            transport = null;
+            NetworkAuthority.Configure(false, (NetworkAuthorityMode)replayFile.Authority, REPLAY_VIEWER_CLIENT_ID, PeerRole.ReplayViewer);
+            ReplayPlayer.Start(replayFile);
+            isRunning = true;
+        }
+
         public void CompleteHandshake(int localClientID, PeerRole localRole)
         {
             isHandshakeCompleted = true;
@@ -138,18 +180,23 @@ namespace NetBanana
             if (!isRunning)
                 return;
 
-            transportEvents.Clear();
-            transport.Poll(transportEvents);
-
-            for (int i = 0; i < transportEvents.Count; i++)
+            if (transport != null)
             {
-                HandleTransportEvent(transportEvents[i]);
+                transportEvents.Clear();
+                transport.Poll(transportEvents);
 
-                if (!isRunning)
-                    return;
+                for (int i = 0; i < transportEvents.Count; i++)
+                {
+                    HandleTransportEvent(transportEvents[i]);
+
+                    if (!isRunning)
+                        return;
+                }
             }
 
             SnapshotTaker.Pull(now);
+            NetworkFactory.Reconcile();
+            RPCMapper.Tick(now);
         }
 
         public void PushNetwork(float deltaTime)
@@ -160,11 +207,13 @@ namespace NetBanana
             if (!isRunning)
                 return;
 
+            ReplayPlayer.Tick(deltaTime);
             PingMonitor.Tick(deltaTime);
 
             if (!isRunning)
                 return;
 
+            SessionController.Tick(deltaTime);
             SnapshotTaker.Push(now, deltaTime);
             ResendPending();
         }
@@ -254,7 +303,6 @@ namespace NetBanana
                 transport = null;
             }
 
-            PeerRegistry.CollectAdmitted(peersBuffer);
             List<Peer> allPeers = new List<Peer>(PeerRegistry.Peers);
 
             for (int i = 0; i < allPeers.Count; i++)
@@ -269,6 +317,7 @@ namespace NetBanana
         public void Dispose()
         {
             Disconnect(isServer ? DisconnectReason.ServerShutdown : DisconnectReason.Quit);
+            SessionController.Dispose();
         }
 
         private void HandleTransportEvent(TransportEvent transportEvent)
@@ -348,7 +397,7 @@ namespace NetBanana
                     continue;
                 }
 
-                float resendInterval = Math.Max(peer.RoundTripSeconds * 2f, settings.MinimumResendSeconds);
+                float resendInterval = Math.Max(peer.RoundTripSeconds * RESEND_ROUND_TRIPS, settings.MinimumResendSeconds);
                 resendBuffer.Clear();
                 peer.DeliveryChannel.CollectResends(now, resendInterval, resendBuffer);
 
