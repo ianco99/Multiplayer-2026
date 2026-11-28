@@ -42,7 +42,7 @@ namespace NetBanana.Relay
 
             uint rootID = message.RootID;
 
-            if (SnapshotTaker.HasRoot(rootID))
+            if (NetworkAuthority.AuthorityClientOf(rootID) == Peer.SERVER_CLIENT_ID)
                 return false;
 
             if (!NetworkAuthority.IsKnownRoot(rootID))

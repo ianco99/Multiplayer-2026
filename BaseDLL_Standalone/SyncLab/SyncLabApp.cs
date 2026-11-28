@@ -4,6 +4,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Sync;
+using SyncLab.Network;
 using SyncLab.Suites;
 
 namespace SyncLab
@@ -12,6 +13,8 @@ namespace SyncLab
     {
         private const string UNIT_MODE = "unit";
         private const string ALL_SUITES = "all";
+        private const string SERVER_MODE = "server";
+        private const string CLIENT_MODE = "client";
 
         private readonly SyncLabArguments arguments;
         private readonly SyncLabReport report;
@@ -26,6 +29,10 @@ namespace SyncLab
         {
             if (arguments.Mode == UNIT_MODE)
                 RunUnitSuites();
+            else if (arguments.Mode == SERVER_MODE)
+                new LabServerHost(arguments).Run();
+            else if (arguments.Mode == CLIENT_MODE)
+                new LabClientRunner(arguments, report).Run();
             else
                 Console.WriteLine($"Unknown mode {arguments.Mode}");
 

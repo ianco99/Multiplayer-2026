@@ -1,0 +1,269 @@
+using System;
+using System.Collections.Generic;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana;
+using NetBanana.Authority;
+using NetBanana.Chat.Events;
+using NetBanana.Disconnects;
+using NetBanana.Disconnects.Events;
+using NetBanana.Factory;
+using NetBanana.Factory.Events;
+using NetBanana.Handshake;
+using NetBanana.Handshake.Events;
+using NetBanana.Ping.Events;
+using NetBanana.Transport;
+using SyncLab.Models;
+using SyncLab.Models.Events;
+
+namespace SyncLab.Network
+{
+    public sealed class LabClientRunner
+    {
+        private const string NET_BASIC_SUITE = "net-basic";
+        private const string RELAY_OWNER_SUITE = "relay-owner";
+        private const string RELAY_OBSERVER_SUITE = "relay-observer";
+        private const string TIMEOUT_SUITE = "timeout-client";
+        private const float STEP_TIMEOUT_SECONDS = 10f;
+        private const float LONG_TIMEOUT_SECONDS = 30f;
+        private const float MOVE_OBSERVATION_SECONDS = 1f;
+        private const float OWNER_SPEED = 2f;
+        private const int REQUESTED_COLOR_BASIC = 5;
+        private const int REQUESTED_COLOR_RELAY = 7;
+
+        private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+        private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
+        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
+        private readonly SyncLabArguments arguments;
+        private readonly SyncLabReport report;
+        private readonly List<string> announcements;
+        private readonly List<string> chatMessages;
+        private readonly List<LabCubeModel> cubes;
+        private SyncLabNode node;
+        private bool isHandshakeAccepted;
+        private bool isConnectionLost;
+        private int disconnectReason;
+        private bool wasDisconnectedByServer;
+
+        public LabClientRunner(SyncLabArguments arguments, SyncLabReport report)
+        {
+            this.arguments = arguments;
+            this.report = report;
+            announcements = new List<string>();
+            chatMessages = new List<string>();
+            cubes = new List<LabCubeModel>();
+        }
+
+        public void Run()
+        {
+            using (node = new SyncLabNode($"[{arguments.Name}]"))
+            {
+                EventBus.Subscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
+                EventBus.Subscribe<LabAnnouncedEvent>(OnLabAnnounced);
+                EventBus.Subscribe<ChatMessagePublishedEvent>(OnChatMessagePublished);
+                EventBus.Subscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
+                EventBus.Subscribe<ConnectionLostEvent>(OnConnectionLost);
+
+                NetworkAuthorityMode authority = arguments.Authority == "client" ? NetworkAuthorityMode.ClientAuthoritative : NetworkAuthorityMode.ServerAuthoritative;
+                TransportKind transport = arguments.Transport == "tcp" ? TransportKind.Tcp : TransportKind.Udp;
+                NetworkService.StartClient(new NetworkStartSettings(transport, arguments.Address, arguments.Port, arguments.Name, authority, HandshakePurpose.Play, 0, TransportKind.Udp));
+
+                bool isConnected = WaitUntil(() => isHandshakeAccepted, STEP_TIMEOUT_SECONDS);
+                report.Check(arguments.Suite, "handshake accepted", isConnected, "no handshake acknowledge");
+
+                if (isConnected)
+                    RunSuite();
+
+                EventBus.UnSubscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
+                EventBus.UnSubscribe<LabAnnouncedEvent>(OnLabAnnounced);
+                EventBus.UnSubscribe<ChatMessagePublishedEvent>(OnChatMessagePublished);
+                EventBus.UnSubscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
+                EventBus.UnSubscribe<ConnectionLostEvent>(OnConnectionLost);
+            }
+        }
+
+        private void RunSuite()
+        {
+            if (arguments.Suite == NET_BASIC_SUITE)
+                RunNetBasic();
+            else if (arguments.Suite == RELAY_OWNER_SUITE)
+                RunRelayOwner();
+            else if (arguments.Suite == RELAY_OBSERVER_SUITE)
+                RunRelayObserver();
+            else if (arguments.Suite == TIMEOUT_SUITE)
+                RunTimeoutClient();
+        }
+
+        private void RunNetBasic()
+        {
+            string suite = arguments.Suite;
+            LabCubeModel cube = null;
+            bool hasCube = WaitUntil(() => TryFindCube(false, out cube), STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "server spawned a cube through the registry (model + factory)", hasCube, "no cube spawned");
+
+            if (!hasCube)
+                return;
+
+            bool hasLabel = WaitUntil(() => cube.Label == $"cube for {arguments.Name}", STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "encrypted string field arrived", hasLabel, $"label is '{cube.Label}'");
+
+            float firstPosition = cube.PositionX;
+            Wait(MOVE_OBSERVATION_SECONDS);
+            report.Check(suite, "server-driven Sortable float keeps updating", cube.PositionX > firstPosition, $"{firstPosition} -> {cube.PositionX}");
+
+            report.Check(suite, "client is not the authority of a server-owned cube", !IsAuthority(cube), "client claims authority");
+            cube.RequestColor(REQUESTED_COLOR_BASIC);
+            report.Check(suite, "request RPC skipped the local body", cube.Color != REQUESTED_COLOR_BASIC, "local body ran on a non-authority");
+
+            bool hasColor = WaitUntil(() => cube.Color == REQUESTED_COLOR_BASIC && cube.History.Count == 1, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "server executed the request and the field synced back", hasColor, $"color {cube.Color}, history {cube.History.Count}");
+
+            bool hasAnnouncement = WaitUntil(() => announcements.Contains($"color {REQUESTED_COLOR_BASIC}"), STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "Everyone RPC called inside the request body was mirrored", hasAnnouncement, $"{announcements.Count} announcements");
+
+            NetworkService.Chat.Submit("hello from " + arguments.Name);
+            bool hasChat = WaitUntil(() => chatMessages.Contains("hello from " + arguments.Name), STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "chat Submit -> server Publish -> mirrored to sender", hasChat, $"{chatMessages.Count} chat lines");
+
+            NetworkService.Chat.Submit("this contains a BadWord inside");
+            bool isBanned = WaitUntil(() => wasDisconnectedByServer, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "banned term kicks the client with reason Banned", isBanned && disconnectReason == (int)DisconnectReason.Banned, $"disconnected {wasDisconnectedByServer}, reason {disconnectReason}");
+            report.Check(suite, "banned message was not published", !chatMessages.Contains("this contains a BadWord inside"), "banned text was published");
+        }
+
+        private void RunRelayOwner()
+        {
+            string suite = arguments.Suite;
+            bool isPlaying = WaitUntil(() => NetworkService.Session.IsPlaying, LONG_TIMEOUT_SECONDS);
+            report.Check(suite, "session reached Playing with two players", isPlaying, $"phase {NetworkService.Session.Phase}");
+
+            NetworkFactory.RequestSpawn(LabCubeModel.TYPE_ID);
+            LabCubeModel cube = null;
+            bool hasCube = WaitUntil(() => TryFindCube(true, out cube), STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "relay spawned my cube with me as owner", hasCube, "no owned cube");
+
+            if (!hasCube)
+                return;
+
+            report.Check(suite, "owner client is the authority of its cube", IsAuthority(cube), "not authority");
+            cube.SetLabel("owner cube");
+
+            bool hasColor = WaitUntil(() =>
+            {
+                cube.Move(OWNER_SPEED * 0.01f);
+                return cube.Color == REQUESTED_COLOR_RELAY;
+            }, LONG_TIMEOUT_SECONDS);
+            report.Check(suite, "observer's request RPC reached me through the relay and ran here", hasColor, $"color {cube.Color}");
+
+            Wait(2f);
+        }
+
+        private void RunRelayObserver()
+        {
+            string suite = arguments.Suite;
+            LabCubeModel cube = null;
+            bool hasCube = WaitUntil(() => TryFindCube(false, out cube) && cube.Label == "owner cube", LONG_TIMEOUT_SECONDS);
+            report.Check(suite, "other client's cube and its fields arrived through the relay", hasCube, "no foreign cube");
+
+            if (!hasCube)
+                return;
+
+            float firstPosition = cube.PositionX;
+            Wait(MOVE_OBSERVATION_SECONDS);
+            report.Check(suite, "owner-driven position keeps updating through the relay", cube.PositionX > firstPosition, $"{firstPosition} -> {cube.PositionX}");
+
+            cube.RequestColor(REQUESTED_COLOR_RELAY);
+            bool hasColor = WaitUntil(() => cube.Color == REQUESTED_COLOR_RELAY, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "request executed by the owner and synced back", hasColor, $"color {cube.Color}");
+
+            bool hasAnnouncement = WaitUntil(() => announcements.Contains($"color {REQUESTED_COLOR_RELAY}"), STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "owner's Everyone RPC mirrored to me", hasAnnouncement, $"{announcements.Count} announcements");
+        }
+
+        private void RunTimeoutClient()
+        {
+            bool isLost = WaitUntil(() => isConnectionLost || wasDisconnectedByServer, LONG_TIMEOUT_SECONDS);
+            report.Check(arguments.Suite, "client disconnects when the server stops pinging", isLost && isConnectionLost, $"lost {isConnectionLost}, notified {wasDisconnectedByServer}");
+        }
+
+        private bool TryFindCube(bool mustBeOwned, out LabCubeModel cube)
+        {
+            NetworkFactory.CollectModels(cubes);
+
+            for (int i = 0; i < cubes.Count; i++)
+            {
+                if (!NetworkFactory.TryGetNetworkID(cubes[i], out uint networkID) || !NetworkFactory.TryGetRecord(networkID, out NetworkRecord record))
+                    continue;
+
+                bool isOwned = record.ownerClientID == NetworkAuthority.LocalClientID;
+
+                if (isOwned == mustBeOwned || !mustBeOwned)
+                {
+                    cube = cubes[i];
+                    return true;
+                }
+            }
+
+            cube = null;
+            return false;
+        }
+
+        private bool IsAuthority(LabCubeModel cube)
+        {
+            return NetworkFactory.TryGetNetworkID(cube, out uint networkID) && NetworkAuthority.IsLocalAuthority(networkID);
+        }
+
+        private bool WaitUntil(Func<bool> condition, float timeoutSeconds)
+        {
+            float elapsed = 0f;
+
+            while (elapsed < timeoutSeconds)
+            {
+                if (condition())
+                    return true;
+
+                elapsed += node.Step();
+            }
+
+            return condition();
+        }
+
+        private void Wait(float seconds)
+        {
+            float elapsed = 0f;
+
+            while (elapsed < seconds)
+            {
+                elapsed += node.Step();
+            }
+        }
+
+        private void OnHandshakeAccepted(in HandshakeAcceptedEvent handshakeAcceptedEvent)
+        {
+            isHandshakeAccepted = true;
+        }
+
+        private void OnLabAnnounced(in LabAnnouncedEvent labAnnouncedEvent)
+        {
+            announcements.Add(labAnnouncedEvent.text);
+        }
+
+        private void OnChatMessagePublished(in ChatMessagePublishedEvent chatMessagePublishedEvent)
+        {
+            chatMessages.Add(chatMessagePublishedEvent.text);
+        }
+
+        private void OnDisconnectedByServer(in DisconnectedByServerEvent disconnectedByServerEvent)
+        {
+            wasDisconnectedByServer = true;
+            disconnectReason = disconnectedByServerEvent.reason;
+        }
+
+        private void OnConnectionLost(in ConnectionLostEvent connectionLostEvent)
+        {
+            isConnectionLost = true;
+        }
+    }
+}

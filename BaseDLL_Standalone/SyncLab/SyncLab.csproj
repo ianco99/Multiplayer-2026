@@ -13,10 +13,4 @@
     <ProjectReference Include="..\BaseDLL\BaseDLL.csproj" />
   </ItemGroup>
 
-  <ItemGroup>
-    <Reference Include="0Harmony">
-      <HintPath>..\BaseDLL\lib\0Harmony.dll</HintPath>
-    </Reference>
-  </ItemGroup>
-
 </Project>

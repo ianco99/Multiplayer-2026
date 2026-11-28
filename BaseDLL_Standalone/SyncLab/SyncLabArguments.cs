@@ -13,6 +13,8 @@ namespace SyncLab
         private const string AUTHORITY_FLAG = "--authority";
         private const string TRANSPORT_FLAG = "--transport";
         private const string DURATION_FLAG = "--duration";
+        private const string PLAYERS_FLAG = "--players";
+        private const string NAME_FLAG = "--name";
 
         private const string DEFAULT_MODE = "unit";
         private const string DEFAULT_SUITE = "all";
@@ -22,6 +24,8 @@ namespace SyncLab
         private const string DEFAULT_AUTHORITY = "server";
         private const string DEFAULT_TRANSPORT = "udp";
         private const float DEFAULT_DURATION = 20f;
+        private const int DEFAULT_PLAYERS = 1;
+        private const string DEFAULT_NAME = "LabPlayer";
 
         private readonly string mode;
         private readonly string suite;
@@ -31,6 +35,8 @@ namespace SyncLab
         private readonly string authority;
         private readonly string transport;
         private readonly float duration;
+        private readonly int players;
+        private readonly string name;
 
         public string Mode => mode;
         public string Suite => suite;
@@ -40,6 +46,8 @@ namespace SyncLab
         public string Authority => authority;
         public string Transport => transport;
         public float Duration => duration;
+        public int Players => players;
+        public string Name => name;
 
         public SyncLabArguments(string[] arguments)
         {
@@ -58,6 +66,8 @@ namespace SyncLab
             authority = ReadString(valueByFlag, AUTHORITY_FLAG, DEFAULT_AUTHORITY);
             transport = ReadString(valueByFlag, TRANSPORT_FLAG, DEFAULT_TRANSPORT);
             duration = ReadFloat(valueByFlag, DURATION_FLAG, DEFAULT_DURATION);
+            players = ReadInt(valueByFlag, PLAYERS_FLAG, DEFAULT_PLAYERS);
+            name = ReadString(valueByFlag, NAME_FLAG, DEFAULT_NAME);
         }
 
         private static string ReadString(Dictionary<string, string> valueByFlag, string flag, string defaultValue)
