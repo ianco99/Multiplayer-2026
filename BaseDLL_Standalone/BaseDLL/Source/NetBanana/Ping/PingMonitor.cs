@@ -59,7 +59,8 @@ namespace NetBanana.Ping
                 if (shouldPing)
                     PacketSender.SendMessage(peer, new NetPing(DateTime.UtcNow.Ticks), PacketMetadata.Simple);
 
-                float timeout = NetworkService.IsServer ? settings.ServerTimeout : settings.ClientTimeout;
+                float clientTimeout = NetworkService.IsHandshakeCompleted ? settings.ClientTimeout : settings.ServerConnectRetrySeconds;
+                float timeout = NetworkService.IsServer ? settings.ServerTimeout : clientTimeout;
 
                 if (peer.SecondsSincePing > timeout)
                     timedOutPeers.Add(peer);

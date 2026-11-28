@@ -171,6 +171,9 @@ namespace NetBanana
             isHandshakeCompleted = true;
             NetworkAuthority.Configure(false, startSettings.Authority, localClientID, localRole);
             ReplayRecorder.Begin(now);
+
+            if (PeerRegistry.TryGetByConnection(SERVER_CONNECTION_ID, out Peer serverPeer))
+                serverPeer.ResetPingTimer();
         }
 
         public void Tick(float deltaTime)
