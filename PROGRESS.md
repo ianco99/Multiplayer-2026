@@ -40,6 +40,9 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | `bot` through the matchmaker | matchmaker launches the Unity server | 17/17 each |
 | Unity client (server authority) vs bot | `NetBananaArena.exe --auto-play Carl` + bot | menu → matchmaker → Arena scene → game server, stays connected all match, gets the abrupt-disconnect and shutdown notices |
 | 2 Unity clients (client authority) | `--auto-play` × 2, matchmaker launches the relay | both connect through the relay, exactly one hosts the power-up, relay times them out after they close, saves replay, exits |
+| O4 spectator | 2 idle bots + `--suite spectate` through the matchmaker | 10/10: list of running matches by authority, joins as Spectator, full state shows both players, owns nothing, chat works, sees the end |
+| O3 reconnect (server authority) | kill one bot mid-match, window 30 s, `--suite reconnect` | pause on drop, rejoin through the matchmaker with purpose Reconnect, same client id and player, resume (6/6 + 7/7) |
+| O1 TCP matchmaker | matchmaker `--transport tcp`, game over UDP | 17/17 each |
 
 ## Log
 
@@ -58,13 +61,14 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 - 2026-11-28 — M6: old racing/4X game removed (git history keeps it). `Shooter.Architecture` (engine-free models, rules, tables, `ShooterGameplay`, `MenuGameplay`, persistent `ClientSession`), `Shooter.View` (Unity controllers for input/CharacterController/raycasts/NavMesh, views, runtime UI, `NetworkViewFactory`), `Shooter.Editor` (prefab + scene builders, project setup, build tools for the server and both clients). Steamworks.NET + `steam_api64.dll` in `Assets/Plugins`. CSV tables in `StreamingAssets/Blueprints`.
 - 2026-11-28 — SyncLab `bot` mode compiles the game's architecture sources and plays real matches against the Unity server. `--auto-play <name>` / `--matchmaker-port` launch flags on the client for unattended tests.
 - 2026-11-28 — Fix: in client authority both clients could host the power-up; the host is now chosen once both players are in the session, and never if one exists.
+- 2026-11-28 — O3, O4 and O1 verified end to end against the built Unity server (bot suites `spectate`, `idle`, `reconnect`).
 - 2026-11-28 — M7: `Docs/Final/Explained/` (packets and delivery, sync graph, RPC, factory and authority, session/chat/replay, matchmaker/servers/Steam, game MVC, handshake/encryption/transports, SyncLab guide). Project `CLAUDE.md` rewritten for the new layout.
 
 ## Needs Ian
 
 - **Look at the game.** Open the project, run `Shooter/Set Up Everything` if the prefabs/scenes are missing, then play: menu layout, camera feel, mouse sensitivity (`Player.csv` → Look Sensitivity), colours (`Block Kinds View.csv`), blaster position on the camera (`PrefabBuilder` → `weaponOffset`). Nothing visual was checked by eye.
 - **One unexplained stall:** in one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
-- Not implemented yet: O2 English PDF, O5 files in chat, O6 database. Implemented but not tested end to end: O3 reconnect (pause + 120 s window), O4 spectator list.
+- Not implemented yet: O2 English PDF, O5 files in chat, O6 database. Not tested: O3 reconnect in a **client-authority** match (the relay's restore flow); set `Reconnect Window` to 120 in `Matchmaker/Matchmaker/Data/Blueprints/Matchmaker.csv` to demo O3 (it is 0 for the mandatory behaviour).
 
 - Read `Docs/Final/00-MasterPlan.md` §17 to see how each `Reply.txt` point was applied.
 - **Steam client test** (needs Steam running and logged in): start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.

@@ -4,6 +4,9 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana;
 using NetBanana.Authority;
+using NetBanana.Chat.Events;
+using NetBanana.Connections;
+using NetBanana.Disconnects;
 using NetBanana.Factory;
 using NetBanana.Handshake;
 using NetBanana.Handshake.Events;
@@ -31,6 +34,13 @@ namespace SyncLab.Network
         private const int RIFLE_INDEX = 1;
         private const float ADVANCE_AFTER_SECONDS = 2f;
         private const float CLOSE_DISTANCE = 8f;
+        private const float SPECTATOR_WATCH_SECONDS = 60f;
+        private const float STAY_AFTER_RESUME_SECONDS = 4f;
+        private const string FPS_SUITE = "fps";
+        private const string SPECTATE_SUITE = "spectate";
+        private const string IDLE_SUITE = "idle";
+        private const string RECONNECT_SUITE = "reconnect";
+        private const string SPECTATOR_CHAT_TEXT = "hello from the stands";
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
@@ -45,6 +55,8 @@ namespace SyncLab.Network
         private readonly List<int> rejectionCodes;
         private SyncLabNode node;
         private bool isHandshakeAccepted;
+        private int acceptedRole;
+        private readonly List<string> chatTexts = new List<string>();
         private PlayerModel me;
         private PlayerModel opponent;
         private PlayerInputModel input;
@@ -63,9 +75,12 @@ namespace SyncLab.Network
         {
             string serverAddress = arguments.Address;
             int serverPort = arguments.Port;
+            int matchID = 0;
             TransportKind transport = TransportKind.Udp;
+            HandshakePurpose purpose = PurposeOfSuite();
 
-            if (arguments.IsViaMatchmaker && !new LabMatchmaking(arguments, report).TryFindMatch(NetworkAuthorityMode.ServerAuthoritative, out serverAddress, out serverPort, out transport))
+            if (arguments.IsViaMatchmaker && !new LabMatchmaking(arguments, report).TryFindMatch(NetworkAuthorityMode.ServerAuthoritative, purpose,
+                    out serverAddress, out serverPort, out transport, out matchID))
                 return;
 
             using (node = new SyncLabNode($"[{arguments.Name}]"))
@@ -73,16 +88,121 @@ namespace SyncLab.Network
                 NetworkFactory.RegisterAssembly(typeof(PlayerModel).Assembly);
                 EventBus.Subscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
                 EventBus.Subscribe<ActionRejectedEvent>(OnActionRejected);
+                EventBus.Subscribe<ChatMessagePublishedEvent>(OnChatMessagePublished);
 
                 NetworkService.StartClient(NetworkStartSettings.ForGameServer(transport, serverAddress, serverPort, arguments.Name,
-                    NetworkAuthorityMode.ServerAuthoritative, HandshakePurpose.Play, 0));
+                    NetworkAuthorityMode.ServerAuthoritative, purpose, matchID));
 
                 if (WaitAndCheck(() => isHandshakeAccepted, STEP_TIMEOUT_SECONDS, "Unity server accepted the handshake", "no acknowledge"))
-                    Play();
+                    RunSuite();
 
                 EventBus.UnSubscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
                 EventBus.UnSubscribe<ActionRejectedEvent>(OnActionRejected);
+                EventBus.UnSubscribe<ChatMessagePublishedEvent>(OnChatMessagePublished);
             }
+        }
+
+        private HandshakePurpose PurposeOfSuite()
+        {
+            if (arguments.Suite == SPECTATE_SUITE)
+                return HandshakePurpose.Spectate;
+
+            if (arguments.Suite == RECONNECT_SUITE)
+                return HandshakePurpose.Reconnect;
+
+            return HandshakePurpose.Play;
+        }
+
+        private void RunSuite()
+        {
+            if (arguments.Suite == SPECTATE_SUITE)
+                RunSpectator();
+            else if (arguments.Suite == IDLE_SUITE)
+                RunIdle();
+            else if (arguments.Suite == RECONNECT_SUITE)
+                RunReconnected();
+            else
+                Play();
+        }
+
+        private void RunSpectator()
+        {
+            string suite = arguments.Suite;
+            report.Check(suite, "admitted with the Spectator role", acceptedRole == (int)PeerRole.Spectator, $"role {(PeerRole)acceptedRole}");
+            bool hasPlayers = WaitUntil(() =>
+            {
+                NetworkFactory.CollectModels(players);
+                return players.Count == 2 && players[0].IsInitialized && players[1].IsInitialized;
+            }, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "full state shows both players to the spectator", hasPlayers, $"{players.Count} players");
+            report.Check(suite, "spectator is the authority of nothing", !AnyLocalAuthority(), "spectator owns a root");
+
+            NetworkService.Chat.Submit(SPECTATOR_CHAT_TEXT);
+            bool hasChat = WaitUntil(() => chatTexts.Contains(SPECTATOR_CHAT_TEXT), STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "spectator chat reaches everyone", hasChat, $"{chatTexts.Count} lines");
+
+            bool hasSeenEnd = WaitUntil(() => NetworkService.Session.HasEnded || !NetworkService.IsRunning, SPECTATOR_WATCH_SECONDS);
+            report.Check(suite, "spectator saw the match end", hasSeenEnd && NetworkService.Session.HasEnded,
+                $"phase {NetworkService.Session.Phase}, winner {NetworkService.Session.NameOf(NetworkService.Session.WinnerClientID)}");
+        }
+
+        private void RunIdle()
+        {
+            string suite = arguments.Suite;
+            bool hasStarted = WaitUntil(() => NetworkService.Session.IsPlaying, MATCH_START_TIMEOUT_SECONDS);
+            report.Check(suite, "session reached Playing", hasStarted, $"phase {NetworkService.Session.Phase}");
+            bool hasSeenPause = false;
+            bool hasSeenResume = false;
+            float elapsed = 0f;
+            float secondsSinceResume = 0f;
+
+            while (elapsed < arguments.Duration && NetworkService.IsRunning && !NetworkService.Session.HasEnded)
+            {
+                float stepSeconds = node.Step();
+                elapsed += stepSeconds;
+                int phase = NetworkService.Session.Phase;
+                hasSeenResume |= hasSeenPause && phase == SessionPhases.PLAYING;
+                hasSeenPause |= phase == SessionPhases.PAUSED;
+
+                if (!hasSeenResume)
+                    continue;
+
+                secondsSinceResume += stepSeconds;
+
+                if (secondsSinceResume > STAY_AFTER_RESUME_SECONDS)
+                    break;
+            }
+
+            if (hasSeenPause)
+            {
+                report.Check(suite, "match paused when the opponent dropped", hasSeenPause, "never paused");
+                report.Check(suite, "match resumed when the opponent came back", hasSeenResume, $"phase {NetworkService.Session.Phase}");
+            }
+
+            Console.WriteLine($"[{arguments.Name}] idle finished: phase {NetworkService.Session.Phase}, paused {hasSeenPause}, resumed {hasSeenResume}");
+            NetworkService.Disconnect(DisconnectReason.Quit);
+        }
+
+        private void RunReconnected()
+        {
+            string suite = arguments.Suite;
+            bool isPlayingAgain = WaitUntil(() => NetworkService.Session.IsPlaying, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "match is playing again after my reconnect", isPlayingAgain, $"phase {NetworkService.Session.Phase}");
+            bool hasMyPlayer = WaitUntil(FindModels, STEP_TIMEOUT_SECONDS);
+            report.Check(suite, "my player and input survived the disconnect (same client id)", hasMyPlayer, $"{players.Count} players, {inputs.Count} inputs");
+            WaitUntil(() => false, STAY_AFTER_RESUME_SECONDS);
+            NetworkService.Disconnect(DisconnectReason.Quit);
+        }
+
+        private bool AnyLocalAuthority()
+        {
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (IsLocalAuthority(players[i]))
+                    return true;
+            }
+
+            return false;
         }
 
         private void Play()
@@ -300,6 +420,12 @@ namespace SyncLab.Network
         private void OnHandshakeAccepted(in HandshakeAcceptedEvent handshakeAcceptedEvent)
         {
             isHandshakeAccepted = true;
+            acceptedRole = handshakeAcceptedEvent.role;
+        }
+
+        private void OnChatMessagePublished(in ChatMessagePublishedEvent chatMessagePublishedEvent)
+        {
+            chatTexts.Add(chatMessagePublishedEvent.text);
         }
 
         private void OnActionRejected(in ActionRejectedEvent actionRejectedEvent)
