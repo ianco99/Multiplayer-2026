@@ -1,3 +1,5 @@
+using System;
+using System.Globalization;
 using System.IO;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
@@ -13,7 +15,11 @@ namespace Shooter.View
 {
     public sealed class MenuGameplayView : MonoBehaviour
     {
+        private const string AUTO_PLAY_FLAG = "--auto-play";
+        private const string MATCHMAKER_PORT_FLAG = "--matchmaker-port";
+
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        private ClientSession ClientSession => ServiceProvider.Instance.GetService<ClientSession>();
 
         private MenuGameplay menuGameplay;
         private UnityConsoleView consoleView;
@@ -39,6 +45,24 @@ namespace Shooter.View
             EventBus.SubscribeOnlyMainThread<ArenaRequestedEvent>(OnArenaRequested);
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            ApplyLaunchArguments();
+        }
+
+        private void ApplyLaunchArguments()
+        {
+            string[] arguments = Environment.GetCommandLineArgs();
+
+            for (int i = 0; i + 1 < arguments.Length; i++)
+            {
+                if (arguments[i] == MATCHMAKER_PORT_FLAG && int.TryParse(arguments[i + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int matchmakerPort))
+                    ClientSession.SetMatchmakerPort(matchmakerPort);
+            }
+
+            for (int i = 0; i + 1 < arguments.Length; i++)
+            {
+                if (arguments[i] == AUTO_PLAY_FLAG && !ClientSession.HasPendingMatch)
+                    menuGameplay.FindMatch(arguments[i + 1], ClientSession.MatchmakerAddress, ClientSession.GameTransport);
+            }
         }
 
         private void Update()

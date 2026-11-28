@@ -76,6 +76,11 @@ namespace Shooter.Architecture.Client
             this.gameTransport = gameTransport;
         }
 
+        public void SetMatchmakerPort(int matchmakerPort)
+        {
+            this.matchmakerPort = matchmakerPort;
+        }
+
         public void SetPendingMatch(string serverAddress, int serverPort, TransportKind serverTransport, int matchID, string mapID, HandshakePurpose purpose)
         {
             this.serverAddress = serverAddress;

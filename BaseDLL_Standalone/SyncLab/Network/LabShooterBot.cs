@@ -29,6 +29,8 @@ namespace SyncLab.Network
         private const int FULL_HEALTH = 300;
         private const int PISTOL_INDEX = 0;
         private const int RIFLE_INDEX = 1;
+        private const float ADVANCE_AFTER_SECONDS = 2f;
+        private const float CLOSE_DISTANCE = 8f;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
@@ -120,11 +122,18 @@ namespace SyncLab.Network
             bool hasRequestedAirSwitch = false;
             float reloadTimer = -1f;
             float elapsed = 0f;
+            float secondsWithoutDamage = 0f;
+            int lastOpponentHealth = opponent.Health;
             input.RequestWeapon(PISTOL_INDEX);
 
             while (elapsed < FIGHT_TIMEOUT_SECONDS && !NetworkService.Session.HasEnded && NetworkService.IsRunning)
             {
                 Aim(opponent);
+                bool isFarAway = Distance(me.PositionX, me.PositionZ, opponent.PositionX, opponent.PositionZ) > CLOSE_DISTANCE;
+
+                if (secondsWithoutDamage > ADVANCE_AFTER_SECONDS && isFarAway)
+                    input.SetMove(0f, 1f);
+
                 WeaponState weapon = me.WeaponAt(me.CurrentWeaponIndex);
                 input.SetFireHeld(weapon.ammo > 0 && !me.IsDead);
 
@@ -136,6 +145,8 @@ namespace SyncLab.Network
 
                 float stepSeconds = node.Step();
                 elapsed += stepSeconds;
+                secondsWithoutDamage = opponent.Health < lastOpponentHealth ? 0f : secondsWithoutDamage + stepSeconds;
+                lastOpponentHealth = opponent.Health;
 
                 if (reloadTimer >= 0f)
                 {

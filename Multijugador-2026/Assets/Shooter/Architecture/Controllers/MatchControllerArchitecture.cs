@@ -18,6 +18,8 @@ namespace Shooter.Architecture.Controllers
 {
     public sealed class MatchControllerArchitecture : IDisposable
     {
+        private const int PLAYERS_PER_MATCH = 2;
+
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
@@ -29,6 +31,7 @@ namespace Shooter.Architecture.Controllers
         private string mapID;
         private int lastPhase;
         private bool hasSpawnedMatchObjects;
+        private bool isPowerUpDecisionPending;
 
         public MatchControllerArchitecture()
         {
@@ -47,6 +50,9 @@ namespace Shooter.Architecture.Controllers
 
         public void Tick()
         {
+            if (isPowerUpDecisionPending)
+                TryHostPowerUp();
+
             int phase = NetworkService.Session.Phase;
 
             if (phase == lastPhase)
@@ -62,7 +68,10 @@ namespace Shooter.Architecture.Controllers
 
         private void OnNetworkObjectSpawned(in NetworkObjectSpawnedEvent networkObjectSpawnedEvent)
         {
-            if (NetworkAuthority.IsServer || networkObjectSpawnedEvent.ownerClientID != NetworkAuthority.LocalClientID)
+            if (NetworkAuthority.IsServer || NetworkAuthority.Mode != NetworkAuthorityMode.ClientAuthoritative)
+                return;
+
+            if (networkObjectSpawnedEvent.ownerClientID != NetworkAuthority.LocalClientID)
                 return;
 
             if (networkObjectSpawnedEvent.typeID == NetworkTypeIDs.PLAYER)
@@ -103,9 +112,24 @@ namespace Shooter.Architecture.Controllers
             hasSpawnedMatchObjects = true;
             NetworkFactory.RequestSpawn(NetworkTypeIDs.PLAYER);
             NetworkFactory.RequestSpawn(NetworkTypeIDs.PLAYER_INPUT);
+            isPowerUpDecisionPending = true;
+            TryHostPowerUp();
+        }
 
-            if (IsPowerUpHost())
-                NetworkFactory.RequestSpawn(NetworkTypeIDs.POWER_UP);
+        private void TryHostPowerUp()
+        {
+            CollectPlayerClientIDs();
+
+            if (playerClientIDs.Count < PLAYERS_PER_MATCH)
+                return;
+
+            isPowerUpDecisionPending = false;
+
+            if (playerClientIDs[0] != NetworkAuthority.LocalClientID || PlayerRoster.TryGetPowerUp(out uint existingNetworkID, out PowerUpModel existingPowerUp))
+                return;
+
+            NetBananaConsole.Log($"Client {NetworkAuthority.LocalClientID} hosts the power-up");
+            NetworkFactory.RequestSpawn(NetworkTypeIDs.POWER_UP);
         }
 
         private void SpawnForAllPlayers()
@@ -144,12 +168,6 @@ namespace Shooter.Architecture.Controllers
             }
 
             player.Initialize(displayName, GameTables.Player.health, weaponStates, spawnIndex, spawnPoint.positionX, spawnPoint.positionY, spawnPoint.positionZ, spawnPoint.yaw);
-        }
-
-        private bool IsPowerUpHost()
-        {
-            CollectPlayerClientIDs();
-            return playerClientIDs.Count > 0 && playerClientIDs[0] == NetworkAuthority.LocalClientID;
         }
 
         private int SpawnIndexOf(int clientID)

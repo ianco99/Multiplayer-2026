@@ -1,0 +1,37 @@
+# Matchmaker, servers and Steam
+
+## Matchmaker (`Matchmaker/Matchmaker`)
+
+Composition root `MatchmakerApp`; data in `Data/` next to the exe (`--data` to use another folder).
+
+1. A client connects (UDP, or TCP without checksums) and sends `HandshakeClient(name, game authority, game transport, purpose)`. The matchmaker connection itself is always server-authoritative; the game authority travels as data (`NetworkStartSettings.ForMatchmaker`).
+2. `MatchmakerHandshakePolicy` rejects empty names, banned names (`Banned`), names already connected or playing (`NameTaken`), and authority/transport pairs with no row in `Servers.csv`.
+3. Both sides create the client's **ticket** root `100000 + clientID` (`MatchmakerTicket`, owner-only, every field on the ordered stream, `status` written last). The client side is `MatchmakerClient` in BaseDLL.
+4. `MatchQueue` keys queues by **(authority, transport)**, so a server-authority UDP player is never paired with a client-authority or a Steam player.
+5. Two players in one queue → `MatchLauncher` picks a free port (checked against the OS listeners, two ports per server for Steam's query port), starts the executable of that row with `ServerLaunchArguments` (`--port --transport --authority --match --player-names --map --data --reconnect-window --match-end-grace --player-wait-timeout`), and writes `MATCH_FOUND` + address/port/transport/map into both tickets.
+6. Clients disconnect from the matchmaker and connect to the server with the transport the ticket says (strategy pattern: `TransportFactory` creates `UdpTransport`, `SteamTransport` or `TcpTransport`).
+
+**Closing servers.** The matchmaker closes a server on `close <id>`, on `quit`/Ctrl+C (all of them), or when it runs past `Max Match Seconds`; `HasExited` is checked every tick and logged. Servers also exit by themselves after the match ends, or when nobody arrives within `Player Wait Timeout`.
+
+**Spectators.** Purpose `Spectate`: the ticket's `RequestRunningMatches()` RPC fills `runningMatches` with the matches of the client's authority; `RequestSpectate(matchID)` returns that match's address, port and **its transport**. The server admits the client as `Spectator` and pushes the full state.
+
+## Servers
+
+| PDF deliverable | Executable |
+|---|---|
+| Authoritative UDP / Steam | the Unity dedicated server build (`Builds/AuthoritativeServer`), transport from `--transport` |
+| Non-authoritative UDP | `RelayServer.Udp.exe` |
+| Non-authoritative Steam | `RelayServer.Steam.exe` |
+
+`RelayServer.Core` hosts only the framework roots (registry, session, chat), runs `SessionController` and chat moderation, and `RelayForwarder` routes everything else by owner: messages for a root it is not the authority of go to that root's owner (requests) or to everyone else (the owner's state and mirrors).
+
+## Steam (`NetBanana/Transport/SteamTransport.cs`)
+
+Official Steamworks.NET standalone build (2025.165.0, Windows x64, MIT) in `BaseDLL_Standalone/lib/Steamworks`, `steam_appid.txt` = 480 (Spacewar) next to every Steam-capable exe.
+
+- Server mode: `GameServer.Init` (no authentication, query port = game port + 1), dedicated, anonymous logon, `CreateListenSocketIP`, a poll group, `GameServer.RunCallbacks` in `Poll`. Works without the Steam client (tested).
+- Client mode: `SteamAPI.Init` (needs Steam running and logged in), `ConnectByIPAddress`, `SteamAPI.RunCallbacks` in `Poll`. If Steam is missing the client logs a clear error and raises `ConnectionLostEvent`.
+- Both ends set `IP_AllowWithoutAuth = 2`. NetBanana keeps its own delivery tiers, so everything is sent unreliable-no-Nagle. The status-changed callback is kept in a field (otherwise it is garbage-collected).
+- SteamID is never used as identity (two clients on one PC share an account).
+
+**Not verified yet:** a Steam client connecting (needs Steam running on two PCs, also with the internet unplugged). See `PROGRESS.md` → Needs Ian.

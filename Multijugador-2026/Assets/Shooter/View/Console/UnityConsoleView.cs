@@ -8,7 +8,7 @@ namespace Shooter.View.Console
 {
     public sealed class UnityConsoleView : IDisposable
     {
-        private const string LOG_PREFIX = "[NetBanana] ";
+        private const string LOG_FORMAT = "[NetBanana {0:0.00}] {1}";
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
@@ -21,17 +21,17 @@ namespace Shooter.View.Console
 
         private void OnConsoleLog(in ConsoleLogEvent consoleLogEvent)
         {
-            Debug.Log(LOG_PREFIX + consoleLogEvent.message);
+            Debug.Log(string.Format(LOG_FORMAT, Time.realtimeSinceStartup, consoleLogEvent.message));
         }
 
         private void OnConsoleWarning(in ConsoleWarningEvent consoleWarningEvent)
         {
-            Debug.LogWarning(LOG_PREFIX + consoleWarningEvent.message);
+            Debug.LogWarning(string.Format(LOG_FORMAT, Time.realtimeSinceStartup, consoleWarningEvent.message));
         }
 
         private void OnConsoleError(in ConsoleErrorEvent consoleErrorEvent)
         {
-            Debug.LogError(LOG_PREFIX + consoleErrorEvent.message);
+            Debug.LogError(string.Format(LOG_FORMAT, Time.realtimeSinceStartup, consoleErrorEvent.message));
         }
 
         public void Dispose()
