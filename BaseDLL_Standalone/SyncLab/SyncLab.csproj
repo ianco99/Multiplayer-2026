@@ -13,4 +13,10 @@
     <ProjectReference Include="..\BaseDLL\BaseDLL.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\lib\Steamworks\Windows-x64\Steamworks.NET.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>

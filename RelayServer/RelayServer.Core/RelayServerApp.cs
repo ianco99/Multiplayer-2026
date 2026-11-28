@@ -104,7 +104,7 @@ namespace RelayServer.Core
 
         private void SaveReplay()
         {
-            if (ReplayRecorder.RecordCount == 0)
+            if (ReplayRecorder.RecordCount == 0 || NetworkService.Session.Phase == SessionPhases.WAITING_FOR_PLAYERS)
                 return;
 
             ReplayFile replayFile = ReplayRecorder.CreateFile((int)NetworkAuthorityMode.ClientAuthoritative, (int)transport, arguments.PlayerNamesText, arguments.MapID);

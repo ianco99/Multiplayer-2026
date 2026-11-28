@@ -13,4 +13,10 @@
     <ProjectReference Include="..\RelayServer.Core\RelayServer.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\..\BaseDLL_Standalone\lib\Steamworks\Windows-x64\Steamworks.NET.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>

@@ -17,6 +17,7 @@ using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
 using NetBanana.Ping;
+using NetBanana.Ping.Events;
 using NetBanana.Relay;
 using NetBanana.Replay;
 using NetBanana.RPC;
@@ -343,6 +344,8 @@ namespace NetBanana
             {
                 if (!isServer)
                 {
+                    NetBananaConsole.Warning("The transport closed the connection to the server");
+                    EventBus.Raise<ConnectionLostEvent>();
                     CloseLocally();
                     return;
                 }

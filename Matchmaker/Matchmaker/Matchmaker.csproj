@@ -17,4 +17,10 @@
     <None Include="Data\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\..\BaseDLL_Standalone\lib\Steamworks\Windows-x64\Steamworks.NET.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
 </Project>

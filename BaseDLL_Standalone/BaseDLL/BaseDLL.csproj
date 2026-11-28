@@ -12,6 +12,17 @@
     <PackageReference Include="Lib.Harmony" Version="2.3.6" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\lib\Steamworks\Windows-x64\Steamworks.NET.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\lib\Steamworks\Windows-x64\steam_api64.dll" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\lib\Steamworks\Windows-x64\steam_appid.txt" Link="steam_appid.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
   <Target Name="DeployBaseDll" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <Exec Command="&quot;$(MSBuildProjectDirectory)\..\deploy-basedll.bat&quot; &quot;$(TargetDir)&quot;" />
   </Target>
