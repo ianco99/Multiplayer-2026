@@ -54,6 +54,7 @@ namespace NetBanana
         private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
         private ChatModerator ChatModerator => ServiceProvider.Instance.GetService<ChatModerator>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
+        private ChatFileUploader ChatFileUploader => ServiceProvider.Instance.GetService<ChatFileUploader>();
 
         private readonly NetworkSettings settings;
         private readonly List<TransportEvent> transportEvents;
@@ -109,6 +110,8 @@ namespace NetBanana
             ServiceProvider.Instance.AddService<ReplayPlayer>(new ReplayPlayer());
             ServiceProvider.Instance.AddService<BanRegistry>(new BanRegistry());
             ServiceProvider.Instance.AddService<ChatModerator>(new ChatModerator());
+            ServiceProvider.Instance.AddService<ChatFileStore>(new ChatFileStore());
+            ServiceProvider.Instance.AddService<ChatFileUploader>(new ChatFileUploader());
             ServiceProvider.Instance.AddService<SessionController>(new SessionController());
 
             NetworkFactory.Init();
@@ -221,6 +224,7 @@ namespace NetBanana
                 return;
 
             SessionController.Tick(deltaTime);
+            ChatFileUploader.Tick();
             SnapshotTaker.Push(now, deltaTime);
             ResendPending();
         }

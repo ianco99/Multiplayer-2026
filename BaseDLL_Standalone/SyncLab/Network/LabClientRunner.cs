@@ -4,6 +4,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana;
 using NetBanana.Authority;
+using NetBanana.Chat;
 using NetBanana.Chat.Events;
 using NetBanana.Disconnects;
 using NetBanana.Disconnects.Events;
@@ -36,6 +37,8 @@ namespace SyncLab.Network
         private const float OWNER_SPEED = 2f;
         private const int REQUESTED_COLOR_BASIC = 5;
         private const int REQUESTED_COLOR_RELAY = 7;
+        private const int LAB_FILE_BYTES = 1000;
+        private const string LAB_FILE_NAME = "lab.bin";
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
@@ -43,11 +46,16 @@ namespace SyncLab.Network
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
         private MatchmakerClient MatchmakerClient => ServiceProvider.Instance.GetService<MatchmakerClient>();
+        private ChatFileUploader ChatFileUploader => ServiceProvider.Instance.GetService<ChatFileUploader>();
+        private ChatFileStore ChatFileStore => ServiceProvider.Instance.GetService<ChatFileStore>();
 
         private readonly SyncLabArguments arguments;
         private readonly SyncLabReport report;
         private readonly List<string> announcements;
         private readonly List<string> chatMessages;
+        private readonly List<string> publishedFileNames = new List<string>();
+        private int publishedFileSender;
+        private int publishedFileTransfer;
         private readonly List<LabCubeModel> cubes;
         private SyncLabNode node;
         private bool isHandshakeAccepted;
@@ -95,6 +103,7 @@ namespace SyncLab.Network
                 EventBus.Subscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
                 EventBus.Subscribe<LabAnnouncedEvent>(OnLabAnnounced);
                 EventBus.Subscribe<ChatMessagePublishedEvent>(OnChatMessagePublished);
+                EventBus.Subscribe<ChatFilePublishedEvent>(OnChatFilePublished);
                 EventBus.Subscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
                 EventBus.Subscribe<ConnectionLostEvent>(OnConnectionLost);
 
@@ -109,6 +118,7 @@ namespace SyncLab.Network
                 EventBus.UnSubscribe<HandshakeAcceptedEvent>(OnHandshakeAccepted);
                 EventBus.UnSubscribe<LabAnnouncedEvent>(OnLabAnnounced);
                 EventBus.UnSubscribe<ChatMessagePublishedEvent>(OnChatMessagePublished);
+                EventBus.UnSubscribe<ChatFilePublishedEvent>(OnChatFilePublished);
                 EventBus.UnSubscribe<DisconnectedByServerEvent>(OnDisconnectedByServer);
                 EventBus.UnSubscribe<ConnectionLostEvent>(OnConnectionLost);
             }
@@ -191,6 +201,13 @@ namespace SyncLab.Network
             NetworkService.Chat.Submit("hello from " + arguments.Name);
             bool hasChat = WaitUntil(() => chatMessages.Contains("hello from " + arguments.Name), STEP_TIMEOUT_SECONDS);
             report.Check(suite, "chat Submit -> server Publish -> mirrored to sender", hasChat, $"{chatMessages.Count} chat lines");
+
+            byte[] labFile = new byte[LAB_FILE_BYTES];
+            new Random(arguments.Seed).NextBytes(labFile);
+            ChatFileUploader.Upload(LAB_FILE_NAME, labFile);
+            bool hasFile = WaitUntil(() => publishedFileNames.Contains(LAB_FILE_NAME), STEP_TIMEOUT_SECONDS);
+            bool isSameFile = hasFile && ChatFileStore.TryGetData(publishedFileSender, publishedFileTransfer, out byte[] receivedFile) && AreEqual(labFile, receivedFile);
+            report.Check(suite, $"a {LAB_FILE_BYTES}-byte file went through the chat in Base64 chunks and arrived intact", isSameFile, $"published {hasFile}");
 
             ReplayFile replayFile = ReplayRecorder.CreateFile((int)NetworkAuthority.Mode, (int)TransportKind.Udp, arguments.Name, string.Empty);
             replayFile.Write(arguments.ReplayFilePath);
@@ -325,6 +342,27 @@ namespace SyncLab.Network
         private void OnLabAnnounced(in LabAnnouncedEvent labAnnouncedEvent)
         {
             announcements.Add(labAnnouncedEvent.text);
+        }
+
+        private static bool AreEqual(byte[] first, byte[] second)
+        {
+            if (first.Length != second.Length)
+                return false;
+
+            for (int i = 0; i < first.Length; i++)
+            {
+                if (first[i] != second[i])
+                    return false;
+            }
+
+            return true;
+        }
+
+        private void OnChatFilePublished(in ChatFilePublishedEvent chatFilePublishedEvent)
+        {
+            publishedFileNames.Add(chatFilePublishedEvent.fileName);
+            publishedFileSender = chatFilePublishedEvent.senderClientID;
+            publishedFileTransfer = chatFilePublishedEvent.transferID;
         }
 
         private void OnChatMessagePublished(in ChatMessagePublishedEvent chatMessagePublishedEvent)
