@@ -24,10 +24,11 @@ The Image Campus "Final Multiplayer 2026": a two-player first-person shooter on 
 ```powershell
 dotnet build Final.sln                                   # everything except Unity
 dotnet build BaseDLL_Standalone/BaseDLL -c Release       # rebuild + deploy BaseDLL.dll to Unity
-cd BaseDLL_Standalone/SyncLab; dotnet run -- --mode unit # 32 in-process checks
+cd BaseDLL_Standalone/SyncLab; dotnet run -- --mode unit # 37 in-process checks
+.\playtest.ps1 -Authority Server                         # matchmaker + two windowed clients (add -Repack after a new build)
 ```
 
-Network scenarios (two or three processes) are listed in `PROGRESS.md` under "SyncLab results". Unity: run `Shooter/Set Up Everything` once (project settings, Steam plugin import, prefabs in `Assets/Resources/Prefabs`, scenes `Menu` and `Arena`), then `Shooter/Build/All Three` (authoritative server + two clients into `Multijugador-2026/Builds/`). Batch mode: `Unity.exe -batchmode -projectPath Multijugador-2026 -executeMethod Shooter.Editor.ProjectSetup.SetUpEverythingFromCommandLine`.
+Network scenarios (two or three processes) are listed in `PROGRESS.md` under "SyncLab results". `SyncLab --mode gameplay` runs the real `ShooterGameplay` without Unity; its suites are in `Docs/Final/Explained/13-SyncLab.md`. Use it to reproduce game-rule, reconnect and spectator bugs before changing code. The matchmaker listens over TCP by default, so pass transports explicitly in tests. Unity: run `Shooter/Set Up Everything` once (project settings, Steam plugin import, prefabs in `Assets/Resources/Prefabs`, scenes `Menu` and `Arena`), then `Shooter/Build/All Three` (authoritative server + two clients into `Multijugador-2026/Builds/`). Batch mode: `Unity.exe -batchmode -projectPath Multijugador-2026 -executeMethod Shooter.Editor.ProjectSetup.SetUpEverythingFromCommandLine`.
 
 ## Framework rules that must not be broken
 

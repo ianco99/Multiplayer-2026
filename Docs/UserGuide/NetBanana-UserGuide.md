@@ -6,7 +6,7 @@ NetBanana is a networking framework for two-player games, written in C# without 
 
 | Application | File | Role |
 |---|---|---|
-| Base library | `BaseDLL.dll` (+ `0Harmony.dll`, `Steamworks.NET.dll`, `steam_api64.dll`) | the whole framework |
+| Base library | `BaseDLL.dll` (+ `0Harmony.dll`, `LiteDB.dll`, `Steamworks.NET.dll`, `steam_api64.dll`) | the whole framework |
 | Matchmaker | `Matchmaker.exe` | pairs players, opens and closes game servers |
 | Authoritative server (UDP and Steam) | `AuthoritativeServer.exe` | Unity dedicated server; simulates the match |
 | Non-authoritative server UDP | `RelayServer.Udp.exe` | relay for client-authority matches |
@@ -21,7 +21,7 @@ Both clients can play over UDP or Steam; the transport is chosen in the menu and
 **On the matchmaker PC**
 
 1. Unzip the matchmaker. Its `Servers/` folder holds the four servers; `Data/` holds the tables and moderation files.
-2. Run `Matchmaker.exe` (default UDP port 12345; `--transport tcp` for a TCP matchmaker). Allow it through the Windows firewall the first time. Allow each server too, the first time it starts.
+2. Run `Matchmaker.exe`. It listens on **TCP port 12345** by default. To use UDP instead, start it with `--transport udp` and set `Matchmaker Transport` to `Udp` in each client's `Client.csv` (under `NetBananaArena_Data/StreamingAssets/Blueprints`). Both sides must use the same transport. Allow it through the Windows firewall the first time. Allow each server too, the first time it starts.
 3. Note the PC's IPv4 address (`ipconfig`).
 
 **On each player PC**
@@ -33,10 +33,10 @@ Both clients can play over UDP or Steam; the transport is chosen in the menu and
 **Other menu actions**
 
 - **Spectate** lists the running matches of your client's authority; click one to watch it with a free camera (right mouse to look, WASD to fly, Q/E down/up). Spectators can chat.
-- **Reconnect** returns you to a paused match after a crash or lost connection (only when the matchmaker has a reconnect window configured).
+- **Reconnect** returns you to a paused match after a crash or lost connection. Use the same player name. You have 120 s by default (`Reconnect Window`).
 - **Watch** plays a replay file (`.nbreplay`); paste its full path in the field.
 - **Replays** lists the replays the servers stored in the matchmaker's database; click one to download it to `Downloads\NetBanana` (its path is filled in for **Watch**).
-- **Chat files**: type a file path under the chat and press **Send file**. Received files appear above the chat with **Save**, **View** (png/jpg) and **Play** (mp3).
+- **Chat files**: type a file path under the chat and press **Send file**. A png or jpg is shown in the chat as soon as it arrives. Every received file is listed above the chat with **Save**; images also have **View** (to show an earlier one again) and mp3 files have **Play**.
 
 ## 3. Controls and rules
 
@@ -52,7 +52,7 @@ Both clients can play over UDP or Steam; the transport is chosen in the menu and
 
 Each player has 300 HP, moves at 15 m/s and jumps at 5 m/s. The pistol holds 12 rounds, fires every 0.4 s and deals 20 damage; the rifle holds 2 rounds, fires every 1.5 s and deals 70. A banana power-up appears at a random reachable spot; it gives +50 % movement and jump speed for 10 s and comes back 30–45 s after being taken. Low covers can be jumped; tall covers only with the power-up. **The first kill wins.**
 
-Writing a banned word in the chat disconnects you, tells you why, and bans your name permanently. A player who loses connection for more than 5 s loses the match (or pauses it, with a reconnect window). At the end screen, **Download replay** saves your recording to `Downloads\NetBanana`.
+Writing a banned word in the chat disconnects you, tells you why, and bans your name permanently. If a player's connection is lost for more than 5 s, the match pauses and they have 120 s to come back; if they do not, the other player wins. With `Reconnect Window` set to 0, the other player wins after those 5 s. Quitting on purpose always gives the other player the win. At the end screen, **Download replay** saves your recording to `Downloads\NetBanana`.
 
 ## 4. Configuring the matchmaker
 
@@ -66,7 +66,9 @@ Writing a banned word in the chat disconnects you, tells you why, and bans your 
 | Extra Arguments | added before the launch arguments (for example `-logFile -` for Unity) |
 | Show Window | `true` opens each server in its own console; `false` writes its output to `Data/Logs` |
 
-`Data/Blueprints/Matchmaker.csv`: `Server Port Start` / `Server Port Count` (range for servers, two ports each), `Max Match Seconds`, `Player Wait Timeout`, `Reconnect Window` (0 = the remaining player wins; 120 = pause and wait), `Match End Grace`, `Map`, `Use Database`.
+`Data/Blueprints/Matchmaker.csv`: `Server Port Start` / `Server Port Count` (range for servers, two ports each), `Max Match Seconds`, `Player Wait Timeout`, `Reconnect Window` (default 120 = pause and wait; 0 = the remaining player wins), `Match End Grace`, `Map`, `Use Database`, `Transport` (default `Tcp`; the `--transport` flag overrides it). Restart the matchmaker after a change.
+
+`Network.csv` holds the network limits: ping interval, the client's 3 s and the server's 5 s timeouts, sync rate, how long a client waits for a game server (30 s) or the matchmaker (5 s), resend timing, and chat file sizes. The matchmaker and relays read `Data/Blueprints/Network.csv`. The Unity server and clients read the copy in their own `StreamingAssets/Blueprints` folder, so change both.
 
 With `Use Database` = `true` the matchmaker creates `Data/NetBanana.db` (LiteDB, one file, no server process), fills its banned terms from `Data/BannedTerms.txt` the first time, keeps bans there, and passes `--database` to every server: servers read the banned terms from it, write bans to it and store their replay in it at the end of each match. With `false`, the text files are used instead: `Data/BannedTerms.txt` (one term per line) and `Data/BannedUsers.txt`. Servers always also save their replay in `Data/Replays`.
 
@@ -77,7 +79,7 @@ Console commands: `list` (running matches with port and process id), `close <mat
 ```
 --port 15600 --transport udp|steam --authority server|client --match 1
 --player-names "Ana,Ben" --map Arena --data <Data folder>
---reconnect-window 0 --match-end-grace 15 --player-wait-timeout 90 [--database <Data>/NetBanana.db]
+--reconnect-window 120 --match-end-grace 15 --player-wait-timeout 90 [--database <Data>/NetBanana.db]
 ```
 
 ## 5. Using NetBanana in a game
@@ -94,6 +96,8 @@ NetworkService.LateInit();
 NetworkService.StartClient(NetworkStartSettings.ForGameServer(TransportKind.Udp, "192.168.0.10", 15600, "Ana",
     NetworkAuthorityMode.ServerAuthoritative, HandshakePurpose.Play, 0));
 ```
+
+To load the network limits from a `Network.csv` table, register `BlueprintFieldsCache`, `BlueprintRegistry` and `BlueprintBinder` (namespace `ianco99.ToolBox.Blueprints`) and call `NetworkService.Settings.LoadFromTable()` before `NetworkService.Init()`. Without that call, the default values are used.
 
 Every frame, in this order: `NetworkService.PullNetwork()` → your logic → `EventBus.Tick(deltaTime)` → `NetworkService.PushNetwork(deltaTime)`.
 
@@ -154,12 +158,14 @@ public void ReceiveDamage(int amount, int attackerClientID) { ... }
 | Transport | Notes |
 |---|---|
 | UDP | default; two checksums (CRC-32 and rotate-xor) on every packet |
-| TCP | matchmaker only; no checksums (TCP already guarantees integrity) |
+| TCP | matchmaker only, and its default; no checksums (TCP already guarantees integrity) |
 | Steam | Steamworks.NET; servers run as anonymous Steam game servers (no Steam client needed); clients need Steam running and logged in; `steam_appid.txt` (480) must be next to the executable |
 
 ## 7. Testing with SyncLab
 
-`SyncLab.exe --mode unit` runs the in-process checks (packet format, delivery under loss, every sync shape). Two- and three-process scenarios (`--mode server`, `--mode client --suite ...`, `--mode bot`) check handshake, timeouts, RPCs, relay, chat bans, replay, matchmaking, spectating and reconnecting against the real servers.
+`SyncLab.exe --mode unit` runs the in-process checks (packet format, delivery under loss, every sync shape). Two- and three-process scenarios (`--mode server`, `--mode client --suite ...`, `--mode bot`) check handshake, timeouts, RPCs, relay, chat bans, replay, matchmaking, spectating and reconnecting against the real servers. `--mode gameplay` runs the game's own engine-free rules without Unity.
+
+From the source code, `playtest.ps1 -Authority Server` (or `Client`) starts a matchmaker and two game windows on one PC, packaging the builds the first time. Run it with `-Repack` after a new build.
 
 ## 8. Troubleshooting
 
@@ -168,6 +174,7 @@ public void ReceiveDamage(int amount, int attackerClientID) { ... }
 | "Starting server..." then lost connection | allow the server executable in the Windows firewall; check the port range is free |
 | Steam option fails at once | start the Steam client and log in; keep `steam_appid.txt` next to the game |
 | Rejected: NameTaken | that name is already queued or playing |
-| Rejected: Banned | the name is in `Data/BannedUsers.txt` |
+| Rejected: Banned | bans are permanent and stored by player name in `Data/NetBanana.db`, or in `Data/BannedUsers.txt` when `Use Database` is `false` |
+| "Could not reach the matchmaker at ..." | check that the matchmaker is running, the address and port, the firewall, and that both sides use the same transport (shown at the end of the message) |
 | Never paired | the other player chose a different authority or transport |
 | Windows blocks a downloaded zip | right-click → Properties → Unblock before extracting |

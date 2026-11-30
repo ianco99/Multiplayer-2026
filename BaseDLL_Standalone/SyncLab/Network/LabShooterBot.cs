@@ -353,7 +353,8 @@ namespace SyncLab.Network
                 return;
 
             bool hasWinner = session.WinnerClientID == NetworkAuthority.LocalClientID || session.WinnerClientID == OwnerOf(opponent);
-            report.Check(suite, "winner is one of the two players and the loser is dead", hasWinner && (me.IsDead || opponent.IsDead),
+            bool isLoserDead = WaitUntil(() => me.IsDead || opponent.IsDead, REJECTION_WAIT_SECONDS);
+            report.Check(suite, "winner is one of the two players and the loser is dead", hasWinner && isLoserDead,
                 $"winner {session.NameOf(session.WinnerClientID)}, me dead {me.IsDead}, opponent dead {opponent.IsDead}");
             Console.WriteLine($"[{arguments.Name}] winner: {session.NameOf(session.WinnerClientID)} (me {me.Health} HP, opponent {opponent.Health} HP)");
             WaitUntil(() => false, 1f);

@@ -42,6 +42,7 @@ namespace SyncLab.Network
         private const string QUIT_SUITE = "quit";
         private const string BANNED_SUITE = "banned";
         private const string REMAIN_SUITE = "remain";
+        private const string SURVIVE_SUITE = "survive";
         private const string BANNED_TERM = "badword";
 
         private const string MAP_ID = "Arena";
@@ -186,6 +187,8 @@ namespace SyncLab.Network
                 RunBanned();
             else if (arguments.Suite == REMAIN_SUITE)
                 RunRemain();
+            else if (arguments.Suite == SURVIVE_SUITE)
+                RunSurvive();
             else
                 report.Check(arguments.Suite, "known gameplay suite", false, arguments.Suite);
         }
@@ -621,6 +624,24 @@ namespace SyncLab.Network
             report.Check(arguments.Suite, "the opponent's goodbye ends the match at once and I win", hasEnded && isExpectedReason &&
                 session.WinnerClientID == NetworkAuthority.LocalClientID, $"phase {session.Phase}, reason {session.EndReason}, winner {session.WinnerClientID}");
             report.Check(arguments.Suite, "a goodbye is not reported as an abrupt disconnect", abruptDisconnectCount == 0, $"{abruptDisconnectCount} messages");
+        }
+
+        private void RunSurvive()
+        {
+            if (!WaitForMatch())
+                return;
+
+            CreateMarker(string.Empty);
+            float start = node.ElapsedSeconds;
+            bool hasEnded = WaitUntil(() => NetworkService.Session.HasEnded, STEP_TIMEOUT_SECONDS);
+            float seconds = node.ElapsedSeconds - start;
+            NetworkSession session = NetworkService.Session;
+            report.Check(arguments.Suite, "without a reconnect window I win when the opponent times out", hasEnded &&
+                session.EndReason == SessionEndReasons.OPPONENT_TIMED_OUT && session.WinnerClientID == NetworkAuthority.LocalClientID,
+                $"phase {session.Phase}, reason {session.EndReason}, winner {session.WinnerClientID}");
+            WaitUntil(() => abruptDisconnectCount > 0, SETTLE_SECONDS);
+            report.Check(arguments.Suite, "I got the abrupt-disconnect message", abruptDisconnectCount == 1, $"{abruptDisconnectCount} messages");
+            Console.WriteLine($"[{arguments.Name}] ended {seconds:0.0} s after the marker");
         }
 
         private bool WaitForMatch()

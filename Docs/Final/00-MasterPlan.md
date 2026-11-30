@@ -6,7 +6,7 @@
 
 **First hour on Day 1 (Fri 27/11):**
 1. Answer §14 (defaults are marked; silence = default). Item 12 (AI attribution / course policy) matters before the first push.
-2. Create the private repo and duplicate the history (§12.1).
+2. Create the private repo and push the local `final` branch to it (§12.1, corrected).
 3. Start S0: Claude does the cleanup branch and the Steam spike while you log Steam in on both PCs.
 
 ---
@@ -800,7 +800,7 @@ Two client builds on one PC (ParrelSync stays out of the graded repo); matchmake
 
 ### 12.1 New private repository
 1. Create an empty **private** repo (suggested `Multiplayer-Final-2026`), no collaborators; limit GitHub Apps to selected repositories (an app with "all repositories" access is someone else with access).
-2. GitHub's documented duplicate flow: `git clone --bare https://github.com/ianco99/Multiplayer-2026.git` → `cd Multiplayer-2026.git` → `git push --mirror <new-url>` (keeps history and tags; `--mirror` clones break on hidden `refs/pull/*`; the largest blob in history is 35 MB, under GitHub's limit).
+2. **Correction (2026-11-30): do not use the flow below.** The branch `final` was never pushed, so a copy made from GitHub would leave out all of the final's work. From the local repository instead: `git remote add exam <new-url>` → `git push exam final:main` → `git push exam P1 P2 v0.9-mandatory`. Never push `final` to `origin` (the parciales repo). The original flow was: `git clone --bare https://github.com/ianco99/Multiplayer-2026.git` → `cd Multiplayer-2026.git` → `git push --mirror <new-url>` (keeps history and tags; `--mirror` clones break on hidden `refs/pull/*`; the largest blob in history is 35 MB, under GitHub's limit).
 3. First commits: hygiene (§2.8), ParrelSync and `com.unity.multiplayer.center` out, `Final.sln`, `Docs/`, new `CLAUDE.md`.
 
 ### 12.2 Release assets (named after the PDF list)
