@@ -200,6 +200,8 @@ namespace NetBanana.Session
                 return;
             }
 
+            SendServerStateTo(clientID);
+
             if (session.Phase == SessionPhases.WAITING_FOR_PLAYERS && session.CountConnected(PeerRole.Player) >= expectedPlayerCount)
                 StartMatch();
         }
@@ -309,12 +311,15 @@ namespace NetBanana.Session
             NetBananaConsole.Log($"Client {clientID} reconnected, waiting for the remaining client to send the state");
         }
 
+        private void SendServerStateTo(int clientID)
+        {
+            if (PeerRegistry.TryGetByClient(clientID, out Peer peer))
+                SnapshotTaker.PushFullStateOfAll(peer);
+        }
+
         private void SendFullStateTo(int clientID)
         {
-            if (!PeerRegistry.TryGetByClient(clientID, out Peer peer))
-                return;
-
-            SnapshotTaker.PushFullStateOfAll(peer);
+            SendServerStateTo(clientID);
 
             if (NetworkAuthority.Mode != NetworkAuthorityMode.ClientAuthoritative)
                 return;

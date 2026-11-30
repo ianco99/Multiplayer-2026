@@ -166,18 +166,7 @@ namespace NetBanana.Transport
             if (!isStarted)
                 return;
 
-            int messageCount = ReceiveMessages();
-
-            for (int i = 0; i < messageCount; i++)
-            {
-                SteamNetworkingMessage_t message = SteamNetworkingMessage_t.FromIntPtr(receivedMessages[i]);
-                byte[] data = new byte[message.m_cbSize];
-                Marshal.Copy(message.m_pData, data, 0, message.m_cbSize);
-                SteamNetworkingMessage_t.Release(receivedMessages[i]);
-
-                if (connectionIDByHandle.TryGetValue(message.m_conn.m_HSteamNetConnection, out int connectionID))
-                    receivedEvents.Add(new TransportEvent(TransportEventKind.Data, connectionID, data));
-            }
+            TakeMessages(ReceiveMessages(), receivedEvents);
         }
 
         public void Close()
@@ -240,11 +229,14 @@ namespace NetBanana.Transport
             if (!isClosed)
                 return;
 
-            CloseSteamConnection(connection);
-
             if (!connectionIDByHandle.TryGetValue(connection.m_HSteamNetConnection, out int closedID))
+            {
+                CloseSteamConnection(connection);
                 return;
+            }
 
+            TakeLastMessages(connection);
+            CloseSteamConnection(connection);
             NetBananaConsole.Warning($"Steam connection {closedID} closed ({state}, end reason {statusChanged.m_info.m_eEndReason})");
             Forget(connection);
             pendingEvents.Add(new TransportEvent(TransportEventKind.Disconnected, closedID, null));
@@ -283,6 +275,34 @@ namespace NetBanana.Transport
                 return 0;
 
             return SteamNetworkingSockets.ReceiveMessagesOnConnection(serverConnection, receivedMessages, MAX_MESSAGES_PER_POLL);
+        }
+
+        private void TakeLastMessages(HSteamNetConnection connection)
+        {
+            int messageCount;
+
+            do
+            {
+                messageCount = isServer
+                    ? SteamGameServerNetworkingSockets.ReceiveMessagesOnConnection(connection, receivedMessages, MAX_MESSAGES_PER_POLL)
+                    : SteamNetworkingSockets.ReceiveMessagesOnConnection(connection, receivedMessages, MAX_MESSAGES_PER_POLL);
+                TakeMessages(messageCount, pendingEvents);
+            }
+            while (messageCount == MAX_MESSAGES_PER_POLL);
+        }
+
+        private void TakeMessages(int messageCount, List<TransportEvent> takenEvents)
+        {
+            for (int i = 0; i < messageCount; i++)
+            {
+                SteamNetworkingMessage_t message = SteamNetworkingMessage_t.FromIntPtr(receivedMessages[i]);
+                byte[] data = new byte[message.m_cbSize];
+                Marshal.Copy(message.m_pData, data, 0, message.m_cbSize);
+                SteamNetworkingMessage_t.Release(receivedMessages[i]);
+
+                if (connectionIDByHandle.TryGetValue(message.m_conn.m_HSteamNetConnection, out int connectionID))
+                    takenEvents.Add(new TransportEvent(TransportEventKind.Data, connectionID, data));
+            }
         }
 
         private void CloseSteamConnection(HSteamNetConnection connection)
