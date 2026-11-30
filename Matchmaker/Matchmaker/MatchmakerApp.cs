@@ -16,6 +16,7 @@ using NetBanana.Disconnects;
 using NetBanana.Handshake;
 using NetBanana.Logs;
 using NetBanana.Storage;
+using NetBanana.Transport;
 
 namespace Matchmaker
 {
@@ -60,6 +61,8 @@ namespace Matchmaker
 
         public void Run()
         {
+            new ConsoleWindow().TryDisableQuickEdit();
+            NetworkService.Settings.LoadFromTable();
             NetworkService.Init();
             ServerCatalog.Init();
             MatchLauncher.Init();
@@ -69,8 +72,9 @@ namespace Matchmaker
             HandshakeProtocol.SetPolicy(new MatchmakerHandshakePolicy());
             matchmakingController = new MatchmakingController(arguments.PublicAddress);
 
-            NetworkService.StartServer(NetworkStartSettings.ForServer(arguments.Transport, arguments.Port, NetworkAuthorityMode.ServerAuthoritative));
-            NetBananaConsole.Log($"Matchmaker listening on port {arguments.Port} over {arguments.Transport}. Data folder: {arguments.DataFolder}");
+            TransportKind transport = arguments.HasTransport ? arguments.Transport : MatchLauncher.Settings.transport;
+            NetworkService.StartServer(NetworkStartSettings.ForServer(transport, arguments.Port, NetworkAuthorityMode.ServerAuthoritative));
+            NetBananaConsole.Log($"Matchmaker listening on port {arguments.Port} over {transport}. Data folder: {arguments.DataFolder}");
             NetBananaConsole.Log($"Commands: {LIST_COMMAND}, {CLOSE_COMMAND} <match id>, {QUIT_COMMAND}");
 
             Stopwatch stopwatch = Stopwatch.StartNew();

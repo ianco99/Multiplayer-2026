@@ -67,6 +67,7 @@ namespace NetBanana
         private bool isRunning;
         private bool isHandshakeCompleted;
         private float now;
+        private float connectSeconds;
         private NetworkSession session;
         private NetworkChat chat;
 
@@ -80,6 +81,8 @@ namespace NetBanana
         public float Now => now;
         public int LocalClientID => NetworkAuthority.LocalClientID;
         public NetworkStartSettings StartSettings => startSettings;
+
+        private float ConnectTimeoutSeconds => startSettings.IsMatchmakerConnection ? settings.MatchmakerConnectSeconds : settings.ServerConnectRetrySeconds;
 
         public NetworkService(NetworkSettings settings)
         {
@@ -149,6 +152,7 @@ namespace NetBanana
             isServer = false;
             isHandshakeCompleted = false;
             now = 0f;
+            connectSeconds = 0f;
             NetworkAuthority.Configure(false, startSettings.Authority, Peer.UNASSIGNED_CLIENT_ID, PeerRole.Unknown);
 
             transport = TransportFactory.Create(startSettings.Transport);
@@ -174,6 +178,9 @@ namespace NetBanana
             isHandshakeCompleted = true;
             NetworkAuthority.Configure(false, startSettings.Authority, localClientID, localRole);
             ReplayRecorder.Begin(now);
+
+            if (startSettings.Purpose == HandshakePurpose.Reconnect && startSettings.Authority == NetworkAuthorityMode.ClientAuthoritative)
+                SessionController.ExpectRestore();
 
             if (PeerRegistry.TryGetByConnection(SERVER_CONNECTION_ID, out Peer serverPeer))
                 serverPeer.ResetPingTimer();
@@ -218,6 +225,11 @@ namespace NetBanana
                 return;
 
             ReplayPlayer.Tick(deltaTime);
+            TickConnectTimeout(deltaTime);
+
+            if (!isRunning)
+                return;
+
             PingMonitor.Tick(deltaTime);
 
             if (!isRunning)
@@ -279,26 +291,17 @@ namespace NetBanana
         {
             NetBananaConsole.Warning($"Client {peer.ClientID} timed out (no ping for {settings.ServerTimeout} s)");
             SendDisconnectNotify(peer, DisconnectReason.TimedOut, "No ping received");
-            int timedOutClientID = peer.ClientID;
-            bool wasAdmitted = peer.IsAdmitted;
             RemovePeer(peer.ConnectionID, DisconnectReason.TimedOut);
-
-            if (!wasAdmitted)
-                return;
-
-            PeerRegistry.CollectAdmitted(peersBuffer);
-
-            for (int i = 0; i < peersBuffer.Count; i++)
-            {
-                PacketSender.SendMessage(peersBuffer[i], new NetDisconnectTimeout(timedOutClientID), PacketMetadata.Critical);
-            }
         }
 
-        public void OnConnectionLost()
+        public void OnConnectionLost(string cause)
         {
-            NetBananaConsole.Warning($"No ping from the server for {settings.ClientTimeout} s, disconnecting");
+            NetBananaConsole.Warning($"Connection lost: {cause}");
+            EventBus.Raise<ConnectionLostEvent>();
             CloseLocally();
         }
+
+        public bool IsAbrupt(DisconnectReason reason) => reason == DisconnectReason.TimedOut || reason == DisconnectReason.ConnectionLost;
 
         public void CloseLocally()
         {
@@ -351,9 +354,7 @@ namespace NetBanana
             {
                 if (!isServer)
                 {
-                    NetBananaConsole.Warning("The transport closed the connection to the server");
-                    EventBus.Raise<ConnectionLostEvent>();
-                    CloseLocally();
+                    OnConnectionLost($"the transport closed the connection to {startSettings.Address}:{startSettings.Port}");
                     return;
                 }
 
@@ -379,6 +380,38 @@ namespace NetBanana
                 RPCMapper.ForgetClient(removedPeer.ClientID);
 
             EventBus.Raise<PeerDisconnectedEvent>(connectionID, removedPeer.ClientID, (int)reason, removedPeer.IsAdmitted);
+
+            if (isServer && removedPeer.IsAdmitted && IsAbrupt(reason))
+                AnnounceAbruptDisconnect(removedPeer.ClientID);
+        }
+
+        private void AnnounceAbruptDisconnect(int disconnectedClientID)
+        {
+            PeerRegistry.CollectAdmitted(peersBuffer);
+
+            for (int i = 0; i < peersBuffer.Count; i++)
+            {
+                PacketSender.SendMessage(peersBuffer[i], new NetDisconnectTimeout(disconnectedClientID), PacketMetadata.Critical);
+            }
+        }
+
+        private void TickConnectTimeout(float deltaTime)
+        {
+            if (isServer || isHandshakeCompleted)
+                return;
+
+            connectSeconds += deltaTime;
+
+            if (connectSeconds > ConnectTimeoutSeconds)
+                OnConnectionLost($"no answer from {startSettings.Address}:{startSettings.Port} after {ConnectTimeoutSeconds} s");
+        }
+
+        private float GiveUpSecondsOf(Peer peer)
+        {
+            if (!isHandshakeCompleted)
+                return ConnectTimeoutSeconds;
+
+            return peer.IsAdmitted ? settings.ImportantGiveUpSeconds : settings.ServerConnectRetrySeconds;
         }
 
         private void SendDisconnectNotify(Peer peer, DisconnectReason reason, string text)
@@ -399,17 +432,17 @@ namespace NetBanana
             for (int i = 0; i < peers.Count; i++)
             {
                 Peer peer = peers[i];
-                float giveUpSeconds = peer.IsAdmitted && isHandshakeCompleted ? settings.ImportantGiveUpSeconds : settings.ServerConnectRetrySeconds;
 
-                if (peer.DeliveryChannel.HasExpiredImportant(now, giveUpSeconds))
+                if (peer.DeliveryChannel.HasExpiredImportant(now, GiveUpSecondsOf(peer)))
                 {
+                    if (!isServer)
+                    {
+                        OnConnectionLost("the server stopped acknowledging important packets");
+                        return;
+                    }
+
                     NetBananaConsole.Warning($"Connection {peer.ConnectionID} stopped acknowledging important packets, closing it");
-
-                    if (isServer)
-                        RemovePeer(peer.ConnectionID, DisconnectReason.ConnectionLost);
-                    else
-                        CloseLocally();
-
+                    RemovePeer(peer.ConnectionID, DisconnectReason.ConnectionLost);
                     continue;
                 }
 

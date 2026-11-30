@@ -59,8 +59,10 @@ namespace NetBanana.Ping
                 if (shouldPing)
                     PacketSender.SendMessage(peer, new NetPing(DateTime.UtcNow.Ticks), PacketMetadata.Simple);
 
-                float clientTimeout = NetworkService.IsHandshakeCompleted ? settings.ClientTimeout : settings.ServerConnectRetrySeconds;
-                float timeout = NetworkService.IsServer ? settings.ServerTimeout : clientTimeout;
+                if (!NetworkService.IsHandshakeCompleted)
+                    continue;
+
+                float timeout = NetworkService.IsServer ? settings.ServerTimeout : settings.ClientTimeout;
 
                 if (peer.SecondsSincePing > timeout)
                     timedOutPeers.Add(peer);
@@ -75,8 +77,7 @@ namespace NetBanana.Ping
                 }
                 else
                 {
-                    EventBus.Raise<ConnectionLostEvent>();
-                    NetworkService.OnConnectionLost();
+                    NetworkService.OnConnectionLost($"No ping from the server for {settings.ClientTimeout} s");
                 }
             }
         }

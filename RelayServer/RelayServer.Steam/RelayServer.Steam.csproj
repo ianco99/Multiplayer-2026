@@ -19,4 +19,8 @@
     </Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\Matchmaker\Matchmaker\Data\Blueprints\Network.csv" Link="Data\Blueprints\Network.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

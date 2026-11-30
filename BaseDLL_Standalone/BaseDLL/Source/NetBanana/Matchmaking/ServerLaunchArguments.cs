@@ -28,6 +28,7 @@ namespace NetBanana.Matchmaking
         private const string BANNED_TERMS_FILE_NAME = "BannedTerms.txt";
         private const string BANNED_USERS_FILE_NAME = "BannedUsers.txt";
         private const string REPLAYS_FOLDER_NAME = "Replays";
+        private const string BLUEPRINTS_FOLDER_NAME = "Blueprints";
         private const string DEFAULT_DATA_FOLDER_NAME = "Data";
         private const string DEFAULT_MAP_ID = "Arena";
         private const int DEFAULT_PORT = 5005;
@@ -63,6 +64,7 @@ namespace NetBanana.Matchmaking
         public string BannedTermsPath => Path.Combine(dataFolder, BANNED_TERMS_FILE_NAME);
         public string BannedUsersPath => Path.Combine(dataFolder, BANNED_USERS_FILE_NAME);
         public string ReplaysFolder => Path.Combine(dataFolder, REPLAYS_FOLDER_NAME);
+        public string BlueprintsFolder => Path.Combine(dataFolder, BLUEPRINTS_FOLDER_NAME);
         public string PlayerNamesText => string.Join(PLAYER_NAMES_SEPARATOR.ToString(), playerNames);
 
         public ServerLaunchArguments(string[] arguments)

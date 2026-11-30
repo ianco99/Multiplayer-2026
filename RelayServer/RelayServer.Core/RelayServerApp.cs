@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
+using ianco99.ToolBox.Blueprints;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Scheduling;
 using ianco99.ToolBox.Services;
@@ -45,6 +46,9 @@ namespace RelayServer.Core
 
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<TaskerScheduler>(new TaskerScheduler());
+            ServiceProvider.Instance.AddService<BlueprintFieldsCache>(new BlueprintFieldsCache());
+            ServiceProvider.Instance.AddService<BlueprintRegistry>(new BlueprintRegistry(arguments.BlueprintsFolder));
+            ServiceProvider.Instance.AddService<BlueprintBinder>(new BlueprintBinder());
             ServiceProvider.Instance.AddService<NetworkService>(new NetworkService(new NetworkSettings()));
 
             consoleView = new RelayConsoleView(arguments.MatchID);
@@ -53,6 +57,8 @@ namespace RelayServer.Core
 
         public void Run()
         {
+            new ConsoleWindow().TryDisableQuickEdit();
+            NetworkService.Settings.LoadFromTable();
             NetworkService.Init();
             NetworkService.LateInit();
 

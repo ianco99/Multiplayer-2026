@@ -1,4 +1,5 @@
 using ianco99.ToolBox.Blueprints;
+using NetBanana.Transport;
 
 namespace Matchmaker.Tables
 {
@@ -13,5 +14,6 @@ namespace Matchmaker.Tables
         [BlueprintParameter("Map")] public string mapID;
         [BlueprintParameter("Tick Milliseconds")] public int tickMilliseconds;
         [BlueprintParameter("Use Database")] public bool useDatabase;
+        [BlueprintParameter("Transport")] public TransportKind transport;
     }
 }

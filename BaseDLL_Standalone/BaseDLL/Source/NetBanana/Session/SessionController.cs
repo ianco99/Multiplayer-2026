@@ -31,6 +31,8 @@ namespace NetBanana.Session
 
         private readonly List<string> expectedPlayerNames;
         private readonly List<Peer> peersBuffer;
+        private readonly Queue<int> queuedFullStateRequests;
+        private readonly List<int> pendingStateSenders;
         private NetworkSession session;
         private int expectedPlayerCount;
         private float reconnectWindowSeconds;
@@ -41,6 +43,7 @@ namespace NetBanana.Session
         private int lastHandledFullStateRequest;
         private bool isSubscribed;
         private bool isConfigured;
+        private bool isAwaitingRestore;
 
         public NetworkSession Session => session;
         public IReadOnlyList<string> ExpectedPlayerNames => expectedPlayerNames;
@@ -51,6 +54,8 @@ namespace NetBanana.Session
         {
             expectedPlayerNames = new List<string>();
             peersBuffer = new List<Peer>();
+            queuedFullStateRequests = new Queue<int>();
+            pendingStateSenders = new List<int>();
             expectedPlayerCount = DEFAULT_EXPECTED_PLAYERS;
             matchEndGraceSeconds = DEFAULT_MATCH_END_GRACE_SECONDS;
             lastHandledFullStateRequest = NetworkSession.NO_CLIENT;
@@ -82,6 +87,12 @@ namespace NetBanana.Session
             }
 
             session.SetMapID(mapID);
+        }
+
+        public void ExpectRestore()
+        {
+            isAwaitingRestore = true;
+            NetworkAuthority.SetRestoringClient(NetworkAuthority.LocalClientID);
         }
 
         public void Tick(float deltaTime)
@@ -145,19 +156,18 @@ namespace NetBanana.Session
             EndWithRemainingWinner(NetworkAuthority.InvokingClientID, SessionEndReasons.OPPONENT_LEFT);
         }
 
-        public void OnStateSent(int restoredClientID)
+        public void OnStateSent(int requesterClientID)
         {
-            if (session.RestoringClientID == restoredClientID)
+            int senderClientID = NetworkAuthority.InvokingClientID;
+
+            if (session.FullStateRequestedForClientID != requesterClientID || !pendingStateSenders.Remove(senderClientID))
             {
-                session.SetRestoringClient(NetworkSession.NO_CLIENT);
-                NetworkAuthority.SetRestoringClient(NetworkAuthority.NO_CLIENT_ID);
-                session.SetPhase(SessionPhases.PLAYING);
-                EventBus.Raise<MatchResumedEvent>(restoredClientID);
-                NetBananaConsole.Log($"Client {restoredClientID} restored, match resumed");
+                NetBananaConsole.Warning($"Client {senderClientID} confirmed a state nobody asked it for (client {requesterClientID})");
+                return;
             }
 
-            if (session.FullStateRequestedForClientID == restoredClientID)
-                session.SetFullStateRequest(NetworkSession.NO_CLIENT);
+            if (pendingStateSenders.Count == 0)
+                CompleteFullStateRequest();
         }
 
         public void Dispose()
@@ -207,21 +217,52 @@ namespace NetBanana.Session
             peer.isConnected = false;
             session.SetPeer(peer);
 
-            if (peer.role != (int)PeerRole.Player || session.Phase != SessionPhases.PLAYING)
+            if (peer.role != (int)PeerRole.Player)
                 return;
 
             DisconnectReason reason = (DisconnectReason)peerDisconnectedEvent.reason;
-            bool isAbrupt = reason == DisconnectReason.TimedOut || reason == DisconnectReason.ConnectionLost;
 
-            if (isAbrupt && reconnectWindowSeconds > 0f)
+            if (session.RestoringClientID != NetworkSession.NO_CLIENT)
+            {
+                InterruptRestore(clientID, reason);
+                return;
+            }
+
+            ForgetStateSender(clientID);
+
+            if (session.Phase != SessionPhases.PLAYING)
+                return;
+
+            if (NetworkService.IsAbrupt(reason) && reconnectWindowSeconds > 0f)
             {
                 Pause(clientID);
                 return;
             }
 
-            int endReason = reason == DisconnectReason.Banned ? SessionEndReasons.OPPONENT_BANNED :
-                (isAbrupt ? SessionEndReasons.OPPONENT_TIMED_OUT : SessionEndReasons.OPPONENT_LEFT);
-            EndWithRemainingWinner(clientID, endReason);
+            EndWithRemainingWinner(clientID, EndReasonOf(reason));
+        }
+
+        private void InterruptRestore(int clientID, DisconnectReason reason)
+        {
+            bool isReturningClient = session.RestoringClientID == clientID;
+            ClearRestore();
+            ClearFullStateRequests();
+
+            if (isReturningClient && NetworkService.IsAbrupt(reason))
+            {
+                Pause(clientID);
+                return;
+            }
+
+            EndWithRemainingWinner(clientID, EndReasonOf(reason));
+        }
+
+        private int EndReasonOf(DisconnectReason reason)
+        {
+            if (reason == DisconnectReason.Banned)
+                return SessionEndReasons.OPPONENT_BANNED;
+
+            return NetworkService.IsAbrupt(reason) ? SessionEndReasons.OPPONENT_TIMED_OUT : SessionEndReasons.OPPONENT_LEFT;
         }
 
         private void StartMatch()
@@ -246,6 +287,13 @@ namespace NetBanana.Session
         {
             session.SetPause(NetworkSession.NO_CLIENT, 0);
 
+            if (session.CountConnected(PeerRole.Player) < expectedPlayerCount)
+            {
+                SendFullStateTo(clientID);
+                End(clientID, SessionEndReasons.OPPONENT_LEFT);
+                return;
+            }
+
             if (NetworkAuthority.Mode == NetworkAuthorityMode.ServerAuthoritative)
             {
                 SendFullStateTo(clientID);
@@ -268,8 +316,72 @@ namespace NetBanana.Session
 
             SnapshotTaker.PushFullStateOfAll(peer);
 
-            if (NetworkAuthority.Mode == NetworkAuthorityMode.ClientAuthoritative)
-                session.SetFullStateRequest(clientID);
+            if (NetworkAuthority.Mode != NetworkAuthorityMode.ClientAuthoritative)
+                return;
+
+            queuedFullStateRequests.Enqueue(clientID);
+            StartNextFullStateRequest();
+        }
+
+        private void StartNextFullStateRequest()
+        {
+            while (session.FullStateRequestedForClientID == NetworkSession.NO_CLIENT && queuedFullStateRequests.Count > 0)
+            {
+                int requesterClientID = queuedFullStateRequests.Dequeue();
+                CollectStateSenders(requesterClientID);
+
+                if (pendingStateSenders.Count > 0)
+                    session.SetFullStateRequest(requesterClientID);
+            }
+        }
+
+        private void CollectStateSenders(int requesterClientID)
+        {
+            pendingStateSenders.Clear();
+            IReadOnlyList<SessionPeer> peers = session.Peers;
+
+            for (int i = 0; i < peers.Count; i++)
+            {
+                bool isSender = peers[i].isConnected && peers[i].role == (int)PeerRole.Player;
+
+                if (isSender && peers[i].clientID != requesterClientID && peers[i].clientID != session.RestoringClientID)
+                    pendingStateSenders.Add(peers[i].clientID);
+            }
+        }
+
+        private void ForgetStateSender(int clientID)
+        {
+            if (pendingStateSenders.Remove(clientID) && pendingStateSenders.Count == 0)
+                CompleteFullStateRequest();
+        }
+
+        private void CompleteFullStateRequest()
+        {
+            int requesterClientID = session.FullStateRequestedForClientID;
+            session.SetFullStateRequest(NetworkSession.NO_CLIENT);
+
+            if (session.RestoringClientID == requesterClientID)
+            {
+                ClearRestore();
+                session.SetPhase(SessionPhases.PLAYING);
+                EventBus.Raise<MatchResumedEvent>(requesterClientID);
+                NetBananaConsole.Log($"Client {requesterClientID} restored, match resumed");
+            }
+
+            StartNextFullStateRequest();
+        }
+
+        private void ClearRestore()
+        {
+            session.SetRestoringClient(NetworkSession.NO_CLIENT);
+            NetworkAuthority.SetRestoringClient(NetworkAuthority.NO_CLIENT_ID);
+        }
+
+        private void ClearFullStateRequests()
+        {
+            queuedFullStateRequests.Clear();
+            pendingStateSenders.Clear();
+            session.SetFullStateRequest(NetworkSession.NO_CLIENT);
         }
 
         private void EndWithRemainingWinner(int loserClientID, int reason)
@@ -303,7 +415,16 @@ namespace NetBanana.Session
 
         private void TickClient()
         {
+            bool isRestoreKnown = session.RestoringClientID == NetworkAuthority.LocalClientID || session.IsPlaying || session.HasEnded;
+
+            if (isAwaitingRestore && !isRestoreKnown)
+                return;
+
+            isAwaitingRestore = false;
             NetworkAuthority.SetRestoringClient(session.RestoringClientID == NetworkSession.NO_CLIENT ? NetworkAuthority.NO_CLIENT_ID : session.RestoringClientID);
+
+            if (session.RestoringClientID == NetworkAuthority.LocalClientID)
+                return;
 
             int request = session.FullStateRequestedForClientID;
 

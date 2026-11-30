@@ -23,11 +23,13 @@ namespace Matchmaker
         private const string BANNED_TERMS_FILE_NAME = "BannedTerms.txt";
 
         private readonly int port;
+        private readonly bool hasTransport;
         private readonly TransportKind transport;
         private readonly string dataFolder;
         private readonly string publicAddress;
 
         public int Port => port;
+        public bool HasTransport => hasTransport;
         public TransportKind Transport => transport;
         public string DataFolder => dataFolder;
         public string PublicAddress => publicAddress;
@@ -47,7 +49,11 @@ namespace Matchmaker
             }
 
             port = valueByFlag.TryGetValue(PORT_FLAG, out string portText) ? int.Parse(portText, CultureInfo.InvariantCulture) : DEFAULT_PORT;
-            transport = valueByFlag.TryGetValue(TRANSPORT_FLAG, out string transportText) ? ServerLaunchArguments.ParseTransport(transportText) : TransportKind.Udp;
+            hasTransport = valueByFlag.TryGetValue(TRANSPORT_FLAG, out string transportText);
+
+            if (hasTransport)
+                transport = ServerLaunchArguments.ParseTransport(transportText);
+
             dataFolder = Path.GetFullPath(valueByFlag.TryGetValue(DATA_FLAG, out string dataText) ? dataText : Path.Combine(AppContext.BaseDirectory, DATA_FOLDER_NAME));
             publicAddress = valueByFlag.TryGetValue(PUBLIC_ADDRESS_FLAG, out string addressText) ? addressText : string.Empty;
         }

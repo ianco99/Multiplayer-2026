@@ -22,6 +22,7 @@ namespace NetBanana.Transport
 
         private TcpListener listener;
         private Thread acceptThread;
+        private TcpClient connectingClient;
         private volatile bool isRunning;
         private int nextConnectionID;
 
@@ -51,8 +52,11 @@ namespace NetBanana.Transport
             isRunning = true;
             TcpClient client = new TcpClient();
             client.NoDelay = true;
-            client.Connect(address, port);
-            AddConnection(SERVER_CONNECTION_ID, client);
+            connectingClient = client;
+
+            Thread connectThread = new Thread(() => ConnectLoop(client, address, port));
+            connectThread.IsBackground = true;
+            connectThread.Start();
         }
 
         public void Send(int connectionID, byte[] data)
@@ -115,20 +119,24 @@ namespace NetBanana.Transport
 
         public void Close()
         {
-            isRunning = false;
+            List<TcpClient> clients;
+
+            lock (connectionsLock)
+            {
+                isRunning = false;
+                clients = new List<TcpClient>(clientByConnectionID.Values);
+                clientByConnectionID.Clear();
+
+                if (connectingClient != null)
+                    clients.Add(connectingClient);
+
+                connectingClient = null;
+            }
 
             if (listener != null)
             {
                 listener.Stop();
                 listener = null;
-            }
-
-            List<TcpClient> clients;
-
-            lock (connectionsLock)
-            {
-                clients = new List<TcpClient>(clientByConnectionID.Values);
-                clientByConnectionID.Clear();
             }
 
             for (int i = 0; i < clients.Count; i++)
@@ -141,6 +149,50 @@ namespace NetBanana.Transport
                 acceptThread.Join(THREAD_JOIN_MILLISECONDS);
                 acceptThread = null;
             }
+        }
+
+        private void ConnectLoop(TcpClient client, string address, int port)
+        {
+            try
+            {
+                client.Connect(address, port);
+            }
+            catch (SocketException)
+            {
+                FailConnect(client);
+                return;
+            }
+            catch (InvalidOperationException)
+            {
+                FailConnect(client);
+                return;
+            }
+
+            lock (connectionsLock)
+            {
+                if (!isRunning)
+                {
+                    client.Close();
+                    return;
+                }
+
+                connectingClient = null;
+                AddConnection(SERVER_CONNECTION_ID, client);
+            }
+        }
+
+        private void FailConnect(TcpClient client)
+        {
+            lock (connectionsLock)
+            {
+                if (!isRunning)
+                    return;
+
+                connectingClient = null;
+            }
+
+            client.Close();
+            incomingEvents.Enqueue(new TransportEvent(TransportEventKind.Disconnected, SERVER_CONNECTION_ID, null));
         }
 
         private void AcceptLoop()

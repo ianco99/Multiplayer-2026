@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
+using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using Steamworks;
 
@@ -16,9 +17,12 @@ namespace NetBanana.Transport
         private const int ALLOW_WITHOUT_AUTHENTICATION = 2;
         private const int QUERY_PORT_OFFSET = 1;
         private const int ANY_IPV4_ADDRESS = 0;
+        private const float MILLISECONDS_PER_SECOND = 1000f;
         private const int APPLICATION_CLOSE_REASON = (int)ESteamNetConnectionEnd.k_ESteamNetConnectionEnd_App_Min;
         private const string SERVER_VERSION = "1.0.0.0";
         private const string CLOSE_DEBUG_TEXT = "Closed by NetBanana";
+
+        private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 
         private readonly Dictionary<uint, int> connectionIDByHandle;
         private readonly Dictionary<int, HSteamNetConnection> handleByConnectionID;
@@ -91,13 +95,19 @@ namespace NetBanana.Transport
 
             if (!serverAddress.ParseString($"{ResolveIPv4(address)}:{port}"))
             {
-                NetBananaConsole.Error($"'{address}:{port}' is not a valid address for a Steam connection");
-                pendingEvents.Add(new TransportEvent(TransportEventKind.Disconnected, SERVER_CONNECTION_ID, null));
+                FailConnect($"'{address}:{port}' is not a valid address for a Steam connection");
                 return;
             }
 
             SteamNetworkingConfigValue_t[] options = CreateConnectionOptions();
             serverConnection = SteamNetworkingSockets.ConnectByIPAddress(ref serverAddress, options.Length, options);
+
+            if (serverConnection == HSteamNetConnection.Invalid)
+            {
+                FailConnect($"Steam could not start a connection to {address}:{port}");
+                return;
+            }
+
             connectionIDByHandle[serverConnection.m_HSteamNetConnection] = SERVER_CONNECTION_ID;
             handleByConnectionID[SERVER_CONNECTION_ID] = serverConnection;
             isStarted = true;
@@ -240,6 +250,15 @@ namespace NetBanana.Transport
             pendingEvents.Add(new TransportEvent(TransportEventKind.Disconnected, closedID, null));
         }
 
+        private void FailConnect(string error)
+        {
+            NetBananaConsole.Error(error);
+            SteamAPI.Shutdown();
+            connectionStatusChangedCallback.Dispose();
+            connectionStatusChangedCallback = null;
+            pendingEvents.Add(new TransportEvent(TransportEventKind.Disconnected, SERVER_CONNECTION_ID, null));
+        }
+
         private void AcceptIncoming(HSteamNetConnection connection)
         {
             if (SteamGameServerNetworkingSockets.AcceptConnection(connection) != EResult.k_EResultOK)
@@ -286,13 +305,24 @@ namespace NetBanana.Transport
                 serverConnection = HSteamNetConnection.Invalid;
         }
 
-        private static SteamNetworkingConfigValue_t[] CreateConnectionOptions()
+        private SteamNetworkingConfigValue_t[] CreateConnectionOptions()
         {
-            SteamNetworkingConfigValue_t allowWithoutAuthentication = new SteamNetworkingConfigValue_t();
-            allowWithoutAuthentication.m_eValue = ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_IP_AllowWithoutAuth;
-            allowWithoutAuthentication.m_eDataType = ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32;
-            allowWithoutAuthentication.m_val.m_int32 = ALLOW_WITHOUT_AUTHENTICATION;
-            return new SteamNetworkingConfigValue_t[] { allowWithoutAuthentication };
+            int connectTimeoutMilliseconds = (int)(NetworkService.Settings.ServerConnectRetrySeconds * MILLISECONDS_PER_SECOND);
+
+            return new SteamNetworkingConfigValue_t[]
+            {
+                CreateOption(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_IP_AllowWithoutAuth, ALLOW_WITHOUT_AUTHENTICATION),
+                CreateOption(ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_TimeoutInitial, connectTimeoutMilliseconds),
+            };
+        }
+
+        private static SteamNetworkingConfigValue_t CreateOption(ESteamNetworkingConfigValue configValue, int value)
+        {
+            SteamNetworkingConfigValue_t option = new SteamNetworkingConfigValue_t();
+            option.m_eValue = configValue;
+            option.m_eDataType = ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32;
+            option.m_val.m_int32 = value;
+            return option;
         }
 
         private static string ResolveIPv4(string address)
