@@ -71,18 +71,11 @@ namespace Shooter.Architecture.Controllers
             if (NetworkAuthority.IsServer || NetworkAuthority.Mode != NetworkAuthorityMode.ClientAuthoritative)
                 return;
 
-            if (networkObjectSpawnedEvent.ownerClientID != NetworkAuthority.LocalClientID)
+            if (networkObjectSpawnedEvent.typeID != NetworkTypeIDs.PLAYER || !NetworkAuthority.IsLocalAuthority(networkObjectSpawnedEvent.networkID))
                 return;
 
-            if (networkObjectSpawnedEvent.typeID == NetworkTypeIDs.PLAYER)
-            {
-                string localName = NetworkService.Session.NameOf(NetworkAuthority.LocalClientID);
-                InitializePlayer(networkObjectSpawnedEvent.networkID, localName, SpawnIndexOf(NetworkAuthority.LocalClientID));
-                return;
-            }
-
-            if (networkObjectSpawnedEvent.typeID == NetworkTypeIDs.POWER_UP)
-                EventBus.Raise<PowerUpSpawnPointRequestedEvent>(networkObjectSpawnedEvent.networkID, 0);
+            string localName = NetworkService.Session.NameOf(NetworkAuthority.LocalClientID);
+            InitializePlayer(networkObjectSpawnedEvent.networkID, localName, SpawnIndexOf(NetworkAuthority.LocalClientID));
         }
 
         private void OnPlayerDied(in PlayerDiedEvent playerDiedEvent)
@@ -110,8 +103,13 @@ namespace Shooter.Architecture.Controllers
                 return;
 
             hasSpawnedMatchObjects = true;
-            NetworkFactory.RequestSpawn(NetworkTypeIDs.PLAYER);
-            NetworkFactory.RequestSpawn(NetworkTypeIDs.PLAYER_INPUT);
+
+            if (!PlayerRoster.TryGetLocalPlayer(out uint existingPlayerNetworkID, out PlayerModel existingPlayer))
+                NetworkFactory.RequestSpawn(NetworkTypeIDs.PLAYER);
+
+            if (!PlayerRoster.TryGetLocalInput(out PlayerInputModel existingInput))
+                NetworkFactory.RequestSpawn(NetworkTypeIDs.PLAYER_INPUT);
+
             isPowerUpDecisionPending = true;
             TryHostPowerUp();
         }
@@ -144,8 +142,7 @@ namespace Shooter.Architecture.Controllers
                 NetworkFactory.Spawn(NetworkTypeIDs.PLAYER_INPUT, clientID);
             }
 
-            uint powerUpNetworkID = NetworkFactory.Spawn(NetworkTypeIDs.POWER_UP, Peer.SERVER_CLIENT_ID);
-            EventBus.Raise<PowerUpSpawnPointRequestedEvent>(powerUpNetworkID, 0);
+            NetworkFactory.Spawn(NetworkTypeIDs.POWER_UP, Peer.SERVER_CLIENT_ID);
         }
 
         private void InitializePlayer(uint playerNetworkID, string displayName, int spawnIndex)

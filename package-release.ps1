@@ -1,5 +1,6 @@
 param(
-    [string]$OutputFolder = (Join-Path $PSScriptRoot 'Release')
+    [string]$OutputFolder = (Join-Path $PSScriptRoot 'Release'),
+    [switch]$SkipZip
 )
 
 $ErrorActionPreference = 'Stop'
@@ -49,6 +50,11 @@ Publish-ConsoleApp (Join-Path $repository 'Matchmaker\Matchmaker\Matchmaker.cspr
 Copy-Folder $authoritativeUdp (Join-Path $matchmaker 'Servers\AuthoritativeServer')
 Copy-Folder $relayUdp (Join-Path $matchmaker 'Servers\RelayServerUdp')
 Copy-Folder $relaySteam (Join-Path $matchmaker 'Servers\RelayServerSteam')
+
+if ($SkipZip) {
+    Write-Output "Unpacked release ready in $staging"
+    return
+}
 
 foreach ($folder in Get-ChildItem $staging -Directory) {
     $zipPath = Join-Path $OutputFolder ($folder.Name + '.zip')

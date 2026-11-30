@@ -108,7 +108,7 @@ namespace Shooter.View.Players
                 FollowModel();
 
             bodyRenderer.enabled = !isLocal && !model.IsDead;
-            float pitch = isLocal && PlayerRoster.TryGetLocalInput(out PlayerInputModel localInput) ? localInput.Pitch : model.Pitch;
+            float pitch = isLocal && PlayerRoster.TryGetLocalInput(out PlayerInputModel localInput) && localInput.HasLook ? localInput.Pitch : model.Pitch;
             eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             UpdateTracer();
         }
@@ -125,7 +125,12 @@ namespace Shooter.View.Players
             }
 
             float blend = 1f - Mathf.Exp(-GameTables.Player.interpolationSpeed * Time.deltaTime);
-            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, targetPosition, blend), Quaternion.Slerp(transform.rotation, targetRotation, blend));
+            Quaternion rotation = Quaternion.Slerp(transform.rotation, targetRotation, blend);
+
+            if (isLocal && PlayerRoster.TryGetLocalInput(out PlayerInputModel localInput) && localInput.HasLook)
+                rotation = Quaternion.Euler(0f, localInput.Yaw, 0f);
+
+            transform.SetPositionAndRotation(Vector3.Lerp(transform.position, targetPosition, blend), rotation);
         }
 
         private void OnShotEffectsPlayed(in ShotEffectsPlayedEvent shotEffectsPlayedEvent)

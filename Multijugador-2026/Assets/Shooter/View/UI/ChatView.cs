@@ -22,6 +22,7 @@ namespace Shooter.View.UI
         private const float FONT_SIZE = 22f;
         private const int MAX_LINES = 8;
         private const int MAX_FILE_ROWS = 4;
+        private const int NO_FRAME = -1;
         private const float FILE_ROW_HEIGHT = 1f / MAX_FILE_ROWS;
         private const int PLACEHOLDER_TEXTURE_SIZE = 2;
         private const string DOWNLOADS_FOLDER_NAME = "Downloads";
@@ -50,6 +51,8 @@ namespace Shooter.View.UI
         private AudioSource audioSource;
         private UnityWebRequest audioRequest;
         private InputAction openChatAction;
+        private AspectRatioFitter previewFitter;
+        private int lastSubmitFrame = NO_FRAME;
 
         private static string DownloadsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), DOWNLOADS_FOLDER_NAME, NETBANANA_FOLDER_NAME);
 
@@ -60,14 +63,18 @@ namespace Shooter.View.UI
             canvas = uiFactory.CreateCanvas("Chat", transform, SORTING_ORDER);
             Transform root = canvas.transform;
 
+            RectTransform previewArea = uiFactory.CreateRect(root, "Preview Area", new Vector2(0.01f, 0.66f), new Vector2(0.35f, 0.9f));
             filesPanel = uiFactory.CreateRect(root, "Files", new Vector2(0.01f, 0.51f), new Vector2(0.35f, 0.65f));
             logText = uiFactory.CreateText(root, "Log", new Vector2(0.01f, 0.2f), new Vector2(0.35f, 0.5f), FONT_SIZE, TextAlignmentOptions.BottomLeft);
             inputField = uiFactory.CreateInputField(root, "Message", new Vector2(0.01f, 0.15f), new Vector2(0.35f, 0.19f), FONT_SIZE, "Press Enter to chat");
             fileInputField = uiFactory.CreateInputField(root, "File", new Vector2(0.01f, 0.1f), new Vector2(0.27f, 0.14f), FONT_SIZE, "File path to send");
             uiFactory.CreateButton(root, "Send file", new Vector2(0.275f, 0.1f), new Vector2(0.35f, 0.14f), FONT_SIZE, OnSendFileClicked);
 
-            RectTransform previewRect = uiFactory.CreateRect(root, "Preview", new Vector2(0.36f, 0.15f), new Vector2(0.52f, 0.43f));
+            RectTransform previewRect = uiFactory.CreateRect(previewArea, "Preview", Vector2.zero, Vector2.one);
             previewImage = previewRect.gameObject.AddComponent<RawImage>();
+            previewImage.raycastTarget = false;
+            previewFitter = previewRect.gameObject.AddComponent<AspectRatioFitter>();
+            previewFitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             previewImage.gameObject.SetActive(false);
             audioSource = gameObject.AddComponent<AudioSource>();
 
@@ -110,9 +117,7 @@ namespace Shooter.View.UI
             if (EventSystem.current == null)
                 return;
 
-            GameObject selected = EventSystem.current.currentSelectedGameObject;
-
-            if (openChatAction.WasPressedThisFrame() && selected != inputField.gameObject && selected != fileInputField.gameObject)
+            if (openChatAction.WasPressedThisFrame() && !uiFactory.IsTyping && lastSubmitFrame != Time.frameCount)
             {
                 inputField.ActivateInputField();
                 EventSystem.current.SetSelectedGameObject(inputField.gameObject);
@@ -122,11 +127,10 @@ namespace Shooter.View.UI
         private void OnMessageSubmitted(string text)
         {
             string message = text.Trim();
+            lastSubmitFrame = Time.frameCount;
             inputField.text = string.Empty;
             inputField.DeactivateInputField();
-
-            if (EventSystem.current != null)
-                EventSystem.current.SetSelectedGameObject(null);
+            uiFactory.ClearSelection();
 
             if (message.Length > 0)
                 chat.Submit(message);
@@ -150,9 +154,6 @@ namespace Shooter.View.UI
                 AddLine($"<i>{fileName} is too large to send</i>");
 
             fileInputField.text = string.Empty;
-
-            if (EventSystem.current != null)
-                EventSystem.current.SetSelectedGameObject(null);
         }
 
         private void OnChatMessagePublished(in ChatMessagePublishedEvent chatMessagePublishedEvent)
@@ -164,7 +165,12 @@ namespace Shooter.View.UI
         {
             AddLine($"<b>{chatFilePublishedEvent.senderName}</b> sent <u>{chatFilePublishedEvent.fileName}</u>");
             AddFileRow(chatFilePublishedEvent.senderClientID, chatFilePublishedEvent.transferID, chatFilePublishedEvent.senderName, chatFilePublishedEvent.fileName);
+
+            if (IsImage(chatFilePublishedEvent.fileName))
+                ShowImage(chatFilePublishedEvent.senderClientID, chatFilePublishedEvent.transferID);
         }
+
+        private static bool IsImage(string fileName) => Array.IndexOf(imageExtensions, Path.GetExtension(fileName).ToLowerInvariant()) >= 0;
 
         private void AddFileRow(int senderClientID, int transferID, string senderName, string fileName)
         {
@@ -179,11 +185,9 @@ namespace Shooter.View.UI
             label.text = $"{senderName}: {fileName}";
             uiFactory.CreateButton(row, "Save", new Vector2(0.56f, 0.05f), new Vector2(0.77f, 0.95f), FONT_SIZE, () => SaveFile(senderClientID, transferID, fileName));
 
-            string extension = Path.GetExtension(fileName).ToLowerInvariant();
-
-            if (Array.IndexOf(imageExtensions, extension) >= 0)
+            if (IsImage(fileName))
                 uiFactory.CreateButton(row, "View", new Vector2(0.78f, 0.05f), new Vector2(1f, 0.95f), FONT_SIZE, () => ShowImage(senderClientID, transferID));
-            else if (extension == MP3_EXTENSION)
+            else if (Path.GetExtension(fileName).ToLowerInvariant() == MP3_EXTENSION)
                 uiFactory.CreateButton(row, "Play", new Vector2(0.78f, 0.05f), new Vector2(1f, 0.95f), FONT_SIZE, () => PlayAudio(senderClientID, transferID, fileName));
 
             fileRows.Add(row.gameObject);
@@ -224,6 +228,7 @@ namespace Shooter.View.UI
                 return;
             }
 
+            previewFitter.aspectRatio = (float)previewTexture.width / previewTexture.height;
             previewImage.texture = previewTexture;
             previewImage.gameObject.SetActive(true);
         }

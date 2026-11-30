@@ -16,8 +16,10 @@ namespace Shooter.Architecture.Models
         [Net(4)] private bool isFireHeld;
         [Net(5)] private int jumpSequence;
         [Net(6)] private int reloadSequence;
-        [Net(7)] private int switchSequence;
-        [Net(8)] private int requestedWeaponIndex;
+        [Net(7, PacketMetadata.ImportantSortable)] private int requestedWeaponIndex;
+        [Net(8, PacketMetadata.ImportantSortable)] private int switchSequence;
+        [Net(9)] private int fireSequence;
+        [Net(10)] private bool hasLook;
 
         public float MoveX => moveX;
         public float MoveZ => moveZ;
@@ -28,6 +30,8 @@ namespace Shooter.Architecture.Models
         public int ReloadSequence => reloadSequence;
         public int SwitchSequence => switchSequence;
         public int RequestedWeaponIndex => requestedWeaponIndex;
+        public int FireSequence => fireSequence;
+        public bool HasLook => hasLook;
 
         public void SetMove(float moveX, float moveZ)
         {
@@ -39,11 +43,17 @@ namespace Shooter.Architecture.Models
         {
             this.yaw = yaw;
             this.pitch = pitch;
+            hasLook = true;
         }
 
         public void SetFireHeld(bool isFireHeld)
         {
             this.isFireHeld = isFireHeld;
+        }
+
+        public void RequestFire()
+        {
+            fireSequence++;
         }
 
         public void RequestJump()

@@ -28,9 +28,7 @@ namespace Shooter.Architecture.Controllers
 
         public void Tick(float deltaTime)
         {
-            if (!NetworkService.Session.IsPlaying)
-                return;
-
+            bool isPlaying = NetworkService.Session.IsPlaying;
             IReadOnlyList<uint> playerNetworkIDs = PlayerRoster.PlayerNetworkIDs;
 
             for (int i = 0; i < playerNetworkIDs.Count; i++)
@@ -47,9 +45,16 @@ namespace Shooter.Architecture.Controllers
                     continue;
 
                 if (!triggerStateByPlayer.TryGetValue(playerNetworkID, out TriggerState triggerState))
-                    triggerState = new TriggerState(input.ReloadSequence, input.SwitchSequence);
+                    triggerState = new TriggerState(input, player.WeaponCount);
 
-                triggerState.cooldownLeft -= deltaTime;
+                if (!isPlaying)
+                {
+                    triggerState.DiscardRequests(input);
+                    triggerStateByPlayer[playerNetworkID] = triggerState;
+                    continue;
+                }
+
+                triggerState.TickCooldowns(deltaTime);
                 HandleSwitch(player, input, ref triggerState);
                 HandleReload(player, input, ref triggerState);
                 HandleFire(playerNetworkID, player, input, ref triggerState);
@@ -63,6 +68,10 @@ namespace Shooter.Architecture.Controllers
                 return;
 
             triggerState.lastSwitchSequence = input.SwitchSequence;
+            int requestedWeaponIndex = input.RequestedWeaponIndex;
+
+            if (requestedWeaponIndex < 0 || requestedWeaponIndex >= player.WeaponCount || requestedWeaponIndex == player.CurrentWeaponIndex)
+                return;
 
             if (!player.IsGrounded)
             {
@@ -70,11 +79,7 @@ namespace Shooter.Architecture.Controllers
                 return;
             }
 
-            if (input.RequestedWeaponIndex < 0 || input.RequestedWeaponIndex >= player.WeaponCount)
-                return;
-
-            player.SetCurrentWeapon(input.RequestedWeaponIndex);
-            triggerState.cooldownLeft = 0f;
+            player.SetCurrentWeapon(requestedWeaponIndex);
         }
 
         private void HandleReload(PlayerModel player, PlayerInputModel input, ref TriggerState triggerState)
@@ -103,10 +108,13 @@ namespace Shooter.Architecture.Controllers
 
         private void HandleFire(uint playerNetworkID, PlayerModel player, PlayerInputModel input, ref TriggerState triggerState)
         {
-            if (!input.IsFireHeld || triggerState.cooldownLeft > 0f)
+            bool isClicked = input.FireSequence != triggerState.lastFireSequence;
+            triggerState.lastFireSequence = input.FireSequence;
+            int weaponIndex = player.CurrentWeaponIndex;
+
+            if ((!input.IsFireHeld && !isClicked) || triggerState.cooldownLeftByWeapon[weaponIndex] > 0f)
                 return;
 
-            int weaponIndex = player.CurrentWeaponIndex;
             WeaponState weaponState = player.WeaponAt(weaponIndex);
 
             if (weaponState.ammo <= 0)
@@ -119,7 +127,7 @@ namespace Shooter.Architecture.Controllers
             }
 
             triggerState.hasAnnouncedEmpty = false;
-            triggerState.cooldownLeft = GameTables.WeaponAt(weaponIndex).cadence;
+            triggerState.cooldownLeftByWeapon[weaponIndex] = GameTables.WeaponAt(weaponIndex).cadence;
             player.SetAmmo(weaponIndex, weaponState.ammo - 1);
             EventBus.Raise<ShotFiredEvent>(playerNetworkID, weaponIndex);
         }
@@ -131,17 +139,34 @@ namespace Shooter.Architecture.Controllers
 
         private struct TriggerState
         {
-            public float cooldownLeft;
+            public float[] cooldownLeftByWeapon;
             public int lastReloadSequence;
             public int lastSwitchSequence;
+            public int lastFireSequence;
             public bool hasAnnouncedEmpty;
 
-            public TriggerState(int lastReloadSequence, int lastSwitchSequence)
+            public TriggerState(PlayerInputModel input, int weaponCount)
             {
-                cooldownLeft = 0f;
-                this.lastReloadSequence = lastReloadSequence;
-                this.lastSwitchSequence = lastSwitchSequence;
+                cooldownLeftByWeapon = new float[weaponCount];
+                lastReloadSequence = input.ReloadSequence;
+                lastSwitchSequence = input.SwitchSequence;
+                lastFireSequence = input.FireSequence;
                 hasAnnouncedEmpty = false;
+            }
+
+            public void TickCooldowns(float deltaTime)
+            {
+                for (int i = 0; i < cooldownLeftByWeapon.Length; i++)
+                {
+                    cooldownLeftByWeapon[i] -= deltaTime;
+                }
+            }
+
+            public void DiscardRequests(PlayerInputModel input)
+            {
+                lastReloadSequence = input.ReloadSequence;
+                lastSwitchSequence = input.SwitchSequence;
+                lastFireSequence = input.FireSequence;
             }
         }
     }

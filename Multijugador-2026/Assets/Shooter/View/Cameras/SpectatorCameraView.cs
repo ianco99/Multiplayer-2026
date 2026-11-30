@@ -3,6 +3,7 @@ using ianco99.ToolBox.Services;
 using Shooter.Architecture.Data;
 using Shooter.Architecture.Gameplay;
 using Shooter.Architecture.Models;
+using Shooter.View.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using Object = UnityEngine.Object;
@@ -20,6 +21,7 @@ namespace Shooter.View.Cameras
         private PlayerRoster PlayerRoster => ServiceProvider.Instance.GetService<PlayerRoster>();
         private GameTables GameTables => ServiceProvider.Instance.GetService<GameTables>();
 
+        private readonly UIFactoryView uiFactory;
         private readonly GameObject cameraObject;
         private readonly Camera spectatorCamera;
         private readonly InputAction moveAction;
@@ -30,8 +32,9 @@ namespace Shooter.View.Cameras
         private float yaw;
         private float pitch;
 
-        public SpectatorCameraView()
+        public SpectatorCameraView(UIFactoryView uiFactory)
         {
+            this.uiFactory = uiFactory;
             cameraObject = new GameObject("Spectator Camera");
             spectatorCamera = cameraObject.AddComponent<Camera>();
             cameraObject.AddComponent<AudioListener>();
@@ -62,7 +65,7 @@ namespace Shooter.View.Cameras
             spectatorCamera.enabled = !hasPlayerCamera;
             cameraObject.GetComponent<AudioListener>().enabled = !hasPlayerCamera;
 
-            if (hasPlayerCamera)
+            if (hasPlayerCamera || uiFactory.IsTyping)
                 return;
 
             if (lookHoldAction.IsPressed())

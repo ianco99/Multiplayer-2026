@@ -10,6 +10,7 @@ namespace Shooter.Architecture.Data
         [BlueprintParameter("Respawn Min")] public float respawnMinSeconds;
         [BlueprintParameter("Respawn Max")] public float respawnMaxSeconds;
         [BlueprintParameter("Pickup Radius")] public float pickupRadius;
+        [BlueprintParameter("Pickup Retry")] public float pickupRetrySeconds;
         [BlueprintParameter("Spawn Attempts")] public int spawnAttempts;
         [BlueprintParameter("Hover Height")] public float hoverHeight;
     }

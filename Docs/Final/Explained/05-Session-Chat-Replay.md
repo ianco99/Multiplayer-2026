@@ -10,11 +10,20 @@
 - a player times out (> 5 s without ping) → the other wins (`OPPONENT_TIMED_OUT`), or with a reconnect window the match pauses instead;
 - a player quits → the other wins;
 - `DeclareWinner(winner, reason)` (Authority RPC) — in client authority only the loser may concede, so a client cannot declare itself winner;
+- **reconnect (O3)**: the paused player rejoins with the same client id. Server authority: the server sends everything and the match resumes. Client authority: the relay marks the client as restoring and asks for a full state; the match resumes when it is confirmed;
+- **full-state requests** (a reconnect or a new spectator in client authority) are queued and answered one at a time. A request is complete when **every** connected player except the requester and a client still being restored has called `ConfirmStateSent`; a confirmation from anyone else is ignored, and a player who leaves is no longer waited for;
+- **interrupted restore**: if the returning player drops again, the match pauses again; if they quit, the other player wins. If the other player leaves during the restore, the returning player wins. If the other player already left during the pause, the returning player also wins;
 - `ENDED` + `Match End Grace` → `MatchFinishedEvent`; the relay and the Unity server save their replay and exit.
 
 ## Ping and disconnects
 
-`Ping/PingMonitor.cs`: every peer pings each connection every second; only Ping/Pong reset the timers. Client: no server ping for 3 s → disconnect + `ConnectionLostEvent`. Server: 5 s → `DisconnectTimeout` broadcast to the others, then the session rule above. Before a client's handshake completes it waits up to `Server Connect Retry Seconds`, so it can start before a slow Unity server.
+`Ping/PingMonitor.cs`: every peer pings each connection every second; only Ping/Pong reset the timers. Client: no server ping for 3 s → disconnect + `ConnectionLostEvent`. Server: 5 s → the session rule above, then `DisconnectTimeout` to the others.
+
+`DisconnectTimeout` (the PDF's abrupt disconnect) is sent from one place, `NetworkService.RemovePeer`, for **every** abrupt loss: no ping, a connection closed by the transport (TCP, Steam), or important packets that are never acknowledged. On the client, all of those end in `NetworkService.OnConnectionLost(cause)`, which logs the cause and raises `ConnectionLostEvent`.
+
+Before its handshake completes, a client waits `Server Connect Retry Seconds` (30) for a game server, because Unity may still be starting, but only `Matchmaker Connect Seconds` (5) for the matchmaker.
+
+These limits come from table `Network` (`NetworkSettings.LoadFromTable`). The Unity apps read it from `StreamingAssets/Blueprints`; the matchmaker and relays read it from their `Data/Blueprints` folder.
 
 `DisconnectNotify(reason, text)` is the voluntary message (Quit, Banned, MatchEnded, ServerShutdown...), sent Critical plus two Simple copies.
 
@@ -27,7 +36,7 @@
 - `ChatFileUploader.Upload(fileName, bytes)` splits the file into `Chat Chunk Bytes` (96) pieces, each a 128-character Base64 string, so every message carries at most 128 bytes of file data. It calls `NetworkChat.SubmitFile(transferID, name, totalBytes, chunkCount)` once and then `SubmitFileChunk(transferID, index, base64)` for `Chat Chunks Per Tick` pieces per tick, all Authority RPCs on the Important-Sortable stream.
 - On the server `ChatModerator` checks the name (a banned term bans the sender, like a message), the size (`Max Chat File Bytes`), the chunk count and that every chunk is valid Base64 of the right length, then streams `PublishFile` / `PublishFileChunk` (Everyone RPCs) to all peers.
 - `ChatFileStore` on every peer reassembles the pieces and raises `ChatFilePublishedEvent` when the file is complete; `TryGetData` returns the bytes.
-- `ChatView` (Unity): a path field and **Send file**; the last four files are listed with **Save** (to `Downloads\NetBanana`), **View** for png/jpg (`Texture2D.LoadImage` into a `RawImage`) and **Play** for mp3 (written to a temp file and decoded with `UnityWebRequestMultimedia.GetAudioClip`, polled in `Update`).
+- `ChatView` (Unity): a path field and **Send file**; a png/jpg is shown in the chat as soon as it is complete, in its own proportions (`Texture2D.LoadImage` into a `RawImage` with an `AspectRatioFitter`). The last four files are listed with **Save** (to `Downloads\NetBanana`), **View** to show an earlier image again and **Play** for mp3 (written to a temp file and decoded with `UnityWebRequestMultimedia.GetAudioClip`, polled in `Update`).
 
 SyncLab `net-basic` sends 1000 random bytes through the chat and compares them on arrival.
 

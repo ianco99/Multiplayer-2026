@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
+using NetBanana;
 using NetBanana.Authority;
 using NetBanana.Logs;
 using Shooter.Architecture.Data;
@@ -16,6 +17,7 @@ namespace Shooter.Architecture.Controllers
         private const float NO_BUFF_MULTIPLIER = 1f;
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+        private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
         private PlayerRoster PlayerRoster => ServiceProvider.Instance.GetService<PlayerRoster>();
         private GameTables GameTables => ServiceProvider.Instance.GetService<GameTables>();
@@ -32,6 +34,10 @@ namespace Shooter.Architecture.Controllers
 
         public void Tick(float deltaTime)
         {
+            if (!NetworkService.Session.IsPlaying)
+                return;
+
+            ResumeUntrackedBuffs();
             buffedPlayerNetworkIDs.Clear();
             buffedPlayerNetworkIDs.AddRange(buffSecondsLeftByPlayer.Keys);
 
@@ -59,6 +65,22 @@ namespace Shooter.Architecture.Controllers
 
                 if (wholeSecondsLeft != player.BuffSecondsLeft)
                     player.SetBuff(player.SpeedMultiplier, player.JumpMultiplier, wholeSecondsLeft);
+            }
+        }
+
+        private void ResumeUntrackedBuffs()
+        {
+            IReadOnlyList<uint> playerNetworkIDs = PlayerRoster.PlayerNetworkIDs;
+
+            for (int i = 0; i < playerNetworkIDs.Count; i++)
+            {
+                uint playerNetworkID = playerNetworkIDs[i];
+
+                if (buffSecondsLeftByPlayer.ContainsKey(playerNetworkID) || !NetworkAuthority.IsLocalAuthority(playerNetworkID))
+                    continue;
+
+                if (PlayerRoster.TryGetPlayer(playerNetworkID, out PlayerModel player) && player.BuffSecondsLeft > 0)
+                    buffSecondsLeftByPlayer[playerNetworkID] = player.BuffSecondsLeft;
             }
         }
 

@@ -19,6 +19,15 @@ namespace Shooter.View.UI
         private static readonly Color inputColor = new Color(0.08f, 0.09f, 0.12f, 0.95f);
         private static readonly Color placeholderColor = new Color(1f, 1f, 1f, 0.35f);
 
+        public bool IsTyping
+        {
+            get
+            {
+                GameObject selected = EventSystem.current == null ? null : EventSystem.current.currentSelectedGameObject;
+                return selected != null && selected.GetComponent<TMP_InputField>() != null;
+            }
+        }
+
         public Canvas CreateCanvas(string name, Transform parent, int sortingOrder)
         {
             GameObject canvasObject = new GameObject(name);
@@ -69,6 +78,7 @@ namespace Shooter.View.UI
             RectTransform rect = CreatePanel(parent, label, anchorMin, anchorMax, buttonColor);
             Button button = rect.gameObject.AddComponent<Button>();
             button.targetGraphic = rect.GetComponent<Image>();
+            button.onClick.AddListener(ClearSelection);
             button.onClick.AddListener(onClick);
 
             TextMeshProUGUI text = CreateText(rect, "Label", Vector2.zero, Vector2.one, fontSize, TextAlignmentOptions.Center);
@@ -99,6 +109,12 @@ namespace Shooter.View.UI
             inputField.placeholder = placeholder;
             inputField.pointSize = fontSize;
             return inputField;
+        }
+
+        public void ClearSelection()
+        {
+            if (EventSystem.current != null)
+                EventSystem.current.SetSelectedGameObject(null);
         }
 
         public RectTransform CreateRect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax)

@@ -52,7 +52,7 @@ namespace Shooter.View.PowerUps
                 return;
 
             if (spawnRandom == null)
-                spawnRandom = new Random(NetworkService.Session.MatchSeed);
+                spawnRandom = new Random(NetworkService.Session.MatchSeed + powerUp.ActivationCount);
 
             PowerUpData powerUpData = GameTables.PowerUp;
             Vector3 spawnPoint = TryFindReachablePoint(powerUpData.spawnAttempts, out Vector3 reachablePoint) ? reachablePoint : FallbackPoint();

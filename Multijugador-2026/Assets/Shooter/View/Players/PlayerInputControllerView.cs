@@ -1,10 +1,11 @@
 using System;
 using ianco99.ToolBox.Services;
+using NetBanana;
 using Shooter.Architecture.Data;
 using Shooter.Architecture.Gameplay;
 using Shooter.Architecture.Models;
+using Shooter.View.UI;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 namespace Shooter.View.Players
@@ -17,9 +18,11 @@ namespace Shooter.View.Players
         private const float MAX_MOVE_MAGNITUDE = 1f;
         private const float FULL_TURN_DEGREES = 360f;
 
+        private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private PlayerRoster PlayerRoster => ServiceProvider.Instance.GetService<PlayerRoster>();
         private GameTables GameTables => ServiceProvider.Instance.GetService<GameTables>();
 
+        private readonly UIFactoryView uiFactory;
         private readonly InputAction moveAction;
         private readonly InputAction lookAction;
         private readonly InputAction fireAction;
@@ -35,8 +38,9 @@ namespace Shooter.View.Players
 
         public bool IsCursorReleased => isCursorReleased;
 
-        public PlayerInputControllerView()
+        public PlayerInputControllerView(UIFactoryView uiFactory)
         {
+            this.uiFactory = uiFactory;
             moveAction = new InputAction("Move", InputActionType.Value);
             moveAction.AddCompositeBinding(MOVE_COMPOSITE)
                 .With("Up", "<Keyboard>/w")
@@ -81,11 +85,12 @@ namespace Shooter.View.Players
             if (toggleCursorAction.WasPressedThisFrame())
                 isCursorReleased = !isCursorReleased;
 
-            bool isTyping = EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null;
-            Cursor.lockState = isCursorReleased || isTyping ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = isCursorReleased || isTyping;
+            bool isMatchOver = NetworkService.Session.HasEnded || !NetworkService.IsRunning;
+            bool isCursorFree = isCursorReleased || isMatchOver || uiFactory.IsTyping;
+            Cursor.lockState = isCursorFree ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = isCursorFree;
 
-            if (isCursorReleased || isTyping)
+            if (isCursorFree)
             {
                 input.SetMove(0f, 0f);
                 input.SetFireHeld(false);
@@ -101,6 +106,9 @@ namespace Shooter.View.Players
             input.SetMove(move.x, move.y);
             input.SetLook(yaw, pitch);
             input.SetFireHeld(fireAction.IsPressed());
+
+            if (fireAction.WasPressedThisFrame())
+                input.RequestFire();
 
             if (jumpAction.WasPressedThisFrame())
                 input.RequestJump();

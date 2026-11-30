@@ -17,6 +17,7 @@ namespace SyncLab
         private const string CLIENT_MODE = "client";
         private const string REPLAY_MODE = "replay";
         private const string BOT_MODE = "bot";
+        private const string GAMEPLAY_MODE = "gameplay";
 
         private readonly SyncLabArguments arguments;
         private readonly SyncLabReport report;
@@ -39,6 +40,8 @@ namespace SyncLab
                 new LabReplayRunner(arguments, report).Run();
             else if (arguments.Mode == BOT_MODE)
                 new LabShooterBot(arguments, report).Run();
+            else if (arguments.Mode == GAMEPLAY_MODE)
+                new LabGameplayRunner(arguments, report).Run();
             else
                 Console.WriteLine($"Unknown mode {arguments.Mode}");
 

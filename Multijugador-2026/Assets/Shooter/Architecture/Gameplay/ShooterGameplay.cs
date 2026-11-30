@@ -59,6 +59,7 @@ namespace Shooter.Architecture.Gameplay
 
         public void Init()
         {
+            NetworkService.Settings.LoadFromTable();
             NetworkService.Init();
             NetworkFactory.RegisterAssembly(typeof(ShooterGameplay).Assembly);
             GameTables.Init();

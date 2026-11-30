@@ -27,7 +27,27 @@ SyncLab.exe --mode unit --suite shapes --seed 13    every [Net] shape, A3.1 shri
 | Replay | `net-basic` writes `--replay <file>`; then `SyncLab.exe --mode replay --suite replay --replay <file>` |
 | Client started before its server | start the client, start the server 7 s later |
 
+## The real game without Unity (`--mode gameplay`)
+
+`LabGameplayNode` runs `ShooterGameplay`, the same class the Unity client uses. It replaces only Unity's work: it moves the local player, chooses the power-up point and turns shots into hits. `LabGameplayRunner` contains the scenarios. Start a relay first, for example `RelayServer.Udp.exe --port 16500 --player-names "Dex,Hana" --reconnect-window 60 --match-end-grace 2`. Then run each client with `--mode gameplay --authority client --port 16500 --name Dex|Hana --suite ...`:
+
+| What it proves | Suites |
+|---|---|
+| Cadence (tapping the same weapon, swapping), reload and switch rules, quick clicks, ×1.5 for 10 s, 30–45 s respawn, first kill wins | `rules` + `opponent` |
+| Client-authority reconnect: no second player, same HP and ammo, buff and power-up timers resume | `drop` (kill it when it creates the marker file) + `hold`, then `return` |
+| The buff freezes during a pause | `drop-plain` (kill it) + `hold-buffed` |
+| The returning player quits or crashes during the restore | `drop-plain` (kill it) + `hold-stall`, then `return-quit` or `return-crash` |
+| A spectator gets both players even when one answers late | `opponent` + `stall`, then `spectate` |
+| Expired important packets report a lost connection | `expire` + `opponent`, with a copy of the tables where `Important Give Up Seconds` is 1 (`--blueprints`); kill the relay when `expire` creates the marker |
+| A missing matchmaker is reported within 6 s without freezing; cancelling is safe | `no-matchmaker`, `cancel-connect` (`--transport tcp` or `udp`; no relay needed) |
+
+Suites that run together share `--marker <file>`. They use it to tell each other, or the person running them, when to act. `return-crash` needs a transport that reports a closed connection, so it runs over TCP against `SyncLab.exe --mode server --authority client --transport tcp --players 2 --reconnect-window 12`.
+
+Against the Unity server, `--mode bot --suite server-rules` checks the spawn direction, cadence and quick clicks. Run it as the second player too, since only that player spawns facing 180°.
+
 ## Through the matchmaker
+
+The matchmaker now listens over TCP by default (`Transport` in `Matchmaker.csv`). Use `--transport tcp` on the clients, or start the matchmaker with `--transport udp` for the commands below.
 
 Point a data folder's `Blueprints/Servers.csv` at the executables to launch (see `Matchmaker/Matchmaker/Data/Blueprints/Servers.csv`), then:
 

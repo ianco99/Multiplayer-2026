@@ -64,8 +64,9 @@ namespace Shooter.View.Players
             if (!motorStateByPlayer.TryGetValue(playerNetworkID, out MotorState motorState))
                 motorState = new MotorState(input == null ? 0 : input.JumpSequence);
 
-            float yaw = input == null ? player.Yaw : input.Yaw;
-            float pitch = input == null ? player.Pitch : input.Pitch;
+            bool hasLook = input != null && input.HasLook;
+            float yaw = hasLook ? input.Yaw : player.Yaw;
+            float pitch = hasLook ? input.Pitch : player.Pitch;
             Vector3 horizontalVelocity = Vector3.zero;
 
             if (canAct && input != null)

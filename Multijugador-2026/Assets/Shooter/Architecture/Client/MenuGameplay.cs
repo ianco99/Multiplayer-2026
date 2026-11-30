@@ -60,6 +60,7 @@ namespace Shooter.Architecture.Client
 
         public void Init()
         {
+            NetworkService.Settings.LoadFromTable();
             NetworkService.Init();
             GameTables.Init();
             ClientSession.Configure(GameTables.ClientConfig);
@@ -155,7 +156,7 @@ namespace Shooter.Architecture.Client
                 return;
 
             state = MenuStates.LOST_CONNECTION;
-            statusText = "Could not reach the matchmaker";
+            statusText = $"Could not reach the matchmaker at {ClientSession.MatchmakerAddress}:{ClientSession.MatchmakerPort} ({ClientSession.MatchmakerTransport})";
         }
 
         private void OnStoredReplayDownloaded(in StoredReplayDownloadedEvent storedReplayDownloadedEvent)

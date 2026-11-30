@@ -29,4 +29,6 @@ A synced list of `NetworkRecord { uint networkID; int typeID; int ownerClientID;
 | matchmaker ticket | matchmaker | — |
 | spectator / replay viewer | owns nothing; replay viewer accepts everything | same |
 
+**Restoring client.** In a client-authority match, a client that reconnects is the authority of nothing until its state has come back. It marks itself as restoring as soon as its handshake is accepted (`SessionController.ExpectRestore`), because the registry can arrive before the session says so. Without that, it would reset its own player to full health and send that to everyone. `MatchControllerArchitecture` initialises a spawned player only with `IsLocalAuthority`, and requests a player or input only if it does not already own one.
+
 Game controllers never ask "am I the server?". They ask `IsLocalAuthority(root)` per root. The same `WeaponControllerArchitecture` therefore runs both players on the Unity server, and only the local player on a client-authority client. That is the key idea for the defence: one game code base, two authority models.

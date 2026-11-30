@@ -15,7 +15,6 @@ namespace Shooter.Architecture.Controllers
     public sealed class PowerUpControllerArchitecture : IDisposable
     {
         private const float PICKUP_DISTANCE_TOLERANCE = 2f;
-        private const int NO_ACTIVATION = -1;
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -25,12 +24,12 @@ namespace Shooter.Architecture.Controllers
 
         private Random respawnRandom;
         private float respawnSecondsLeft;
+        private float pickupRetrySecondsLeft;
         private bool isRespawnPending;
-        private int lastRequestedActivation;
+        private bool hasRequestedSpawnPoint;
 
         public PowerUpControllerArchitecture()
         {
-            lastRequestedActivation = NO_ACTIVATION;
             EventBus.Subscribe<PowerUpPickupRequestedEvent>(OnPowerUpPickupRequested);
         }
 
@@ -39,10 +38,12 @@ namespace Shooter.Architecture.Controllers
             if (!NetworkService.Session.IsPlaying || !PlayerRoster.TryGetPowerUp(out uint powerUpNetworkID, out PowerUpModel powerUp))
                 return;
 
-            if (NetworkAuthority.IsLocalAuthority(powerUpNetworkID) && isRespawnPending)
+            if (NetworkAuthority.IsLocalAuthority(powerUpNetworkID))
                 TickRespawn(powerUpNetworkID, powerUp, deltaTime);
 
-            if (powerUp.IsActive && lastRequestedActivation != powerUp.ActivationCount)
+            pickupRetrySecondsLeft -= deltaTime;
+
+            if (powerUp.IsActive && pickupRetrySecondsLeft <= 0f)
                 TryRequestPickup(powerUp);
         }
 
@@ -78,7 +79,7 @@ namespace Shooter.Architecture.Controllers
             PowerUpData powerUpData = GameTables.PowerUp;
 
             if (respawnRandom == null)
-                respawnRandom = new Random(NetworkService.Session.MatchSeed);
+                respawnRandom = new Random(NetworkService.Session.MatchSeed + powerUp.ActivationCount);
 
             respawnSecondsLeft = powerUpData.respawnMinSeconds + (float)respawnRandom.NextDouble() * (powerUpData.respawnMaxSeconds - powerUpData.respawnMinSeconds);
             isRespawnPending = true;
@@ -89,6 +90,19 @@ namespace Shooter.Architecture.Controllers
 
         private void TickRespawn(uint powerUpNetworkID, PowerUpModel powerUp, float deltaTime)
         {
+            if (powerUp.IsActive)
+            {
+                hasRequestedSpawnPoint = false;
+                return;
+            }
+
+            if (hasRequestedSpawnPoint)
+                return;
+
+            if (!isRespawnPending)
+                respawnSecondsLeft = powerUp.RespawnSecondsLeft;
+
+            isRespawnPending = true;
             respawnSecondsLeft -= deltaTime;
             int wholeSecondsLeft = (int)Math.Ceiling(Math.Max(respawnSecondsLeft, 0f));
 
@@ -99,6 +113,7 @@ namespace Shooter.Architecture.Controllers
                 return;
 
             isRespawnPending = false;
+            hasRequestedSpawnPoint = true;
             EventBus.Raise<PowerUpSpawnPointRequestedEvent>(powerUpNetworkID, 0);
         }
 
@@ -117,7 +132,7 @@ namespace Shooter.Architecture.Controllers
                 if (SquaredDistance(player, powerUp) > pickupRadius * pickupRadius)
                     continue;
 
-                lastRequestedActivation = powerUp.ActivationCount;
+                pickupRetrySecondsLeft = GameTables.PowerUp.pickupRetrySeconds;
                 powerUp.RequestPickup(playerNetworkID, powerUp.ActivationCount);
                 return;
             }

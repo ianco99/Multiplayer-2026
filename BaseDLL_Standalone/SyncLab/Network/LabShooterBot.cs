@@ -36,10 +36,16 @@ namespace SyncLab.Network
         private const float CLOSE_DISTANCE = 8f;
         private const float SPECTATOR_WATCH_SECONDS = 60f;
         private const float STAY_AFTER_RESUME_SECONDS = 4f;
+        private const float LOOK_SETTLE_SECONDS = 1f;
+        private const float YAW_TOLERANCE = 1f;
+        private const float FACING_CENTER_FROM_NORTH = 180f;
+        private const float CADENCE_TEST_SECONDS = 2.5f;
+        private const int MAX_PISTOL_SHOTS_IN_TEST = 8;
         private const string FPS_SUITE = "fps";
         private const string SPECTATE_SUITE = "spectate";
         private const string IDLE_SUITE = "idle";
         private const string RECONNECT_SUITE = "reconnect";
+        private const string SERVER_RULES_SUITE = "server-rules";
         private const string SPECTATOR_CHAT_TEXT = "hello from the stands";
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -121,6 +127,8 @@ namespace SyncLab.Network
                 RunIdle();
             else if (arguments.Suite == RECONNECT_SUITE)
                 RunReconnected();
+            else if (arguments.Suite == SERVER_RULES_SUITE)
+                RunServerRules();
             else
                 Play();
         }
@@ -191,6 +199,44 @@ namespace SyncLab.Network
             bool hasMyPlayer = WaitUntil(FindModels, STEP_TIMEOUT_SECONDS);
             report.Check(suite, "my player and input survived the disconnect (same client id)", hasMyPlayer, $"{players.Count} players, {inputs.Count} inputs");
             WaitUntil(() => false, STAY_AFTER_RESUME_SECONDS);
+            NetworkService.Disconnect(DisconnectReason.Quit);
+        }
+
+        private void RunServerRules()
+        {
+            string suite = arguments.Suite;
+
+            if (!WaitAndCheck(() => NetworkService.Session.IsPlaying && FindModels(), MATCH_START_TIMEOUT_SECONDS, "the match started", $"phase {NetworkService.Session.Phase}"))
+                return;
+
+            WaitUntil(() => false, LOOK_SETTLE_SECONDS);
+            float expectedYaw = me.PositionZ > 0f ? FACING_CENTER_FROM_NORTH : 0f;
+            report.Check(suite, "I face the arena until I move the mouse", Math.Abs(me.Yaw - expectedYaw) < YAW_TOLERANCE, $"yaw {me.Yaw}, expected {expectedYaw}");
+
+            input.SetLook(expectedYaw, 0f);
+            int ammoBefore = me.WeaponAt(PISTOL_INDEX).ammo;
+            float elapsed = 0f;
+            input.SetFireHeld(true);
+
+            while (elapsed < CADENCE_TEST_SECONDS)
+            {
+                input.RequestWeapon(PISTOL_INDEX);
+                elapsed += node.Step();
+            }
+
+            input.SetFireHeld(false);
+            WaitUntil(() => false, LOOK_SETTLE_SECONDS);
+            int shots = ammoBefore - me.WeaponAt(PISTOL_INDEX).ammo;
+            report.Check(suite, "tapping the held weapon never beats the pistol cadence on the server", shots > 1 && shots <= MAX_PISTOL_SHOTS_IN_TEST,
+                $"{shots} shots in {elapsed:0.0} s");
+
+            int ammoBeforeClick = me.WeaponAt(PISTOL_INDEX).ammo;
+            input.SetFireHeld(true);
+            input.RequestFire();
+            input.SetFireHeld(false);
+            WaitUntil(() => false, LOOK_SETTLE_SECONDS);
+            int clickShots = ammoBeforeClick - me.WeaponAt(PISTOL_INDEX).ammo;
+            report.Check(suite, "a click shorter than a sync tick fires exactly once on the server", clickShots == 1, $"{clickShots} shots");
             NetworkService.Disconnect(DisconnectReason.Quit);
         }
 

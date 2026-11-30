@@ -21,7 +21,6 @@ namespace SyncLab.Network
     {
         private const string BANNED_TERM = "badword";
         private const float CUBE_SPEED = 1f;
-        private const float RECONNECT_WINDOW_SECONDS = 0f;
         private const float MATCH_END_GRACE_SECONDS = 2f;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -50,11 +49,15 @@ namespace SyncLab.Network
                 NetworkAuthorityMode authority = arguments.Authority == "client" ? NetworkAuthorityMode.ClientAuthoritative : NetworkAuthorityMode.ServerAuthoritative;
                 TransportKind transport = arguments.Transport == "tcp" ? TransportKind.Tcp : TransportKind.Udp;
 
-                HandshakeProtocol.SetPolicy(new AcceptPlayersHandshakePolicy());
+                if (arguments.ReconnectWindowSeconds > 0f)
+                    HandshakeProtocol.SetPolicy(new SessionHandshakePolicy(authority));
+                else
+                    HandshakeProtocol.SetPolicy(new AcceptPlayersHandshakePolicy());
+
                 RelayForwarder.SetEnabled(authority == NetworkAuthorityMode.ClientAuthoritative);
                 ChatModerator.BannedTermsFilter.SetTerms(new string[] { BANNED_TERM });
                 BanRegistry.SetFilePath(Path.Combine(Path.GetTempPath(), "synclab_banned_users.txt"));
-                SessionController.Configure(arguments.Players, new List<string>(), RECONNECT_WINDOW_SECONDS, MATCH_END_GRACE_SECONDS, "Lab");
+                SessionController.Configure(arguments.Players, new List<string>(), arguments.ReconnectWindowSeconds, MATCH_END_GRACE_SECONDS, "Lab");
                 EventBus.Subscribe<PeerAdmittedEvent>(OnPeerAdmitted);
 
                 NetworkService.StartServer(NetworkStartSettings.ForServer(transport, arguments.Port, authority));

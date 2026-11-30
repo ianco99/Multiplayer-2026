@@ -93,6 +93,7 @@ namespace Shooter.View
 
         private void StartAsServer()
         {
+            new ConsoleWindow().TryDisableQuickEdit();
             Application.targetFrameRate = SERVER_FRAME_RATE;
             serverArguments = new ServerLaunchArguments(Environment.GetCommandLineArgs());
             gameplay.StartServer(serverArguments);
@@ -123,9 +124,9 @@ namespace Shooter.View
             ClientSession.ClearArenaRequest();
             BuildArena(gameplay.MapID);
             networkViewFactory.CreateStaticViews();
-            playerInputControllerView = new PlayerInputControllerView();
+            playerInputControllerView = new PlayerInputControllerView(uiFactory);
             hudView = new HUDView(uiFactory, transform);
-            spectatorCameraView = new SpectatorCameraView();
+            spectatorCameraView = new SpectatorCameraView(uiFactory);
             isStarted = true;
         }
 
@@ -197,7 +198,7 @@ namespace Shooter.View
             ClientSession.SetLastMessage(text);
 
             if (hudView != null && !NetworkService.Session.HasEnded)
-                hudView.ShowDisconnect(text + ". Press Esc and use Back to menu");
+                hudView.ShowDisconnect(text);
 
             ShowConnectionClosed(text);
         }

@@ -19,6 +19,9 @@ namespace SyncLab
         private const string REPLAY_FLAG = "--replay";
         private const string VIA_MATCHMAKER_FLAG = "--via-matchmaker";
         private const string GAME_TRANSPORT_FLAG = "--game-transport";
+        private const string MARKER_FLAG = "--marker";
+        private const string RECONNECT_WINDOW_FLAG = "--reconnect-window";
+        private const string BLUEPRINTS_FLAG = "--blueprints";
 
         private const string DEFAULT_MODE = "unit";
         private const string DEFAULT_SUITE = "all";
@@ -31,6 +34,7 @@ namespace SyncLab
         private const int DEFAULT_PLAYERS = 1;
         private const string DEFAULT_NAME = "LabPlayer";
         private const string DEFAULT_REPLAY_FILE_NAME = "synclab_last.nbreplay";
+        private const string DEFAULT_BLUEPRINTS_FOLDER_NAME = "Blueprints";
 
         private readonly string mode;
         private readonly string suite;
@@ -45,6 +49,9 @@ namespace SyncLab
         private readonly string replayFilePath;
         private readonly bool isViaMatchmaker;
         private readonly string gameTransport;
+        private readonly string markerPath;
+        private readonly float reconnectWindowSeconds;
+        private readonly string blueprintsFolder;
 
         public string Mode => mode;
         public string Suite => suite;
@@ -59,6 +66,9 @@ namespace SyncLab
         public string ReplayFilePath => replayFilePath;
         public bool IsViaMatchmaker => isViaMatchmaker;
         public string GameTransport => gameTransport;
+        public string MarkerPath => markerPath;
+        public float ReconnectWindowSeconds => reconnectWindowSeconds;
+        public string BlueprintsFolder => blueprintsFolder;
 
         public SyncLabArguments(string[] arguments)
         {
@@ -82,6 +92,9 @@ namespace SyncLab
             replayFilePath = ReadString(valueByFlag, REPLAY_FLAG, Path.Combine(Path.GetTempPath(), DEFAULT_REPLAY_FILE_NAME));
             isViaMatchmaker = ReadString(valueByFlag, VIA_MATCHMAKER_FLAG, bool.FalseString).Equals(bool.TrueString, StringComparison.OrdinalIgnoreCase);
             gameTransport = ReadString(valueByFlag, GAME_TRANSPORT_FLAG, DEFAULT_TRANSPORT);
+            markerPath = ReadString(valueByFlag, MARKER_FLAG, string.Empty);
+            reconnectWindowSeconds = ReadFloat(valueByFlag, RECONNECT_WINDOW_FLAG, 0f);
+            blueprintsFolder = ReadString(valueByFlag, BLUEPRINTS_FLAG, Path.Combine(AppContext.BaseDirectory, DEFAULT_BLUEPRINTS_FOLDER_NAME));
         }
 
         private static string ReadString(Dictionary<string, string> valueByFlag, string flag, string defaultValue)
