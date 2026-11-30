@@ -17,7 +17,74 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | M6 | Unity game, UI, editor tools, build tools | ✅ | Unity batch compile + `Shooter/Set Up Everything` + 3 player builds; bots vs the built Unity server (14/14, 17/17 via matchmaker); Unity clients in both authority modes |
 | M7 | Explanation docs, acceptance checklist | ✅ | `Docs/Final/Explained/`, `Docs/Final/Acceptance.md`, user guide PDF, release script |
 
-## SyncLab results (last run)
+## Stage S5: mandatory integration (started 2026-11-30)
+
+| Step | State | Evidence |
+|---|---|---|
+| 1. Headless tests of the real game (`SyncLab --mode gameplay`) | ✅ | reproduced most of the bugs below on the old code; the table says how each one was checked |
+| 2. BaseDLL and console fixes | ✅ | unit 37/37 (seeds 1 and 42) and the regression script (`net-basic` UDP/TCP, replay, client timeout, late server, matchmaker + relay, banned name) |
+| 3. Game and UI fixes | 🟡 | compiled in Unity; the UI fixes still need the visual check |
+| 4. Unity setup, three builds, `playtest.ps1` | 🟡 | setup and builds succeeded; `playtest.ps1` parses but has not been run. One more rebuild is needed (see Pending) |
+| 5. Automated runs, stall check, Steam on one PC | 🟡 | results below; two Steam matches in a row from one Unity client are part of step 6 |
+| 6. Visual check | ⬜ | waiting for the PC to be free |
+| 7. Package v0.9 | 🟡 | `-SkipZip` works; the zips and the final run from them come after step 6 |
+
+### Bugs found and fixed
+
+"Before" is the code at `8189650`, unless noted.
+
+| # | Bug | Before | After |
+|---|---|---|---|
+| A1 | Cadence could be skipped | 12 pistol shots, as little as 0.015 s apart; rifle 0.031 s apart; 12 shots in 2.5 s on the Unity server | never beats either cadence (headless); pistol also checked on the Unity server |
+| A2 | Very short clicks could be lost | found by reading the code | exactly one shot (headless and Unity server) |
+| A3 | Turning lagged in server authority | found by reading the code | fixed; needs the visual check |
+| A4 | The buff kept counting down during a pause | found by reading the code; the old code's test stopped first at A5 | frozen |
+| A5 | A rejected power-up request was never repeated | the client not hosting it never got the buff | asks again every 0.25 s (`Pickup Retry`) |
+| A6 | Player 2 spawned facing the wall (server authority) | yaw 0 instead of 180 | yaw 180 |
+| B1 | Client-authority reconnect created another player | 3 players, 3 inputs, 300 HP, full magazine | 2 and 2; same HP and ammo |
+| B2 | Power-up and buff timers were lost with the client that ran them | the power-up never came back; the buff was also lost (through B1's reset) | both resume |
+| B3 | Quitting or crashing during a restore left the match with no winner | resumed with one player connected | quit: the other player wins; crash: pauses again, then the other player wins |
+| B4 | A spectator could miss a player | 0 HP, no weapons | both players, even with one late answer; 20 of 20 normal joins |
+| B5 | The abrupt-disconnect message was sent only on a ping timeout | 0 messages over TCP | one for each drop |
+| **B6** | **The second player never got the state sent before they joined** | **blank name; in client authority both players spawned at (0, -25)** (reproduced after the other BaseDLL fixes) | both names; different spawn points |
+| C1 | TCP connect blocked and could throw | unhandled exception (SyncLab) | reported within 6 s, without freezing; cancelling is safe |
+| C2 | Expired important packets closed the client silently | found by reading the code | `ConnectionLostEvent` |
+| C3 | A missing matchmaker over UDP took 30 s to report | 30.0 s | 5 s |
+| C4 | Steam's default wait (about 10 s) is shorter than our 30 s wait | found by reading the code | clients started 15 s before the relay connect (8/8) |
+| C5 | Clicking a server console froze the server | a control `cmd` window stops counting | QuickEdit off in the matchmaker, relay and Unity server; a real click in a Unity server during a match did nothing |
+| **C6** | **On Steam, the last messages were thrown away on disconnect** | **quitting paused the match; a banned player only saw "connection lost"** (reproduced after the other fixes) | quit and ban correct, 3 of 3 each |
+| D1–D5 | Chat reopening after Enter, locked cursor on the end screen, buttons counting as typing, images not shown automatically, spectator camera moving while typing | found by reading the code | fixed; need the visual check |
+| E1 | `NetworkSettings` never read its table | limits only in code | client, relay, matchmaker and Unity server all use `Network.csv`; tested with changed limits |
+| E2 | v0.9 defaults | UDP, reconnect window 0 | TCP, 120 s, database. With no flag the matchmaker uses TCP. Still to check: a server started from the packaged defaults gets the 120 s window. Window 0 tested: the other player wins 5.1 s after the kill |
+
+Also changed: the requested weapon is now sent before the switch counter, in order, so a switch never uses the old weapon; requests made during a pause are dropped; and `BaseDLL.dll` no longer contains the Git commit hash, so packaging leaves the repo clean.
+
+### Automated results
+
+| Check | Result |
+|---|---|
+| Headless game (client authority, UDP relay unless noted): `rules`, `restore`, `buffpause`, `returnquit`, `returncrash` (TCP), `spectate`, `expire`, `spawn`, window 0 | all passed |
+| Power-up rule: ×1.5 for 10 s, back after 30–45 s | passed (first time observed in a run) |
+| Goodbyes: quit on UDP, TCP and Steam; ban on UDP and Steam | passed |
+| Bots on the Unity server: full match (14/14 each); `server-rules` as player 1 and as player 2 (5/5 each) | passed |
+| Stall check through the TCP matchmaker: 10 matches with piped output and 10 in console windows (about 9 s each; all bots 17/17), plus one 3-minute match with piped output | no unexpected disconnects. **The 28/11 stall was not reproduced, and its cause is still unknown** |
+| Steam relay on one PC: two clients (10/10), late server (8/8), killed client and reconnect (15/15) | **passed on one PC** |
+| Unity server over Steam, through the matchmaker, two bots | **passed on one PC**: 5 of 5 matches. Before that, 1 of 3 matches failed one check because the bot read `isDead` too early (the server had the right result); the check now waits up to 3 s |
+
+Other earlier checks rerun through the TCP matchmaker, all passed: `spectate` on the Unity server (10/10), killed client and reconnect on the Unity server over UDP and over Steam (6/6 + 7/7 each), `mm-queued` for both authorities, `mm-duplicate`, `mm-banned`, `mm-replays` after a stored match, `close 1`, and the `restore-*` cube suites (7/7 + 9/9).
+
+### Pending
+
+- Step 6, the visual check: every row of the plan's table (D1–D5, reconnect in both authorities) and two Steam matches in a row from one Unity client.
+- Rebuild the Unity builds with the final `BaseDLL.dll`, then rerun the bots, package, and run all four combinations from the unzipped package.
+- C5 test note: the server windows and one guarded click in each test console were used without first checking that nobody was at the PC. The driving script for step 6 now stops on any input it did not send.
+
+### Known limits
+
+- If both players drop, only the first one can reconnect; if they come back, they win.
+- A spectator who joins during a client-authority pause may not see the missing player's unchanged values until they change again.
+
+## SyncLab results (28/11 run)
 
 | Suite | How | Result |
 |---|---|---|
@@ -71,16 +138,19 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 - 2026-11-28 — O6: LiteDB 5.0.21 (MIT) `NetworkDatabase` with short-lived direct connections; bans as a strategy (`BanFileStorage` / `BanDatabaseStorage`); `ChatModerator.UseStorage` and `ReplayRecorder.SaveServerReplay` used by relay and Unity server; `--database` launch argument; ticket replay list + chunked download (`MatchmakerClient` reassembles); menu **Replays** button. Fix: `Everyone` RPCs on owner-only roots now reach only the owner.
 - 2026-11-28 — O3 client authority verified (relay restore flow).
 - 2026-11-28 — M7: `Docs/Final/Explained/` (packets and delivery, sync graph, RPC, factory and authority, session/chat/replay, matchmaker/servers/Steam, game MVC, handshake/encryption/transports, SyncLab guide). Project `CLAUDE.md` rewritten for the new layout.
+- 2026-11-30 — S5: read the game again against the PDF, added headless tests of the real game, and fixed the bugs listed in the S5 section. The worst were both players spawning on the same spot in client authority (B6) and Steam dropping goodbye messages (C6). Steam clients connected for the first time.
 
 ## Needs Ian
 
 - **Look at the game.** Open the project, run `Shooter/Set Up Everything` if the prefabs/scenes are missing, then play: menu layout, camera feel, mouse sensitivity (`Player.csv` → Look Sensitivity), colours (`Block Kinds View.csv`), blaster position on the camera (`PrefabBuilder` → `weaponOffset`). Nothing visual was checked by eye.
-- **One unexplained stall:** in one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
+- **Free some space on C:.** It had 1.7 GB left after unpacking the release (2026-11-30), and the zips need about 0.4 GB more.
+- **Create the private exam repo** and push `final` to it (`Docs/Final/00-MasterPlan.md` §12.1, corrected). Before that push, check the course's policy on AI-assisted code (§14, item 12).
+- **One unexplained stall (28/11):** not reproduced on 30/11 in 20 short matches and one 3-minute match. In one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
 - Files in chat: the transfer is tested, the Unity buttons are not (View png/jpg and especially **Play mp3** in a Windows build need a manual check).
 - The user guide has no screenshots yet; add a few English ones if you want them.
-- O6: the Unity menu's **Replays** list was compiled but not clicked. Set `Reconnect Window` to 120 in `Matchmaker/Matchmaker/Data/Blueprints/Matchmaker.csv` to demo O3 (it is 0 for the mandatory behaviour).
+- O6: the Unity menu's **Replays** list was compiled but not clicked. `Reconnect Window` is now 120 by default; set it to 0 and restart the matchmaker to show the mandatory 5 s rule.
 
 - Read `Docs/Final/00-MasterPlan.md` §17 to see how each `Reply.txt` point was applied.
-- **Steam client test** (needs Steam running and logged in): start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.
+- **Steam on two PCs**, also with the internet unplugged (it passed on one PC on 30/11). To test the relay alone, start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.
 - `BaseDLL_Standalone/BaseDLL/lib/0Harmony.dll` (old net35 build) is no longer referenced; delete it if you agree.
 - `Multijugador-2026/Assets/Plugins/0Harmony.dll`: check in the Inspector that Unity uses the **net472 or netstandard2.0** build of Harmony 2.3.6, not net35 (the run will copy one in M6; confirm it loads in the Editor and in a server build).
