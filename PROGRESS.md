@@ -23,11 +23,11 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 |---|---|---|
 | 1. Headless tests of the real game (`SyncLab --mode gameplay`) | ✅ | reproduced most of the bugs below on the old code; the table says how each one was checked |
 | 2. BaseDLL and console fixes | ✅ | unit 37/37 (seeds 1 and 42) and the regression script (`net-basic` UDP/TCP, replay, client timeout, late server, matchmaker + relay, banned name) |
-| 3. Game and UI fixes | 🟡 | compiled in Unity; the UI fixes still need the visual check |
-| 4. Unity setup, three builds, `playtest.ps1` | 🟡 | setup and builds succeeded; `playtest.ps1` parses but has not been run. One more rebuild is needed (see Pending) |
+| 3. Game and UI fixes | 🟡 | compiled in Unity, D6 included; the UI fixes still need the visual check |
+| 4. Unity setup, three builds, `playtest.ps1` | 🟡 | setup and builds succeeded. All three builds were rebuilt with D6 and the final `BaseDLL.dll` (SHA-256 starts with `f4f075e8`). `playtest.ps1` parses but has not been run; **its first run needs `-Repack`**, because `Release/staging` still has the old builds |
 | 5. Automated runs, stall check, Steam on one PC | 🟡 | results below; two Steam matches in a row from one Unity client are part of step 6 |
-| 6. Visual check | ⬜ | waiting for the PC to be free |
-| 7. Package v0.9 | 🟡 | `-SkipZip` works; the zips and the final run from them come after step 6 |
+| 6. Visual check | ⬜ | postponed by Ian (30/11); see Pending |
+| 7. Package v0.9 | 🟡 | postponed by Ian (30/11) until after step 6. `-SkipZip` works; the zips, the final run from them and the local tag are still to do |
 
 ### Bugs found and fixed
 
@@ -54,6 +54,7 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | C5 | Clicking a server console froze the server | a control `cmd` window stops counting | QuickEdit off in the matchmaker, relay and Unity server; a real click in a Unity server during a match did nothing |
 | **C6** | **On Steam, the last messages were thrown away on disconnect** | **quitting paused the match; a banned player only saw "connection lost"** (reproduced after the other fixes) | quit and ban correct, 3 of 3 each |
 | D1–D5 | Chat reopening after Enter, locked cursor on the end screen, buttons counting as typing, images not shown automatically, spectator camera moving while typing | found by reading the code | fixed; need the visual check |
+| D6 | The chat's file box covered the buff timer | found by reading the code | the timer is now above the ammo, at the bottom right; compiled, not seen on screen |
 | E1 | `NetworkSettings` never read its table | limits only in code | client, relay, matchmaker and Unity server all use `Network.csv`; tested with changed limits |
 | E2 | v0.9 defaults | UDP, reconnect window 0 | TCP, 120 s, database. With no flag the matchmaker uses TCP. Still to check: a server started from the packaged defaults gets the 120 s window. Window 0 tested: the other player wins 5.1 s after the kill |
 
@@ -73,11 +74,23 @@ Also changed: the requested weapon is now sent before the switch counter, in ord
 
 Other earlier checks rerun through the TCP matchmaker, all passed: `spectate` on the Unity server (10/10), killed client and reconnect on the Unity server over UDP and over Steam (6/6 + 7/7 each), `mm-queued` for both authorities, `mm-duplicate`, `mm-banned`, `mm-replays` after a stored match, `close 1`, and the `restore-*` cube suites (7/7 + 9/9).
 
+After the last rebuild (30/11, UDP game servers, no windows), all passed:
+
+| Check | Result |
+|---|---|
+| Full match, direct to the Unity server | 14/14 each |
+| `server-rules` as player 1 and as player 2 | 5/5 each |
+| 3 matches through the TCP matchmaker, hidden servers | 17/17 for all six bots, no unexpected disconnects |
+| `spectate`; killed client and reconnect | 10/10; 6/6 + 7/7 |
+| `mm-queued` for both authorities, `mm-duplicate`, `mm-banned`, `mm-replays`, `close 1`, `restore-*` cube | passed (cube 7/7 + 9/9) |
+
+**Not rerun on the rebuilt builds:** Steam (it was not running). These checks do not cover what the client draws.
+
 ### Pending
 
-- Step 6, the visual check: every row of the plan's table (D1–D5, reconnect in both authorities) and two Steam matches in a row from one Unity client.
-- Rebuild the Unity builds with the final `BaseDLL.dll`, then rerun the bots, package, and run all four combinations from the unzipped package.
-- C5 test note: the server windows and one guarded click in each test console were used without first checking that nobody was at the PC. The driving script for step 6 now stops on any input it did not send.
+- Step 6, the visual check: every row of the plan's table (D1–D6, reconnect in both authorities) and two Steam matches in a row from one Unity client. It needs Ian's go, Steam logged in, Unity closed, and the PC unlocked and free for about 1 hour (estimate). Any fix it leads to needs another rebuild and bot run.
+- Step 7: add the guide screenshots, regenerate the PDF, package, and run all four combinations from the unzipped package. That run opens windows for about 20 minutes (estimate). Check that the packaged defaults give the 120 s window. Create the local tag `v0.9-mandatory` only if all four pass.
+- C5 test note: the server windows and one guarded click in each test console were used without first checking that nobody was at the PC. The driving script for step 6 has a guard that stops it when it detects input it did not send. For 20 ms after each of its own inputs, it can miss someone else's, but it still catches the next one. It also checks that the game is under the cursor before each click or shot, and that the game is in front before each key press and during holds. After stopping early, it waits for 2 idle minutes again before its next run. Tested without sending input: it compiles, and it refused to start while someone was using the PC. The input code has not been run.
 
 ### Known limits
 
@@ -139,11 +152,12 @@ Other earlier checks rerun through the TCP matchmaker, all passed: `spectate` on
 - 2026-11-28 — O3 client authority verified (relay restore flow).
 - 2026-11-28 — M7: `Docs/Final/Explained/` (packets and delivery, sync graph, RPC, factory and authority, session/chat/replay, matchmaker/servers/Steam, game MVC, handshake/encryption/transports, SyncLab guide). Project `CLAUDE.md` rewritten for the new layout.
 - 2026-11-30 — S5: read the game again against the PDF, added headless tests of the real game, and fixed the bugs listed in the S5 section. The worst were both players spawning on the same spot in client authority (B6) and Steam dropping goodbye messages (C6). Steam clients connected for the first time.
+- 2026-11-30 — S5: fixed D6, rebuilt the three Unity builds with the final `BaseDLL.dll`, and reran the bots and the other checks without Steam (all passed). Ian postponed the visual check and the v0.9 package.
 
 ## Needs Ian
 
 - **Look at the game.** Open the project, run `Shooter/Set Up Everything` if the prefabs/scenes are missing, then play: menu layout, camera feel, mouse sensitivity (`Player.csv` → Look Sensitivity), colours (`Block Kinds View.csv`), blaster position on the camera (`PrefabBuilder` → `weaponOffset`). Nothing visual was checked by eye.
-- **Free some space on C:.** It had 1.7 GB left after unpacking the release (2026-11-30), and the zips need about 0.4 GB more.
+- **Free some space on C:.** It had 2.2 GB left after the last rebuild (2026-11-30). The zips need about 0.4 GB, and unzipping them for the final run needs about 0.9 GB.
 - **Create the private exam repo** and push `final` to it (`Docs/Final/00-MasterPlan.md` §12.1, corrected). Before that push, check the course's policy on AI-assisted code (§14, item 12).
 - **One unexplained stall (28/11):** not reproduced on 30/11 in 20 short matches and one 3-minute match. In one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
 - Files in chat: the transfer is tested, the Unity buttons are not (View png/jpg and especially **Play mp3** in a Windows build need a manual check).

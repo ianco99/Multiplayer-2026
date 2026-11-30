@@ -50,7 +50,7 @@ namespace Shooter.View.UI
 
             healthText = uiFactory.CreateText(root, "Health", new Vector2(0.02f, 0.02f), new Vector2(0.3f, 0.1f), LARGE_FONT, TextAlignmentOptions.BottomLeft);
             weaponText = uiFactory.CreateText(root, "Weapon", new Vector2(0.7f, 0.02f), new Vector2(0.98f, 0.1f), LARGE_FONT, TextAlignmentOptions.BottomRight);
-            buffText = uiFactory.CreateText(root, "Buff", new Vector2(0.02f, 0.1f), new Vector2(0.4f, 0.16f), MEDIUM_FONT, TextAlignmentOptions.BottomLeft);
+            buffText = uiFactory.CreateText(root, "Buff", new Vector2(0.6f, 0.1f), new Vector2(0.98f, 0.16f), MEDIUM_FONT, TextAlignmentOptions.BottomRight);
             statusText = uiFactory.CreateText(root, "Status", new Vector2(0.25f, 0.9f), new Vector2(0.75f, 0.98f), MEDIUM_FONT, TextAlignmentOptions.Top);
             toastText = uiFactory.CreateText(root, "Toast", new Vector2(0.25f, 0.3f), new Vector2(0.75f, 0.38f), MEDIUM_FONT, TextAlignmentOptions.Center);
             networkText = uiFactory.CreateText(root, "Network", new Vector2(0.75f, 0.92f), new Vector2(0.99f, 0.99f), SMALL_FONT, TextAlignmentOptions.TopRight);
