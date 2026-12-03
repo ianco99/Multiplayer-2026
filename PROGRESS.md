@@ -24,10 +24,10 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | 1. Headless tests of the real game (`SyncLab --mode gameplay`) | ✅ | reproduced most of the bugs below on the old code; the table says how each one was checked |
 | 2. BaseDLL and console fixes | ✅ | unit 37/37 (seeds 1 and 42) and the regression script (`net-basic` UDP/TCP, replay, client timeout, late server, matchmaker + relay, banned name) |
 | 3. Game and UI fixes | 🟡 | A3, D1–D9, D11, D12, D14 and D15 seen on screen (A3 and D1–D8 on earlier builds). D10 and D13 are compiled but not seen. D16 passed on the Unity server (2/12) but has not been seen on screen |
-| 4. Unity setup, three builds, `playtest.ps1` | 🟡 | 2/12: all three builds rebuilt with library `d857e8d1` (the plugin and all three builds match). `playtest.ps1 -Authority Server -Repack` last worked on 30/11; `Release/staging` is older than these fixes |
+| 4. Unity setup, three builds, `playtest.ps1` | ✅ | 3/12: Ian rebuilt the three builds and ran `playtest.ps1 -Repack`; `check-library.ps1` shows all 15 copies of the library at `d857e8d1` (plugin, three builds, every folder of `Release/staging`). Ian played a match from that package and reported it looks right |
 | 5. Automated runs, stall check, Steam on one PC | 🟡 | 2/12, library `d857e8d1`: every automated run passed, Steam included, on one PC (see 2/12 below). Two Steam matches in a row from one Unity client passed on one PC on 30/11; not repeated on the current code |
 | 6. Visual check | 🟡 | partly done; results and what is left are below |
-| 7. Package v0.9 | ⬜ | not started: no new package, commit or tag. `-SkipZip` works |
+| 7. Package v0.9 | ⬜ | not started: no new package or tag. `-SkipZip` works. The work up to 2/12 is committed (`7596539`, 3/12) |
 
 ### Bugs found and fixed
 
@@ -71,7 +71,7 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 
 Also changed: the requested weapon is now sent before the switch counter, in order, so a switch never uses the old weapon; requests made during a pause are dropped.
 
-**Correction (E3):** S5 first said that `BaseDLL.dll` no longer contained the commit hash. Source Link still put it in the debug file, so the DLL still changed with every commit. Source Link is now off, and two forced rebuilds matched. A forced rebuild on 2/12 matched again. **Still to do: rebuild after the next commit and compare the hashes.**
+**Correction (E3):** S5 first said that `BaseDLL.dll` no longer contained the commit hash. Source Link still put it in the debug file, so the DLL still changed with every commit. Source Link is now off, and two forced rebuilds matched. A forced rebuild on 2/12 matched again. **Closed on 3/12:** after commit `7596539`, Ian's forced rebuild (`--no-incremental`) gave `d857e8d1` again, `git status` did not list the plugin, and `check-library.ps1` showed all 15 copies matching.
 
 Changed on 1/12 after a review of the S5 code, to make it simpler:
 - `SessionController`: one method sets the restoring client in both places, sending the requested state is its own method, and the extra list is gone. "No client" is now one value.
@@ -138,6 +138,7 @@ Steam was rerun later the same day, once Steam was running (2/12 below). These c
 
 - Step 6, the rest of the visual check: in client authority, two Unity clients damaging each other, then the pause and a reconnect; on the new build, the Unity client's **Reconnect** in server authority (ammo must not change); D10, D13 and the darker file rows. It needs Ian's go, Steam logged in, Unity closed, and the PC unlocked and free. Retake the guide screenshots on the final build.
 - Step 7: add the guide screenshots, regenerate the PDF, package, and run all four combinations from the unzipped package. That run opens windows for about 20 minutes (estimate). Check that the packaged defaults give the 120 s window. Create the local tag `v0.9-mandatory` only if all four pass.
+- The scripts behind the automated runs (`s5_all_headless.sh`, `s5_all_bots.sh`, `s5_busy.sh` and the scripts they call) are in the temp folder of an earlier Claude session, not in the repo. A temp cleanup can delete them.
 - C5 test note: the server windows and one guarded click in each test console were used without first checking that nobody was at the PC. The driving script now has a guard, and its input code has been used on 30/11 and 1/12. For 20 ms after each of its own inputs, it can miss someone else's, but it still catches the next one. Window launches must run only if the check passes (do not chain the commands with `;`).
 
 ### Known limits
@@ -205,15 +206,17 @@ Steam was rerun later the same day, once Steam was running (2/12 below). These c
 - 2026-12-02 — S5: Ian freed disk space (16 GB on C:) and confirmed the course's AI policy. Rebuilt the three Unity builds with library `d857e8d1` and ran every automated check without Steam: D16 passed on the Unity server, and everything passed once a stale test ban was cleared. Steam checks not run (Steam was not running).
 - 2026-12-02 — S5: with Steam running, the Steam checks passed on the current code (151 of 151, one PC): quit and ban notices, client-authority restore, a relay started 15 s late, 3 matchmaker matches and a reconnect on the Unity server.
 - 2026-12-02 — SyncLab: the lab server's ban file is now one per port, emptied at start, so a ban from an earlier run can no longer fail later runs.
+- 2026-12-03 — Ian committed the work of 1/12 and 2/12 (`7596539`). `Acceptance.md`, this log and the explanation docs (`05`, `07`, `13`) brought up to date with it.
+- 2026-12-03 — Added `check-library.ps1`: it lists every shipped copy of `BaseDLL.dll` and compares it with the Unity plugin (exit code 1 if any differs). Ian rebuilt the builds and repacked `Release/staging`; all 15 copies match.
 
 ## Needs Ian
 
-- **Look at the game.** Open the project, run `Shooter/Set Up Everything` if the prefabs/scenes are missing, then play: menu layout, camera feel, mouse sensitivity (`Player.csv` → Look Sensitivity), colours (`Block Kinds View.csv`), blaster position on the camera (`PrefabBuilder` → `weaponOffset`). Nothing visual was checked by eye.
+- **Judge the feel.** The on-screen checks of 30/11 and 1/12 confirmed behaviour, not feel. Play a match and adjust: menu layout, camera feel, mouse sensitivity (`Player.csv` → Look Sensitivity), colours (`Block Kinds View.csv`), blaster position on the camera (`PrefabBuilder` → `weaponOffset`).
 - **Create the private exam repo** and push `final` to it (`Docs/Final/00-MasterPlan.md` §12.1, corrected). The course allows AI-assisted code as long as Ian owns what he delivers (Ian, 2/12; §14, item 12).
 - **One unexplained stall (28/11):** not reproduced on 30/11 in 20 short matches and one 3-minute match. In one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
-- Files in chat: the transfer is tested, the Unity buttons are not (View png/jpg and especially **Play mp3** in a Windows build need a manual check).
+- Files in chat: the transfer is tested, and saving and viewing files were seen on screen (30/11). **Play mp3** in a Windows build still needs a manual check: there was no mp3 encoder to make a test file.
 - The user guide has no screenshots yet; add a few English ones if you want them.
-- O6: the Unity menu's **Replays** list was compiled but not clicked. `Reconnect Window` is now 120 by default; set it to 0 and restart the matchmaker to show the mandatory 5 s rule.
+- O6: the Unity menu's **Replays** list was seen on screen (D12, 1/12); a download from it in a Unity client is not recorded. `Reconnect Window` is now 120 by default; set it to 0 and restart the matchmaker to show the mandatory 5 s rule.
 
 - Read `Docs/Final/00-MasterPlan.md` §17 to see how each `Reply.txt` point was applied.
 - **Steam on two PCs**, also with the internet unplugged (it passed on one PC on 30/11). To test the relay alone, start `RelayServer.Steam.exe --port 15800 --player-names A,B`, then two `SyncLab.exe --mode client --authority client --transport steam --port 15800 --suite relay-owner --name A` / `relay-observer --name B`. Same on two PCs with `--address <server IP>`, once with the internet unplugged.
