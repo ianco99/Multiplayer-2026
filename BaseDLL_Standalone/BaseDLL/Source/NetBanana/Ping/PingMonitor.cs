@@ -77,7 +77,7 @@ namespace NetBanana.Ping
                 }
                 else
                 {
-                    NetworkService.OnConnectionLost($"No ping from the server for {settings.ClientTimeout} s");
+                    NetworkService.OnConnectionLost($"no ping from the server for {settings.ClientTimeout} s");
                 }
             }
         }

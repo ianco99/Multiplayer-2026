@@ -165,7 +165,8 @@ namespace NetBanana.Sync
         {
             for (int i = 0; i < rootIDs.Count; i++)
             {
-                PushFullState(rootIDs[i], target);
+                if (NetworkAuthority.IsLocalAuthority(rootIDs[i]))
+                    PushFullState(rootIDs[i], target);
             }
         }
 

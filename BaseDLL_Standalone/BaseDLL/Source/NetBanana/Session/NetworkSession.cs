@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using ianco99.ToolBox.Services;
+using NetBanana.Authority;
 using NetBanana.Connections;
 using NetBanana.Packets;
 using NetBanana.Sync;
@@ -9,7 +10,7 @@ namespace NetBanana.Session
 {
     public sealed class NetworkSession
     {
-        public const int NO_CLIENT = int.MinValue;
+        public const int NO_CLIENT = NetworkAuthority.NO_CLIENT_ID;
 
         private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
 

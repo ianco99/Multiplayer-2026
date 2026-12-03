@@ -23,11 +23,11 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 |---|---|---|
 | 1. Headless tests of the real game (`SyncLab --mode gameplay`) | ✅ | reproduced most of the bugs below on the old code; the table says how each one was checked |
 | 2. BaseDLL and console fixes | ✅ | unit 37/37 (seeds 1 and 42) and the regression script (`net-basic` UDP/TCP, replay, client timeout, late server, matchmaker + relay, banned name) |
-| 3. Game and UI fixes | 🟡 | compiled in Unity, D6 included; the UI fixes still need the visual check |
-| 4. Unity setup, three builds, `playtest.ps1` | 🟡 | setup and builds succeeded. All three builds were rebuilt with D6 and the final `BaseDLL.dll` (SHA-256 starts with `f4f075e8`). `playtest.ps1` parses but has not been run; **its first run needs `-Repack`**, because `Release/staging` still has the old builds |
-| 5. Automated runs, stall check, Steam on one PC | 🟡 | results below; two Steam matches in a row from one Unity client are part of step 6 |
-| 6. Visual check | ⬜ | postponed by Ian (30/11); see Pending |
-| 7. Package v0.9 | 🟡 | postponed by Ian (30/11) until after step 6. `-SkipZip` works; the zips, the final run from them and the local tag are still to do |
+| 3. Game and UI fixes | 🟡 | A3, D1–D9, D11, D12, D14 and D15 seen on screen (A3 and D1–D8 on earlier builds). D10 and D13 are compiled but not seen. D16 passed on the Unity server (2/12) but has not been seen on screen |
+| 4. Unity setup, three builds, `playtest.ps1` | 🟡 | 2/12: all three builds rebuilt with library `d857e8d1` (the plugin and all three builds match). `playtest.ps1 -Authority Server -Repack` last worked on 30/11; `Release/staging` is older than these fixes |
+| 5. Automated runs, stall check, Steam on one PC | 🟡 | 2/12, library `d857e8d1`: every automated run passed, Steam included, on one PC (see 2/12 below). Two Steam matches in a row from one Unity client passed on one PC on 30/11; not repeated on the current code |
+| 6. Visual check | 🟡 | partly done; results and what is left are below |
+| 7. Package v0.9 | ⬜ | not started: no new package, commit or tag. `-SkipZip` works |
 
 ### Bugs found and fixed
 
@@ -55,10 +55,30 @@ Legend: ✅ done and verified · 🟡 written, partly verified · ⬜ not starte
 | **C6** | **On Steam, the last messages were thrown away on disconnect** | **quitting paused the match; a banned player only saw "connection lost"** (reproduced after the other fixes) | quit and ban correct, 3 of 3 each |
 | D1–D5 | Chat reopening after Enter, locked cursor on the end screen, buttons counting as typing, images not shown automatically, spectator camera moving while typing | found by reading the code | fixed; need the visual check |
 | D6 | The chat's file box covered the buff timer | found by reading the code | the timer is now above the ammo, at the bottom right; compiled, not seen on screen |
+| D7 | The weapon was magenta and far too big | seen on screen | dark grey, smaller and lower; seen on screen |
+| D8 | Esc while typing left the player stuck, and later keys could go into the chat | seen on screen | seen on screen |
+| D9 | `\n` or `\t` in a path showed as a line break or tab | seen on screen (`\n`) | `C:\new\test\nothing.png` shows correctly on screen |
+| D10 | A dead player's gun stayed floating | seen on screen | compiled, not seen on screen |
+| D11 | The power-up was white | seen on screen | yellow, seen up close |
+| D12 | A long menu message covered the replay list | seen on screen | a three-line message fits above it, seen on screen |
+| D13 | While a client-authority match was being restored, the HUD could show "Client -2147483648 disconnected" | found by reading the code | "Restoring the match"; compiled, not seen on screen |
+| D14 | If both players dropped, the end screen would name the winner "Client -2147483648" | found by reading the code | "Nobody wins", seen on screen by a spectator |
+| D15 | The chat deleted the image on screen before decoding the next one, so a corrupt image left no valid preview | found by reading the code | the last good image stays and the chat reports the error, seen on screen |
+| **D16** | **In server authority, coming back from a disconnect could fire, jump, reload or switch weapon on its own.** The new client's counters restart at 0, and the server took any change as a key press | **reproduced on the Unity server (`busy-return`): rifle 1/2, a 1.31 m jump and 2 rejected actions. First noticed in the Unity client: 9/12 became 8/12** | counters now count only when they go up. `busy-return` on the Unity server passed 6/6 (2/12); not seen on screen yet |
+| C7 | Closing a TCP server could crash its accept thread | found by reading the code | the listener is never null, and closing it is handled. The TCP tests pass, but the exact timing was not reproduced |
 | E1 | `NetworkSettings` never read its table | limits only in code | client, relay, matchmaker and Unity server all use `Network.csv`; tested with changed limits |
 | E2 | v0.9 defaults | UDP, reconnect window 0 | TCP, 120 s, database. With no flag the matchmaker uses TCP. Still to check: a server started from the packaged defaults gets the 120 s window. Window 0 tested: the other player wins 5.1 s after the kill |
 
-Also changed: the requested weapon is now sent before the switch counter, in order, so a switch never uses the old weapon; requests made during a pause are dropped; and `BaseDLL.dll` no longer contains the Git commit hash, so packaging leaves the repo clean.
+Also changed: the requested weapon is now sent before the switch counter, in order, so a switch never uses the old weapon; requests made during a pause are dropped.
+
+**Correction (E3):** S5 first said that `BaseDLL.dll` no longer contained the commit hash. Source Link still put it in the debug file, so the DLL still changed with every commit. Source Link is now off, and two forced rebuilds matched. A forced rebuild on 2/12 matched again. **Still to do: rebuild after the next commit and compare the hashes.**
+
+Changed on 1/12 after a review of the S5 code, to make it simpler:
+- `SessionController`: one method sets the restoring client in both places, sending the requested state is its own method, and the extra list is gone. "No client" is now one value.
+- The `Downloads\NetBanana` path is defined once, in `ClientSession` (it was in three classes).
+- `PlayerView`, `ArenaGameplayView` and the weapon trigger state no longer repeat the same code. As a result, the menu no longer says "ServerShutdown" after a normal match (seen on screen).
+- SyncLab: `LabGameplayRunner` picks its suite from a table, the two cadence checks share one method, and waiting is `WaitSeconds`.
+- With D16: the client sends no input until its own player is ready, and the server sends full state only for objects it owns (a returning client rejected 22 messages it did not need). Chat file rows are darker, and menu counts read correctly for 1. The first two passed the 2/12 run (the returning client rejected 0 messages); the chat rows and menu counts still need the visual check.
 
 ### Automated results
 
@@ -74,7 +94,7 @@ Also changed: the requested weapon is now sent before the switch counter, in ord
 
 Other earlier checks rerun through the TCP matchmaker, all passed: `spectate` on the Unity server (10/10), killed client and reconnect on the Unity server over UDP and over Steam (6/6 + 7/7 each), `mm-queued` for both authorities, `mm-duplicate`, `mm-banned`, `mm-replays` after a stored match, `close 1`, and the `restore-*` cube suites (7/7 + 9/9).
 
-After the last rebuild (30/11, UDP game servers, no windows), all passed:
+After the D6 rebuild (30/11, UDP game servers, no windows), all passed:
 
 | Check | Result |
 |---|---|
@@ -84,13 +104,41 @@ After the last rebuild (30/11, UDP game servers, no windows), all passed:
 | `spectate`; killed client and reconnect | 10/10; 6/6 + 7/7 |
 | `mm-queued` for both authorities, `mm-duplicate`, `mm-banned`, `mm-replays`, `close 1`, `restore-*` cube | passed (cube 7/7 + 9/9) |
 
-**Not rerun on the rebuilt builds:** Steam (it was not running). These checks do not cover what the client draws.
+Steam was rerun later the same day, once Steam was running (2/12 below). These checks do not cover what the client draws.
+
+### Results after the visual fixes (30/11 and 1/12)
+
+| Build | What ran | Result |
+|---|---|---|
+| Both rebuilds on 30/11 | bots: full match, `server-rules` in both positions, 3 TCP matchmaker matches. Second rebuild only: 3 Steam matches | all passed |
+| 1/12, library `ba9e61f5` (before D16's fix) | `s5_all_headless`: every gameplay suite (Steam included), quit and ban on UDP, TCP and Steam, connection tests and the regression script | **199 passed, 0 failed** |
+| 1/12, library `ba9e61f5` (before D16's fix) | `s5_all_bots`: Unity server, 3 UDP and 3 Steam matches, spectate, reconnect over UDP and Steam, queue, bans, replays, `close 1`, cube restore | **112 passed, 0 failed** |
+| 1/12, library `ba9e61f5`, new `busy` + `busy-return` suites | the returning player must do nothing on its own | **3 checks failed** (this is D16) |
+| 1/12, library `d857e8d1` (current code) | nothing: the run was stopped for low memory during the Unity build, before any test started | **not run** |
+| 2/12, library `d857e8d1` (current code), all three builds rebuilt | `busy` + `busy-return`, then `s5_all_bots` and `s5_all_headless` without their Steam parts | busy 10 passed; bots 235 passed, 0 failed; headless 260 passed, 6 failed, then all 19 checks of the failed scenarios passed on a rerun (below). These totals add every bot's summary, so they are not comparable with the 1/12 totals |
+| 2/12, library `d857e8d1`, same builds, Steam running | `goodbye-quit-steam`, `goodbye-banned-steam`, `restore-steam`, `late-steam`; 3 Steam matches through the TCP matchmaker on the Unity server; killed client and reconnect on the Unity server over Steam | **151 passed, 0 failed**: goodbyes 6 + 7, restore 7 + 8, late server 4 + 4, matches 17/17 for all six bots (3 servers exited with code 0), reconnect 6 + 7 |
+
+**Failures on 2/12:** `returncrash`, `goodbye-quit-tcp` and `goodbye-banned-tcp` (all on the SyncLab TCP server) failed because that lab server keeps its bans in one shared file, `%TEMP%\synclab_banned_users.txt`, and the 1/12 run's `goodbye-banned-tcp` had banned Dex for good. With Dex removed from the file, the three scenarios passed (19 of 19), and Dex was removed again afterwards. Fixed the same day: the lab server now uses one ban file per port, `%TEMP%\synclab_banned_users_<port>.txt`, emptied when it starts. With Dex banned on one port, `returncrash`, `goodbye-quit-tcp` and `goodbye-banned-tcp` passed on that same port, and the regression script passed. The old shared file was deleted. Free memory never went below 7.2 GB (Unity build peak).
+
+**Failures on 30/11:**
+- A Steam bot against a Unity client failed two of its 16 checks (no damage, no first kill). The Unity player was probably behind cover, but this was not proven. Three full Steam bot matches then passed 17/17 for all six bots.
+- The next bot failed its pairing check because Claude clicked too early. The retry passed.
+
+**Seen on screen:**
+- **30/11:** the two-player server-authority match, rejection messages, the firing limit, chat, saving and viewing files, end screens, replays, the power-up and its timers, tall covers, the pause and a bot's reconnect, spectating, the ban notice, and both missing-matchmaker errors. Two Steam matches in a row from one Unity client passed on one PC. In client authority, two Unity clients started at opposite ends and saw each other.
+- **1/12 (library `ba9e61f5`):** D9, D11, D12, D14, D15, the clean menu after a match, right-click look as a spectator, the spectator's pause message, and **Reconnect from a Unity client in server authority**. Position, view and HP came back; the ammo did not, because of D16.
+
+**Two things went wrong on 1/12:**
+- **Low memory:** the system stopped the Unity rebuild and its tests. Some processes were still running, so Claude closed them after checking that each one belonged to that run. The run must not be started again unless Ian asks.
+- **A refused check was not respected:** the check before opening a window refused (input 86 s earlier, just as Claude finished closing the build's processes). Claude's command kept going and opened a game window, a bot, a matchmaker and, through it, a server. No input was sent to the game. Claude closed all of them, and stopped the windowed work.
+
+**Input seen around Claude's own actions:** launching or closing a game window, bringing one forward, and Unity builds ending. Opening a window did not always register. The cause is not proven. The check was never loosened; earlier refusals were followed by two idle minutes.
 
 ### Pending
 
-- Step 6, the visual check: every row of the plan's table (D1–D6, reconnect in both authorities) and two Steam matches in a row from one Unity client. It needs Ian's go, Steam logged in, Unity closed, and the PC unlocked and free for about 1 hour (estimate). Any fix it leads to needs another rebuild and bot run.
+- Step 6, the rest of the visual check: in client authority, two Unity clients damaging each other, then the pause and a reconnect; on the new build, the Unity client's **Reconnect** in server authority (ammo must not change); D10, D13 and the darker file rows. It needs Ian's go, Steam logged in, Unity closed, and the PC unlocked and free. Retake the guide screenshots on the final build.
 - Step 7: add the guide screenshots, regenerate the PDF, package, and run all four combinations from the unzipped package. That run opens windows for about 20 minutes (estimate). Check that the packaged defaults give the 120 s window. Create the local tag `v0.9-mandatory` only if all four pass.
-- C5 test note: the server windows and one guarded click in each test console were used without first checking that nobody was at the PC. The driving script for step 6 has a guard that stops it when it detects input it did not send. For 20 ms after each of its own inputs, it can miss someone else's, but it still catches the next one. It also checks that the game is under the cursor before each click or shot, and that the game is in front before each key press and during holds. After stopping early, it waits for 2 idle minutes again before its next run. Tested without sending input: it compiles, and it refused to start while someone was using the PC. The input code has not been run.
+- C5 test note: the server windows and one guarded click in each test console were used without first checking that nobody was at the PC. The driving script now has a guard, and its input code has been used on 30/11 and 1/12. For 20 ms after each of its own inputs, it can miss someone else's, but it still catches the next one. Window launches must run only if the check passes (do not chain the commands with `;`).
 
 ### Known limits
 
@@ -153,12 +201,15 @@ After the last rebuild (30/11, UDP game servers, no windows), all passed:
 - 2026-11-28 — M7: `Docs/Final/Explained/` (packets and delivery, sync graph, RPC, factory and authority, session/chat/replay, matchmaker/servers/Steam, game MVC, handshake/encryption/transports, SyncLab guide). Project `CLAUDE.md` rewritten for the new layout.
 - 2026-11-30 — S5: read the game again against the PDF, added headless tests of the real game, and fixed the bugs listed in the S5 section. The worst were both players spawning on the same spot in client authority (B6) and Steam dropping goodbye messages (C6). Steam clients connected for the first time.
 - 2026-11-30 — S5: fixed D6, rebuilt the three Unity builds with the final `BaseDLL.dll`, and reran the bots and the other checks without Steam (all passed). Ian postponed the visual check and the v0.9 package.
+- 2026-12-01 — S5: reviewed and simplified the S5 code; 199 headless and 112 bot checks passed. The visual check confirmed D9, D11, D12, D14 and D15, and found D16 (a player could act on its own after reconnecting), which was then reproduced. Its fix is compiled but not tested: the rebuild was stopped for low memory.
+- 2026-12-02 — S5: Ian freed disk space (16 GB on C:) and confirmed the course's AI policy. Rebuilt the three Unity builds with library `d857e8d1` and ran every automated check without Steam: D16 passed on the Unity server, and everything passed once a stale test ban was cleared. Steam checks not run (Steam was not running).
+- 2026-12-02 — S5: with Steam running, the Steam checks passed on the current code (151 of 151, one PC): quit and ban notices, client-authority restore, a relay started 15 s late, 3 matchmaker matches and a reconnect on the Unity server.
+- 2026-12-02 — SyncLab: the lab server's ban file is now one per port, emptied at start, so a ban from an earlier run can no longer fail later runs.
 
 ## Needs Ian
 
 - **Look at the game.** Open the project, run `Shooter/Set Up Everything` if the prefabs/scenes are missing, then play: menu layout, camera feel, mouse sensitivity (`Player.csv` → Look Sensitivity), colours (`Block Kinds View.csv`), blaster position on the camera (`PrefabBuilder` → `weaponOffset`). Nothing visual was checked by eye.
-- **Free some space on C:.** It had 2.2 GB left after the last rebuild (2026-11-30). The zips need about 0.4 GB, and unzipping them for the final run needs about 0.9 GB.
-- **Create the private exam repo** and push `final` to it (`Docs/Final/00-MasterPlan.md` §12.1, corrected). Before that push, check the course's policy on AI-assisted code (§14, item 12).
+- **Create the private exam repo** and push `final` to it (`Docs/Final/00-MasterPlan.md` §12.1, corrected). The course allows AI-assisted code as long as Ian owns what he delivers (Ian, 2/12; §14, item 12).
 - **One unexplained stall (28/11):** not reproduced on 30/11 in 20 short matches and one 3-minute match. In one run the Unity server stopped sending for > 3 s a few seconds into the match (both clients timed out); it did not happen again in four runs. That run sent the server log through the matchmaker's stdout pipe (`-logFile -`); the later runs used a log file. If it shows up again, check whether the matchmaker's log pipe is involved.
 - Files in chat: the transfer is tested, the Unity buttons are not (View png/jpg and especially **Play mp3** in a Windows build need a manual check).
 - The user guide has no screenshots yet; add a few English ones if you want them.

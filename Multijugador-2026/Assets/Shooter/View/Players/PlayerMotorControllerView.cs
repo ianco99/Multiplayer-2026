@@ -81,11 +81,12 @@ namespace Shooter.View.Players
             if (isGrounded && motorState.verticalSpeed < 0f)
                 motorState.verticalSpeed = GROUNDED_STICK_SPEED;
 
-            if (input != null && input.JumpSequence != motorState.lastJumpSequence)
+            if (input != null)
             {
+                bool isJumpRequested = input.JumpSequence > motorState.lastJumpSequence;
                 motorState.lastJumpSequence = input.JumpSequence;
 
-                if (canAct && isGrounded)
+                if (isJumpRequested && canAct && isGrounded)
                     motorState.verticalSpeed = playerData.jumpSpeed * player.JumpMultiplier;
             }
 

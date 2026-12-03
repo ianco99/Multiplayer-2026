@@ -28,6 +28,12 @@ namespace Shooter.View.UI
             }
         }
 
+        private void OnInputFieldEnded(TMP_InputField inputField)
+        {
+            if (inputField.wasCanceled)
+                ClearSelection();
+        }
+
         public Canvas CreateCanvas(string name, Transform parent, int sortingOrder)
         {
             GameObject canvasObject = new GameObject(name);
@@ -70,6 +76,7 @@ namespace Shooter.View.UI
             text.alignment = alignment;
             text.raycastTarget = false;
             text.textWrappingMode = TextWrappingModes.Normal;
+            text.parseCtrlCharacters = false;
             return text;
         }
 
@@ -108,6 +115,7 @@ namespace Shooter.View.UI
             inputField.textComponent = text;
             inputField.placeholder = placeholder;
             inputField.pointSize = fontSize;
+            inputField.onEndEdit.AddListener((string editedText) => OnInputFieldEnded(inputField));
             return inputField;
         }
 

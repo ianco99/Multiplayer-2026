@@ -22,6 +22,8 @@ namespace SyncLab.Network
         private const string BANNED_TERM = "badword";
         private const float CUBE_SPEED = 1f;
         private const float MATCH_END_GRACE_SECONDS = 2f;
+        private const string BAN_FILE_NAME_PREFIX = "synclab_banned_users_";
+        private const string BAN_FILE_EXTENSION = ".txt";
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
@@ -56,7 +58,7 @@ namespace SyncLab.Network
 
                 RelayForwarder.SetEnabled(authority == NetworkAuthorityMode.ClientAuthoritative);
                 ChatModerator.BannedTermsFilter.SetTerms(new string[] { BANNED_TERM });
-                BanRegistry.SetFilePath(Path.Combine(Path.GetTempPath(), "synclab_banned_users.txt"));
+                BanRegistry.SetFilePath(StartEmptyBanFile());
                 SessionController.Configure(arguments.Players, new List<string>(), arguments.ReconnectWindowSeconds, MATCH_END_GRACE_SECONDS, "Lab");
                 EventBus.Subscribe<PeerAdmittedEvent>(OnPeerAdmitted);
 
@@ -91,6 +93,16 @@ namespace SyncLab.Network
 
             if (NetworkFactory.TryGetModel(networkID, out object model))
                 ((LabCubeModel)model).SetLabel($"cube for {peerAdmittedEvent.name}");
+        }
+
+        private string StartEmptyBanFile()
+        {
+            string banFilePath = Path.Combine(Path.GetTempPath(), $"{BAN_FILE_NAME_PREFIX}{arguments.Port}{BAN_FILE_EXTENSION}");
+
+            if (File.Exists(banFilePath))
+                File.Delete(banFilePath);
+
+            return banFilePath;
         }
     }
 }

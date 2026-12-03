@@ -77,7 +77,7 @@ namespace Shooter.View.UI
             uiFactory.CreateButton(root, "Replays", new Vector2(0.28f, 0.08f), new Vector2(0.45f, 0.16f), BODY_FONT, OnReplaysClicked);
 
             statusText = uiFactory.CreateText(root, "Status", new Vector2(0.5f, 0.66f), new Vector2(0.95f, 0.73f), BODY_FONT, TextAlignmentOptions.TopLeft);
-            matchList = uiFactory.CreateRect(root, "Matches", new Vector2(0.5f, 0.1f), new Vector2(0.95f, 0.64f));
+            matchList = uiFactory.CreateRect(root, "Matches", new Vector2(0.5f, 0.1f), new Vector2(0.95f, 0.61f));
             RefreshTransportLabel();
         }
 

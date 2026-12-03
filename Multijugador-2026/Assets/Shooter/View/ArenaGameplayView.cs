@@ -194,30 +194,23 @@ namespace Shooter.View
 
         private void OnDisconnectedByServer(in DisconnectedByServerEvent disconnectedByServerEvent)
         {
-            string text = $"Disconnected by the server ({(DisconnectReason)disconnectedByServerEvent.reason}) {disconnectedByServerEvent.text}";
-            ClientSession.SetLastMessage(text);
-
-            if (hudView != null && !NetworkService.Session.HasEnded)
-                hudView.ShowDisconnect(text);
-
-            ShowConnectionClosed(text);
+            ShowConnectionClosed($"Disconnected by the server ({(DisconnectReason)disconnectedByServerEvent.reason}) {disconnectedByServerEvent.text}");
         }
 
         private void OnConnectionLost(in ConnectionLostEvent connectionLostEvent)
         {
-            string text = "Lost connection to the server";
-            ClientSession.SetLastMessage(text);
-
-            if (hudView != null && !NetworkService.Session.HasEnded)
-                hudView.ShowDisconnect(text);
-
-            ShowConnectionClosed(text);
+            ShowConnectionClosed("Lost connection to the server");
         }
 
         private void ShowConnectionClosed(string text)
         {
             if (NetworkService.Session.HasEnded)
                 return;
+
+            ClientSession.SetLastMessage(text);
+
+            if (hudView != null)
+                hudView.ShowDisconnect(text);
 
             SessionView sessionView = GetComponentInChildren<SessionView>();
 

@@ -247,7 +247,7 @@ namespace NetBanana.Session
         private void InterruptRestore(int clientID, DisconnectReason reason)
         {
             bool isReturningClient = session.RestoringClientID == clientID;
-            ClearRestore();
+            SetRestoringClient(NetworkSession.NO_CLIENT);
             ClearFullStateRequests();
 
             if (isReturningClient && NetworkService.IsAbrupt(reason))
@@ -305,8 +305,7 @@ namespace NetBanana.Session
                 return;
             }
 
-            session.SetRestoringClient(clientID);
-            NetworkAuthority.SetRestoringClient(clientID);
+            SetRestoringClient(clientID);
             SendFullStateTo(clientID);
             NetBananaConsole.Log($"Client {clientID} reconnected, waiting for the remaining client to send the state");
         }
@@ -367,7 +366,7 @@ namespace NetBanana.Session
 
             if (session.RestoringClientID == requesterClientID)
             {
-                ClearRestore();
+                SetRestoringClient(NetworkSession.NO_CLIENT);
                 session.SetPhase(SessionPhases.PLAYING);
                 EventBus.Raise<MatchResumedEvent>(requesterClientID);
                 NetBananaConsole.Log($"Client {requesterClientID} restored, match resumed");
@@ -376,10 +375,10 @@ namespace NetBanana.Session
             StartNextFullStateRequest();
         }
 
-        private void ClearRestore()
+        private void SetRestoringClient(int clientID)
         {
-            session.SetRestoringClient(NetworkSession.NO_CLIENT);
-            NetworkAuthority.SetRestoringClient(NetworkAuthority.NO_CLIENT_ID);
+            session.SetRestoringClient(clientID);
+            NetworkAuthority.SetRestoringClient(clientID);
         }
 
         private void ClearFullStateRequests()
@@ -420,47 +419,42 @@ namespace NetBanana.Session
 
         private void TickClient()
         {
-            bool isRestoreKnown = session.RestoringClientID == NetworkAuthority.LocalClientID || session.IsPlaying || session.HasEnded;
+            bool isRestoringLocalClient = session.RestoringClientID == NetworkAuthority.LocalClientID;
 
-            if (isAwaitingRestore && !isRestoreKnown)
+            if (isAwaitingRestore && !isRestoringLocalClient && !session.IsPlaying && !session.HasEnded)
                 return;
 
             isAwaitingRestore = false;
-            NetworkAuthority.SetRestoringClient(session.RestoringClientID == NetworkSession.NO_CLIENT ? NetworkAuthority.NO_CLIENT_ID : session.RestoringClientID);
+            NetworkAuthority.SetRestoringClient(session.RestoringClientID);
+            int requesterClientID = session.FullStateRequestedForClientID;
 
-            if (session.RestoringClientID == NetworkAuthority.LocalClientID)
+            if (isRestoringLocalClient || requesterClientID == lastHandledFullStateRequest)
                 return;
 
-            int request = session.FullStateRequestedForClientID;
+            lastHandledFullStateRequest = requesterClientID;
 
-            if (request == lastHandledFullStateRequest)
+            if (requesterClientID == NetworkSession.NO_CLIENT || requesterClientID == NetworkAuthority.LocalClientID || NetworkAuthority.LocalRole != PeerRole.Player)
                 return;
 
-            lastHandledFullStateRequest = request;
+            SendRequestedState(requesterClientID);
+        }
 
-            if (request == NetworkSession.NO_CLIENT || request == NetworkAuthority.LocalClientID || NetworkAuthority.LocalRole != PeerRole.Player)
-                return;
-
+        private void SendRequestedState(int requesterClientID)
+        {
             PeerRegistry.CollectAdmitted(peersBuffer);
 
             if (peersBuffer.Count == 0)
                 return;
 
             IReadOnlyList<uint> rootIDs = SnapshotTaker.RootIDs;
-            List<uint> gameRootIDs = new List<uint>();
 
             for (int i = 0; i < rootIDs.Count; i++)
             {
                 if (rootIDs[i] >= NetworkFactory.FIRST_SPAWNED_NETWORK_ID)
-                    gameRootIDs.Add(rootIDs[i]);
+                    SnapshotTaker.PushFullState(rootIDs[i], peersBuffer[0]);
             }
 
-            for (int i = 0; i < gameRootIDs.Count; i++)
-            {
-                SnapshotTaker.PushFullState(gameRootIDs[i], peersBuffer[0]);
-            }
-
-            session.ConfirmStateSent(request);
+            session.ConfirmStateSent(requesterClientID);
         }
     }
 }

@@ -134,10 +134,7 @@ namespace NetBanana.Transport
             }
 
             if (listener != null)
-            {
                 listener.Stop();
-                listener = null;
-            }
 
             for (int i = 0; i < clients.Count; i++)
             {
@@ -209,7 +206,7 @@ namespace NetBanana.Transport
                 {
                     return;
                 }
-                catch (ObjectDisposedException)
+                catch (InvalidOperationException)
                 {
                     return;
                 }
@@ -268,9 +265,6 @@ namespace NetBanana.Transport
                 }
             }
             catch (IOException)
-            {
-            }
-            catch (ObjectDisposedException)
             {
             }
             catch (InvalidOperationException)

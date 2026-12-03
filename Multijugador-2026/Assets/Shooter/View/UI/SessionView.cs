@@ -1,10 +1,9 @@
-using System;
-using System.IO;
 using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Authority;
 using NetBanana.Connections;
 using NetBanana.Session;
+using Shooter.Architecture.Client;
 using Shooter.Architecture.Client.Events;
 using Shooter.Architecture.Models;
 using Shooter.View.Network;
@@ -19,13 +18,13 @@ namespace Shooter.View.UI
         private const int SORTING_ORDER = 30;
         private const float TITLE_FONT = 64f;
         private const float BODY_FONT = 30f;
-        private const string DOWNLOADS_FOLDER_NAME = "Downloads";
-        private const string REPLAYS_FOLDER_NAME = "NetBanana";
+        private const string NO_WINNER_NAME = "Nobody";
 
         private static readonly Color overlayColor = new Color(0f, 0f, 0f, 0.75f);
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private ClientSession ClientSession => ServiceProvider.Instance.GetService<ClientSession>();
 
         private NetworkSession session;
         private Canvas canvas;
@@ -34,8 +33,6 @@ namespace Shooter.View.UI
         private TextMeshProUGUI detailText;
         private TextMeshProUGUI replayText;
         private Button downloadButton;
-
-        private static string DownloadsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), DOWNLOADS_FOLDER_NAME, REPLAYS_FOLDER_NAME);
 
         public void Bind(uint networkID, object model)
         {
@@ -86,7 +83,7 @@ namespace Shooter.View.UI
             endPanel.gameObject.SetActive(true);
             downloadButton.gameObject.SetActive(NetworkAuthority.LocalRole != PeerRole.ReplayViewer);
             bool isWinner = session.WinnerClientID == NetworkAuthority.LocalClientID;
-            string winnerName = session.NameOf(session.WinnerClientID);
+            string winnerName = session.WinnerClientID == NetworkSession.NO_CLIENT ? NO_WINNER_NAME : session.NameOf(session.WinnerClientID);
             titleText.text = NetworkAuthority.LocalRole == PeerRole.Player ? (isWinner ? "Victory" : "Defeat") : $"{winnerName} wins";
             detailText.text = $"{winnerName} won: {EndReasonText(session.EndReason)}";
         }
@@ -113,7 +110,7 @@ namespace Shooter.View.UI
 
         private void OnDownloadClicked()
         {
-            EventBus.Raise<ReplayDownloadRequestedEvent>(DownloadsFolder);
+            EventBus.Raise<ReplayDownloadRequestedEvent>(ClientSession.DownloadsFolder);
         }
 
         private void OnMenuClicked()

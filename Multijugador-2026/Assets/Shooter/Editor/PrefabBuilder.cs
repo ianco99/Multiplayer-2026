@@ -13,6 +13,8 @@ namespace Shooter.Editor
         private const string MATERIALS_FOLDER = "Assets/Resources/Materials";
         private const string BASE_MATERIAL_PATH = "Assets/Resources/Materials/Base.mat";
         private const string TRACER_MATERIAL_PATH = "Assets/Resources/Materials/Tracer.mat";
+        private const string BLASTER_MATERIAL_PATH = "Assets/Resources/Materials/Blaster.mat";
+        private const string BANANA_MATERIAL_PATH = "Assets/Resources/Materials/Banana.mat";
         private const string BANANA_MODEL_PATH = "Assets/Models/item-banana.fbx";
         private const string BLASTER_MODEL_PATH = "Assets/Models/blaster-a.fbx";
         private const string LIT_SHADER_NAME = "Universal Render Pipeline/Lit";
@@ -21,12 +23,14 @@ namespace Shooter.Editor
         private const float DEFAULT_CAPSULE_RADIUS = 0.5f;
         private const float DEFAULT_EYE_HEIGHT = 1.6f;
         private const float BANANA_SCALE = 2f;
-        private const float BLASTER_SCALE = 1.5f;
+        private const float BLASTER_SCALE = 0.6f;
         private const float TRACER_WIDTH = 0.05f;
         private const float CAPSULE_CENTER_FACTOR = 0.5f;
         private const int TRACER_POINT_COUNT = 2;
 
-        private static readonly Vector3 weaponOffset = new Vector3(0.3f, -0.25f, 0.45f);
+        private static readonly Vector3 weaponOffset = new Vector3(0.25f, -0.2f, 0.55f);
+        private static readonly Color blasterColor = new Color(0.25f, 0.28f, 0.34f);
+        private static readonly Color bananaColor = new Color(1f, 0.85f, 0.2f);
 
         [MenuItem("Shooter/Build Prefabs", false, 10)]
         public static void BuildPrefabs()
@@ -37,9 +41,11 @@ namespace Shooter.Editor
 
             Material baseMaterial = CreateMaterial(BASE_MATERIAL_PATH, LIT_SHADER_NAME, Color.white);
             Material tracerMaterial = CreateMaterial(TRACER_MATERIAL_PATH, UNLIT_SHADER_NAME, Color.yellow);
+            Material blasterMaterial = CreateMaterial(BLASTER_MATERIAL_PATH, LIT_SHADER_NAME, blasterColor);
+            Material bananaMaterial = CreateMaterial(BANANA_MATERIAL_PATH, LIT_SHADER_NAME, bananaColor);
 
-            BuildPlayerPrefab(baseMaterial, tracerMaterial);
-            BuildPowerUpPrefab(baseMaterial);
+            BuildPlayerPrefab(baseMaterial, tracerMaterial, blasterMaterial);
+            BuildPowerUpPrefab(bananaMaterial);
             BuildComponentPrefab<SessionView>("SessionView");
             BuildComponentPrefab<ChatView>("ChatView");
 
@@ -48,7 +54,7 @@ namespace Shooter.Editor
             Debug.Log($"[Shooter] Prefabs written to {PREFABS_FOLDER}");
         }
 
-        private static void BuildPlayerPrefab(Material baseMaterial, Material tracerMaterial)
+        private static void BuildPlayerPrefab(Material baseMaterial, Material tracerMaterial, Material blasterMaterial)
         {
             GameObject root = new GameObject("Player");
             CharacterController characterController = root.AddComponent<CharacterController>();
@@ -73,6 +79,7 @@ namespace Shooter.Editor
             eyes.transform.SetParent(root.transform, false);
             eyes.transform.localPosition = new Vector3(0f, DEFAULT_EYE_HEIGHT, 0f);
             AttachModel(BLASTER_MODEL_PATH, eyes.transform, weaponOffset, BLASTER_SCALE);
+            ApplyMaterial(eyes.transform, blasterMaterial);
 
             GameObject tracerObject = new GameObject("Tracer");
             tracerObject.transform.SetParent(root.transform, false);
@@ -94,7 +101,7 @@ namespace Shooter.Editor
             SavePrefab(root, "Player");
         }
 
-        private static void BuildPowerUpPrefab(Material baseMaterial)
+        private static void BuildPowerUpPrefab(Material bananaMaterial)
         {
             GameObject root = new GameObject("PowerUp");
             GameObject visual = new GameObject("Visual");
@@ -105,8 +112,9 @@ namespace Shooter.Editor
                 GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 Object.DestroyImmediate(sphere.GetComponent<Collider>());
                 sphere.transform.SetParent(visual.transform, false);
-                sphere.GetComponent<MeshRenderer>().sharedMaterial = baseMaterial;
             }
+
+            ApplyMaterial(visual.transform, bananaMaterial);
 
             PowerUpView powerUpView = root.AddComponent<PowerUpView>();
             SerializedObject serializedView = new SerializedObject(powerUpView);
@@ -146,6 +154,16 @@ namespace Shooter.Editor
             }
 
             return true;
+        }
+
+        private static void ApplyMaterial(Transform parent, Material material)
+        {
+            Renderer[] renderers = parent.GetComponentsInChildren<Renderer>();
+
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                renderers[i].sharedMaterial = material;
+            }
         }
 
         private static Material CreateMaterial(string materialPath, string shaderName, Color color)

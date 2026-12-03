@@ -64,13 +64,11 @@ namespace Shooter.Architecture.Controllers
 
         private void HandleSwitch(PlayerModel player, PlayerInputModel input, ref TriggerState triggerState)
         {
-            if (input.SwitchSequence == triggerState.lastSwitchSequence)
-                return;
-
+            bool isRequested = input.SwitchSequence > triggerState.lastSwitchSequence;
             triggerState.lastSwitchSequence = input.SwitchSequence;
             int requestedWeaponIndex = input.RequestedWeaponIndex;
 
-            if (requestedWeaponIndex < 0 || requestedWeaponIndex >= player.WeaponCount || requestedWeaponIndex == player.CurrentWeaponIndex)
+            if (!isRequested || requestedWeaponIndex < 0 || requestedWeaponIndex >= player.WeaponCount || requestedWeaponIndex == player.CurrentWeaponIndex)
                 return;
 
             if (!player.IsGrounded)
@@ -84,10 +82,11 @@ namespace Shooter.Architecture.Controllers
 
         private void HandleReload(PlayerModel player, PlayerInputModel input, ref TriggerState triggerState)
         {
-            if (input.ReloadSequence == triggerState.lastReloadSequence)
-                return;
-
+            bool isRequested = input.ReloadSequence > triggerState.lastReloadSequence;
             triggerState.lastReloadSequence = input.ReloadSequence;
+
+            if (!isRequested)
+                return;
 
             if (player.IsGrounded)
             {
@@ -108,7 +107,7 @@ namespace Shooter.Architecture.Controllers
 
         private void HandleFire(uint playerNetworkID, PlayerModel player, PlayerInputModel input, ref TriggerState triggerState)
         {
-            bool isClicked = input.FireSequence != triggerState.lastFireSequence;
+            bool isClicked = input.FireSequence > triggerState.lastFireSequence;
             triggerState.lastFireSequence = input.FireSequence;
             int weaponIndex = player.CurrentWeaponIndex;
 
@@ -145,13 +144,10 @@ namespace Shooter.Architecture.Controllers
             public int lastFireSequence;
             public bool hasAnnouncedEmpty;
 
-            public TriggerState(PlayerInputModel input, int weaponCount)
+            public TriggerState(PlayerInputModel input, int weaponCount) : this()
             {
                 cooldownLeftByWeapon = new float[weaponCount];
-                lastReloadSequence = input.ReloadSequence;
-                lastSwitchSequence = input.SwitchSequence;
-                lastFireSequence = input.FireSequence;
-                hasAnnouncedEmpty = false;
+                DiscardRequests(input);
             }
 
             public void TickCooldowns(float deltaTime)

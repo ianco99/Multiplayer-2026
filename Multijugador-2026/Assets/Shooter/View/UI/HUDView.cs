@@ -108,11 +108,19 @@ namespace Shooter.View.UI
             if (session.Phase == SessionPhases.WAITING_FOR_PLAYERS)
                 statusText.text = roleText + $"Waiting for players ({session.CountConnected(PeerRole.Player)} connected)";
             else if (session.Phase == SessionPhases.PAUSED)
-                statusText.text = roleText + $"{session.NameOf(session.PausedForClientID)} disconnected. Waiting {session.ReconnectSecondsLeft} s";
+                statusText.text = roleText + PauseStatus(session);
             else if (session.Phase == SessionPhases.PLAYING)
                 statusText.text = roleText + PowerUpStatus();
             else
                 statusText.text = string.Empty;
+        }
+
+        private static string PauseStatus(NetworkSession session)
+        {
+            if (session.PausedForClientID == NetworkSession.NO_CLIENT)
+                return "Restoring the match";
+
+            return $"{session.NameOf(session.PausedForClientID)} disconnected. Waiting {session.ReconnectSecondsLeft} s";
         }
 
         private string PowerUpStatus()

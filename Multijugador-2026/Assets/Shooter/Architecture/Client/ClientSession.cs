@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using ianco99.ToolBox.Services;
 using NetBanana;
 using NetBanana.Handshake;
@@ -8,6 +10,9 @@ namespace Shooter.Architecture.Client
 {
     public sealed class ClientSession : IService
     {
+        private const string DOWNLOADS_FOLDER_NAME = "Downloads";
+        private const string NETBANANA_FOLDER_NAME = "NetBanana";
+
         public bool IsPersistance => true;
 
         private bool isConfigured;
@@ -44,6 +49,7 @@ namespace Shooter.Architecture.Client
         public bool HasReplayToWatch => !string.IsNullOrEmpty(replayToWatchPath);
         public string ReplayToWatchPath => replayToWatchPath;
         public string LastMessage => lastMessage;
+        public string DownloadsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), DOWNLOADS_FOLDER_NAME, NETBANANA_FOLDER_NAME);
 
         public ClientSession()
         {

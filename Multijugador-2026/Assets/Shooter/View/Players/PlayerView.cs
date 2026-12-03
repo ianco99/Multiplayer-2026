@@ -32,6 +32,7 @@ namespace Shooter.View.Players
         [SerializeField] private Color remoteColor = new Color(1f, 0.35f, 0.25f);
 
         private CharacterController characterController;
+        private Renderer[] weaponRenderers;
         private PlayerModel model;
         private uint networkID;
         private bool isLocal;
@@ -51,6 +52,7 @@ namespace Shooter.View.Players
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
+            weaponRenderers = eyes.GetComponentsInChildren<Renderer>();
         }
 
         public void Bind(uint networkID, object model)
@@ -108,7 +110,13 @@ namespace Shooter.View.Players
                 FollowModel();
 
             bodyRenderer.enabled = !isLocal && !model.IsDead;
-            float pitch = isLocal && PlayerRoster.TryGetLocalInput(out PlayerInputModel localInput) && localInput.HasLook ? localInput.Pitch : model.Pitch;
+
+            for (int i = 0; i < weaponRenderers.Length; i++)
+            {
+                weaponRenderers[i].enabled = !model.IsDead;
+            }
+
+            float pitch = TryGetLocalLook(out PlayerInputModel localInput) ? localInput.Pitch : model.Pitch;
             eyes.localRotation = Quaternion.Euler(pitch, 0f, 0f);
             UpdateTracer();
         }
@@ -116,7 +124,6 @@ namespace Shooter.View.Players
         private void FollowModel()
         {
             Vector3 targetPosition = new Vector3(model.PositionX, model.PositionY, model.PositionZ);
-            Quaternion targetRotation = Quaternion.Euler(0f, model.Yaw, 0f);
 
             if (!hasPlacedOnce || Vector3.Distance(transform.position, targetPosition) > TELEPORT_DISTANCE)
             {
@@ -125,12 +132,17 @@ namespace Shooter.View.Players
             }
 
             float blend = 1f - Mathf.Exp(-GameTables.Player.interpolationSpeed * Time.deltaTime);
-            Quaternion rotation = Quaternion.Slerp(transform.rotation, targetRotation, blend);
-
-            if (isLocal && PlayerRoster.TryGetLocalInput(out PlayerInputModel localInput) && localInput.HasLook)
-                rotation = Quaternion.Euler(0f, localInput.Yaw, 0f);
+            Quaternion rotation = TryGetLocalLook(out PlayerInputModel localInput)
+                ? Quaternion.Euler(0f, localInput.Yaw, 0f)
+                : Quaternion.Slerp(transform.rotation, Quaternion.Euler(0f, model.Yaw, 0f), blend);
 
             transform.SetPositionAndRotation(Vector3.Lerp(transform.position, targetPosition, blend), rotation);
+        }
+
+        private bool TryGetLocalLook(out PlayerInputModel localInput)
+        {
+            localInput = null;
+            return isLocal && PlayerRoster.TryGetLocalInput(out localInput) && localInput.HasLook;
         }
 
         private void OnShotEffectsPlayed(in ShotEffectsPlayedEvent shotEffectsPlayedEvent)

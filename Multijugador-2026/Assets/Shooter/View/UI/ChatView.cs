@@ -6,6 +6,7 @@ using ianco99.ToolBox.Events;
 using ianco99.ToolBox.Services;
 using NetBanana.Chat;
 using NetBanana.Chat.Events;
+using Shooter.Architecture.Client;
 using Shooter.View.Network;
 using TMPro;
 using UnityEngine;
@@ -25,16 +26,16 @@ namespace Shooter.View.UI
         private const int NO_FRAME = -1;
         private const float FILE_ROW_HEIGHT = 1f / MAX_FILE_ROWS;
         private const int PLACEHOLDER_TEXTURE_SIZE = 2;
-        private const string DOWNLOADS_FOLDER_NAME = "Downloads";
-        private const string NETBANANA_FOLDER_NAME = "NetBanana";
         private const string MP3_EXTENSION = ".mp3";
         private const string FILE_URI_PREFIX = "file:///";
 
         private static readonly string[] imageExtensions = new string[] { ".png", ".jpg", ".jpeg" };
+        private static readonly Color fileRowColor = new Color(0f, 0f, 0f, 0.85f);
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private ChatFileUploader ChatFileUploader => ServiceProvider.Instance.GetService<ChatFileUploader>();
         private ChatFileStore ChatFileStore => ServiceProvider.Instance.GetService<ChatFileStore>();
+        private ClientSession ClientSession => ServiceProvider.Instance.GetService<ClientSession>();
 
         private readonly List<string> lines = new List<string>();
         private readonly List<GameObject> fileRows = new List<GameObject>();
@@ -47,14 +48,12 @@ namespace Shooter.View.UI
         private TMP_InputField fileInputField;
         private RectTransform filesPanel;
         private RawImage previewImage;
+        private AspectRatioFitter previewFitter;
         private Texture2D previewTexture;
         private AudioSource audioSource;
         private UnityWebRequest audioRequest;
         private InputAction openChatAction;
-        private AspectRatioFitter previewFitter;
         private int lastSubmitFrame = NO_FRAME;
-
-        private static string DownloadsFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), DOWNLOADS_FOLDER_NAME, NETBANANA_FOLDER_NAME);
 
         public void Bind(uint networkID, object model)
         {
@@ -180,7 +179,7 @@ namespace Shooter.View.UI
                 fileRows.RemoveAt(0);
             }
 
-            RectTransform row = uiFactory.CreateRect(filesPanel, fileName, Vector2.zero, Vector2.one);
+            RectTransform row = uiFactory.CreatePanel(filesPanel, fileName, Vector2.zero, Vector2.one, fileRowColor);
             TextMeshProUGUI label = uiFactory.CreateText(row, "Name", new Vector2(0f, 0f), new Vector2(0.55f, 1f), FONT_SIZE, TextAlignmentOptions.MidlineLeft);
             label.text = $"{senderName}: {fileName}";
             uiFactory.CreateButton(row, "Save", new Vector2(0.56f, 0.05f), new Vector2(0.77f, 0.95f), FONT_SIZE, () => SaveFile(senderClientID, transferID, fileName));
@@ -206,8 +205,8 @@ namespace Shooter.View.UI
             if (!ChatFileStore.TryGetData(senderClientID, transferID, out byte[] data))
                 return;
 
-            Directory.CreateDirectory(DownloadsFolder);
-            string savePath = Path.Combine(DownloadsFolder, Path.GetFileName(fileName));
+            Directory.CreateDirectory(ClientSession.DownloadsFolder);
+            string savePath = Path.Combine(ClientSession.DownloadsFolder, Path.GetFileName(fileName));
             File.WriteAllBytes(savePath, data);
             AddLine($"<i>Saved to {savePath}</i>");
         }
@@ -217,17 +216,19 @@ namespace Shooter.View.UI
             if (!ChatFileStore.TryGetData(senderClientID, transferID, out byte[] data))
                 return;
 
-            if (previewTexture != null)
-                Destroy(previewTexture);
+            Texture2D texture = new Texture2D(PLACEHOLDER_TEXTURE_SIZE, PLACEHOLDER_TEXTURE_SIZE);
 
-            previewTexture = new Texture2D(PLACEHOLDER_TEXTURE_SIZE, PLACEHOLDER_TEXTURE_SIZE);
-
-            if (!previewTexture.LoadImage(data))
+            if (!texture.LoadImage(data))
             {
+                Destroy(texture);
                 AddLine("<i>That image could not be decoded</i>");
                 return;
             }
 
+            if (previewTexture != null)
+                Destroy(previewTexture);
+
+            previewTexture = texture;
             previewFitter.aspectRatio = (float)previewTexture.width / previewTexture.height;
             previewImage.texture = previewTexture;
             previewImage.gameObject.SetActive(true);

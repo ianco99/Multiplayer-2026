@@ -41,11 +41,16 @@ namespace SyncLab.Network
         private const float FACING_CENTER_FROM_NORTH = 180f;
         private const float CADENCE_TEST_SECONDS = 2.5f;
         private const int MAX_PISTOL_SHOTS_IN_TEST = 8;
+        private const int SHOTS_BEFORE_DROP = 3;
+        private const float RETURN_WATCH_SECONDS = 2f;
+        private const float STANDING_HEIGHT = 0.3f;
         private const string FPS_SUITE = "fps";
         private const string SPECTATE_SUITE = "spectate";
         private const string IDLE_SUITE = "idle";
         private const string RECONNECT_SUITE = "reconnect";
         private const string SERVER_RULES_SUITE = "server-rules";
+        private const string BUSY_SUITE = "busy";
+        private const string BUSY_RETURN_SUITE = "busy-return";
         private const string SPECTATOR_CHAT_TEXT = "hello from the stands";
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
@@ -113,7 +118,7 @@ namespace SyncLab.Network
             if (arguments.Suite == SPECTATE_SUITE)
                 return HandshakePurpose.Spectate;
 
-            if (arguments.Suite == RECONNECT_SUITE)
+            if (arguments.Suite == RECONNECT_SUITE || arguments.Suite == BUSY_RETURN_SUITE)
                 return HandshakePurpose.Reconnect;
 
             return HandshakePurpose.Play;
@@ -129,6 +134,10 @@ namespace SyncLab.Network
                 RunReconnected();
             else if (arguments.Suite == SERVER_RULES_SUITE)
                 RunServerRules();
+            else if (arguments.Suite == BUSY_SUITE)
+                RunBusy();
+            else if (arguments.Suite == BUSY_RETURN_SUITE)
+                RunBusyReturn();
             else
                 Play();
         }
@@ -198,7 +207,7 @@ namespace SyncLab.Network
             report.Check(suite, "match is playing again after my reconnect", isPlayingAgain, $"phase {NetworkService.Session.Phase}");
             bool hasMyPlayer = WaitUntil(FindModels, STEP_TIMEOUT_SECONDS);
             report.Check(suite, "my player and input survived the disconnect (same client id)", hasMyPlayer, $"{players.Count} players, {inputs.Count} inputs");
-            WaitUntil(() => false, STAY_AFTER_RESUME_SECONDS);
+            WaitSeconds(STAY_AFTER_RESUME_SECONDS);
             NetworkService.Disconnect(DisconnectReason.Quit);
         }
 
@@ -209,7 +218,7 @@ namespace SyncLab.Network
             if (!WaitAndCheck(() => NetworkService.Session.IsPlaying && FindModels(), MATCH_START_TIMEOUT_SECONDS, "the match started", $"phase {NetworkService.Session.Phase}"))
                 return;
 
-            WaitUntil(() => false, LOOK_SETTLE_SECONDS);
+            WaitSeconds(LOOK_SETTLE_SECONDS);
             float expectedYaw = me.PositionZ > 0f ? FACING_CENTER_FROM_NORTH : 0f;
             report.Check(suite, "I face the arena until I move the mouse", Math.Abs(me.Yaw - expectedYaw) < YAW_TOLERANCE, $"yaw {me.Yaw}, expected {expectedYaw}");
 
@@ -225,7 +234,7 @@ namespace SyncLab.Network
             }
 
             input.SetFireHeld(false);
-            WaitUntil(() => false, LOOK_SETTLE_SECONDS);
+            WaitSeconds(LOOK_SETTLE_SECONDS);
             int shots = ammoBefore - me.WeaponAt(PISTOL_INDEX).ammo;
             report.Check(suite, "tapping the held weapon never beats the pistol cadence on the server", shots > 1 && shots <= MAX_PISTOL_SHOTS_IN_TEST,
                 $"{shots} shots in {elapsed:0.0} s");
@@ -234,9 +243,55 @@ namespace SyncLab.Network
             input.SetFireHeld(true);
             input.RequestFire();
             input.SetFireHeld(false);
-            WaitUntil(() => false, LOOK_SETTLE_SECONDS);
+            WaitSeconds(LOOK_SETTLE_SECONDS);
             int clickShots = ammoBeforeClick - me.WeaponAt(PISTOL_INDEX).ammo;
             report.Check(suite, "a click shorter than a sync tick fires exactly once on the server", clickShots == 1, $"{clickShots} shots");
+            NetworkService.Disconnect(DisconnectReason.Quit);
+        }
+
+        private void RunBusy()
+        {
+            if (!WaitAndCheck(() => NetworkService.Session.IsPlaying && FindModels(), MATCH_START_TIMEOUT_SECONDS, "the match started", $"phase {NetworkService.Session.Phase}"))
+                return;
+
+            for (int i = 0; i < SHOTS_BEFORE_DROP; i++)
+            {
+                input.RequestFire();
+                WaitSeconds(LOOK_SETTLE_SECONDS);
+            }
+
+            input.RequestReload();
+            WaitSeconds(LOOK_SETTLE_SECONDS);
+            input.RequestJump();
+            WaitSeconds(REJECTION_WAIT_SECONDS);
+            input.RequestWeapon(RIFLE_INDEX);
+            WaitUntil(() => me.CurrentWeaponIndex == RIFLE_INDEX, STEP_TIMEOUT_SECONDS);
+            Console.WriteLine($"[{arguments.Name}] READY weapon {me.CurrentWeaponIndex}, pistol {me.WeaponAt(PISTOL_INDEX).ammo}, rifle {me.WeaponAt(RIFLE_INDEX).ammo}");
+            WaitUntil(() => !NetworkService.IsRunning, FIGHT_TIMEOUT_SECONDS);
+        }
+
+        private void RunBusyReturn()
+        {
+            string suite = arguments.Suite;
+
+            if (!WaitAndCheck(() => NetworkService.Session.IsPlaying && FindModels(), STEP_TIMEOUT_SECONDS, "the match resumed with my player and input", $"phase {NetworkService.Session.Phase}"))
+                return;
+
+            float highestY = me.PositionY;
+            float elapsed = 0f;
+
+            while (elapsed < RETURN_WATCH_SECONDS)
+            {
+                elapsed += node.Step();
+                highestY = Math.Max(highestY, me.PositionY);
+            }
+
+            WeaponState pistol = me.WeaponAt(PISTOL_INDEX);
+            WeaponState rifle = me.WeaponAt(RIFLE_INDEX);
+            report.Check(suite, "I come back holding the same weapon", me.CurrentWeaponIndex == RIFLE_INDEX, $"weapon {me.CurrentWeaponIndex}");
+            report.Check(suite, "coming back fires no shot", pistol.ammo == pistol.magazine - SHOTS_BEFORE_DROP && rifle.ammo == rifle.magazine, $"pistol {pistol.ammo}/{pistol.magazine}, rifle {rifle.ammo}/{rifle.magazine}");
+            report.Check(suite, "coming back does not jump", highestY < STANDING_HEIGHT, $"highest {highestY:0.00} m");
+            report.Check(suite, "coming back does not ask for a reload", rejectionCodes.Count == 0, $"{rejectionCodes.Count} rejections");
             NetworkService.Disconnect(DisconnectReason.Quit);
         }
 
@@ -357,7 +412,7 @@ namespace SyncLab.Network
             report.Check(suite, "winner is one of the two players and the loser is dead", hasWinner && isLoserDead,
                 $"winner {session.NameOf(session.WinnerClientID)}, me dead {me.IsDead}, opponent dead {opponent.IsDead}");
             Console.WriteLine($"[{arguments.Name}] winner: {session.NameOf(session.WinnerClientID)} (me {me.Health} HP, opponent {opponent.Health} HP)");
-            WaitUntil(() => false, 1f);
+            WaitSeconds(1f);
         }
 
         private bool FindModels()
@@ -447,6 +502,11 @@ namespace SyncLab.Network
             bool isMet = WaitUntil(condition, timeoutSeconds);
             report.Check(arguments.Suite, checkName, isMet, failureDetail);
             return isMet;
+        }
+
+        private void WaitSeconds(float seconds)
+        {
+            WaitUntil(() => false, seconds);
         }
 
         private bool WaitUntil(Func<bool> condition, float timeoutSeconds)

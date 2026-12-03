@@ -21,8 +21,6 @@ namespace Shooter.Architecture.Client
 {
     public sealed class MenuGameplay : IDisposable
     {
-        private const string DOWNLOADS_FOLDER_NAME = "Downloads";
-        private const string NETBANANA_FOLDER_NAME = "NetBanana";
         private const string STORED_REPLAY_FILE_FORMAT = "stored_replay_{0}{1}";
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
@@ -164,9 +162,8 @@ namespace Shooter.Architecture.Client
             if (!MatchmakerClient.TryGetStoredReplay(storedReplayDownloadedEvent.replayID, out byte[] data))
                 return;
 
-            string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), DOWNLOADS_FOLDER_NAME, NETBANANA_FOLDER_NAME);
-            Directory.CreateDirectory(folder);
-            lastDownloadedReplayPath = Path.Combine(folder, string.Format(STORED_REPLAY_FILE_FORMAT, storedReplayDownloadedEvent.replayID, ReplayFile.FILE_EXTENSION));
+            Directory.CreateDirectory(ClientSession.DownloadsFolder);
+            lastDownloadedReplayPath = Path.Combine(ClientSession.DownloadsFolder, string.Format(STORED_REPLAY_FILE_FORMAT, storedReplayDownloadedEvent.replayID, ReplayFile.FILE_EXTENSION));
             File.WriteAllBytes(lastDownloadedReplayPath, data);
             statusText = $"Replay saved to {lastDownloadedReplayPath}. Press Watch to play it";
         }
@@ -209,7 +206,7 @@ namespace Shooter.Architecture.Client
             if (state == MenuStates.BROWSING_REPLAYS && ticket.Status != TicketStatuses.REJECTED)
             {
                 if (ticket.StoredReplaysRevision > 0 && lastDownloadedReplayPath.Length == 0 && statusText.StartsWith("Asking", StringComparison.Ordinal))
-                    statusText = $"{ticket.StoredReplays.Count} stored replays";
+                    statusText = $"Stored replays: {ticket.StoredReplays.Count}";
 
                 return;
             }
@@ -231,7 +228,7 @@ namespace Shooter.Architecture.Client
             if (ticket.Status == TicketStatuses.BROWSING)
             {
                 state = MenuStates.BROWSING;
-                statusText = $"{ticket.RunningMatches.Count} running {ClientSession.GameAuthority} matches";
+                statusText = $"Running {ClientSession.GameAuthority} matches: {ticket.RunningMatches.Count}";
                 return;
             }
 

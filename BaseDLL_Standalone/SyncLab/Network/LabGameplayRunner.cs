@@ -86,6 +86,7 @@ namespace SyncLab.Network
         private readonly SyncLabReport report;
         private readonly List<PlayerModel> players;
         private readonly List<PlayerInputModel> inputs;
+        private readonly Dictionary<string, Action> suiteByName;
         private LabGameplayNode node;
         private PlayerModel me;
         private PlayerModel opponent;
@@ -102,6 +103,29 @@ namespace SyncLab.Network
             this.report = report;
             players = new List<PlayerModel>();
             inputs = new List<PlayerInputModel>();
+            suiteByName = new Dictionary<string, Action>
+            {
+                { RULES_SUITE, RunRules },
+                { OPPONENT_SUITE, RunOpponent },
+                { DROP_SUITE, () => RunDrop(true) },
+                { DROP_PLAIN_SUITE, () => RunDrop(false) },
+                { HOLD_SUITE, RunHold },
+                { HOLD_BUFFED_SUITE, RunHoldBuffed },
+                { HOLD_STALL_SUITE, RunHoldStall },
+                { RETURN_SUITE, RunReturn },
+                { RETURN_QUIT_SUITE, RunInterruptedReturn },
+                { RETURN_CRASH_SUITE, RunInterruptedReturn },
+                { SPECTATE_SUITE, RunSpectate },
+                { STALL_SUITE, RunStall },
+                { NO_MATCHMAKER_SUITE, RunNoMatchmaker },
+                { CANCEL_CONNECT_SUITE, RunCancelConnect },
+                { EXPIRE_SUITE, RunExpire },
+                { SPAWN_SUITE, RunSpawn },
+                { QUIT_SUITE, RunQuit },
+                { BANNED_SUITE, RunBanned },
+                { REMAIN_SUITE, RunRemain },
+                { SURVIVE_SUITE, RunSurvive },
+            };
         }
 
         public void Run()
@@ -151,44 +175,8 @@ namespace SyncLab.Network
 
         private void RunSuite()
         {
-            if (arguments.Suite == RULES_SUITE)
-                RunRules();
-            else if (arguments.Suite == OPPONENT_SUITE)
-                RunOpponent();
-            else if (arguments.Suite == DROP_SUITE)
-                RunDrop(true);
-            else if (arguments.Suite == DROP_PLAIN_SUITE)
-                RunDrop(false);
-            else if (arguments.Suite == HOLD_SUITE)
-                RunHold();
-            else if (arguments.Suite == HOLD_BUFFED_SUITE)
-                RunHoldBuffed();
-            else if (arguments.Suite == HOLD_STALL_SUITE)
-                RunHoldStall();
-            else if (arguments.Suite == RETURN_SUITE)
-                RunReturn();
-            else if (arguments.Suite == RETURN_QUIT_SUITE || arguments.Suite == RETURN_CRASH_SUITE)
-                RunInterruptedReturn();
-            else if (arguments.Suite == SPECTATE_SUITE)
-                RunSpectate();
-            else if (arguments.Suite == STALL_SUITE)
-                RunStall();
-            else if (arguments.Suite == NO_MATCHMAKER_SUITE)
-                RunNoMatchmaker();
-            else if (arguments.Suite == CANCEL_CONNECT_SUITE)
-                RunCancelConnect();
-            else if (arguments.Suite == EXPIRE_SUITE)
-                RunExpire();
-            else if (arguments.Suite == SPAWN_SUITE)
-                RunSpawn();
-            else if (arguments.Suite == QUIT_SUITE)
-                RunQuit();
-            else if (arguments.Suite == BANNED_SUITE)
-                RunBanned();
-            else if (arguments.Suite == REMAIN_SUITE)
-                RunRemain();
-            else if (arguments.Suite == SURVIVE_SUITE)
-                RunSurvive();
+            if (suiteByName.TryGetValue(arguments.Suite, out Action runSuite))
+                runSuite();
             else
                 report.Check(arguments.Suite, "known gameplay suite", false, arguments.Suite);
         }
@@ -199,55 +187,34 @@ namespace SyncLab.Network
                 return;
 
             node.MoveTo(AWAY_X, AWAY_Z);
-            CheckSameWeaponCadence();
-            CheckSwapCadence();
+            CheckCadence(PISTOL_INDEX, PISTOL_INDEX, node.PistolShotTimes, "tapping the held weapon never beats the pistol cadence");
+            CheckCadence(RIFLE_INDEX, PISTOL_INDEX, node.RifleShotTimes, "swapping weapons never beats the rifle cadence");
             CheckReloadAndSwitchRules();
             CheckQuickClick();
             CheckPowerUp();
             CheckKill();
         }
 
-        private void CheckSameWeaponCadence()
+        private void CheckCadence(int weaponIndex, int otherWeaponIndex, IReadOnlyList<float> shotTimes, string checkName)
         {
+            float cadence = GameTables.WeaponAt(weaponIndex).cadence;
+            WaitSeconds(cadence);
             node.ClearShots();
             float elapsed = 0f;
+            bool isOtherWeaponNext = false;
             input.SetFireHeld(true);
 
             while (elapsed < CADENCE_TEST_SECONDS)
             {
-                input.RequestWeapon(PISTOL_INDEX);
+                input.RequestWeapon(isOtherWeaponNext ? otherWeaponIndex : weaponIndex);
+                isOtherWeaponNext = !isOtherWeaponNext;
                 elapsed += node.Step();
             }
 
             input.SetFireHeld(false);
-            float cadence = GameTables.WeaponAt(PISTOL_INDEX).cadence;
-            float shortestInterval = ShortestInterval(node.PistolShotTimes);
-            report.Check(arguments.Suite, "tapping the held weapon never beats the pistol cadence",
-                node.PistolShotTimes.Count > 1 && shortestInterval >= cadence - TIME_TOLERANCE,
-                $"{node.PistolShotTimes.Count} shots, shortest interval {shortestInterval:0.000} s, cadence {cadence} s");
-        }
-
-        private void CheckSwapCadence()
-        {
-            WaitUntil(() => false, GameTables.WeaponAt(RIFLE_INDEX).cadence);
-            node.ClearShots();
-            float elapsed = 0f;
-            bool isRifleNext = true;
-            input.SetFireHeld(true);
-
-            while (elapsed < CADENCE_TEST_SECONDS)
-            {
-                input.RequestWeapon(isRifleNext ? RIFLE_INDEX : PISTOL_INDEX);
-                isRifleNext = !isRifleNext;
-                elapsed += node.Step();
-            }
-
-            input.SetFireHeld(false);
-            float cadence = GameTables.WeaponAt(RIFLE_INDEX).cadence;
-            float shortestInterval = ShortestInterval(node.RifleShotTimes);
-            report.Check(arguments.Suite, "swapping weapons never beats the rifle cadence",
-                node.RifleShotTimes.Count > 1 && shortestInterval >= cadence - TIME_TOLERANCE,
-                $"{node.RifleShotTimes.Count} shots, shortest interval {shortestInterval:0.000} s, cadence {cadence} s");
+            float shortestInterval = ShortestInterval(shotTimes);
+            report.Check(arguments.Suite, checkName, shotTimes.Count > 1 && shortestInterval >= cadence - TIME_TOLERANCE,
+                $"{shotTimes.Count} shots, shortest interval {shortestInterval:0.000} s, cadence {cadence} s");
         }
 
         private void CheckReloadAndSwitchRules()
@@ -256,14 +223,14 @@ namespace SyncLab.Network
             WaitUntil(() => me.CurrentWeaponIndex == PISTOL_INDEX, SETTLE_SECONDS);
             int ammoBefore = me.WeaponAt(PISTOL_INDEX).ammo;
             input.RequestReload();
-            WaitUntil(() => false, TIME_TOLERANCE);
+            WaitSeconds(TIME_TOLERANCE);
             report.Check(arguments.Suite, "reloading on the ground does nothing", me.WeaponAt(PISTOL_INDEX).ammo == ammoBefore, $"{ammoBefore} -> {me.WeaponAt(PISTOL_INDEX).ammo}");
 
             node.SetAirborne(true);
             WaitUntil(() => !me.IsGrounded, SETTLE_SECONDS);
             input.RequestReload();
             input.RequestWeapon(RIFLE_INDEX);
-            WaitUntil(() => false, TIME_TOLERANCE);
+            WaitSeconds(TIME_TOLERANCE);
             WeaponState pistol = me.WeaponAt(PISTOL_INDEX);
             report.Check(arguments.Suite, "reloading in the air refills the magazine", pistol.ammo == pistol.magazine, $"{pistol.ammo}/{pistol.magazine}");
             report.Check(arguments.Suite, "switching in the air does nothing", me.CurrentWeaponIndex == PISTOL_INDEX, $"weapon {me.CurrentWeaponIndex}");
@@ -274,12 +241,12 @@ namespace SyncLab.Network
         private void CheckQuickClick()
         {
             float cadence = GameTables.WeaponAt(PISTOL_INDEX).cadence;
-            WaitUntil(() => false, cadence);
+            WaitSeconds(cadence);
             node.ClearShots();
             input.SetFireHeld(true);
             input.RequestFire();
             input.SetFireHeld(false);
-            WaitUntil(() => false, cadence + cadence);
+            WaitSeconds(cadence + cadence);
             report.Check(arguments.Suite, "a click shorter than a tick fires exactly once", node.PistolShotTimes.Count == 1, $"{node.PistolShotTimes.Count} shots");
         }
 
@@ -360,7 +327,7 @@ namespace SyncLab.Network
                 WaitUntil(() => opponent.SpeedMultiplier > NO_MULTIPLIER, STEP_TIMEOUT_SECONDS);
             }
 
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
             Console.WriteLine($"[{arguments.Name}] READY hp {me.Health}, ammo {me.WeaponAt(PISTOL_INDEX).ammo}, buff {me.BuffSecondsLeft}, power-up active {powerUp.IsActive}");
             CreateMarker(string.Empty);
             WaitUntil(() => !NetworkService.IsRunning, MATCH_TIMEOUT_SECONDS);
@@ -382,7 +349,7 @@ namespace SyncLab.Network
             if (!WaitForPauseAndResume())
                 return;
 
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
             CheckObjectCounts();
             FindModels();
             int expectedHealth = GameTables.Player.health - GameTables.WeaponAt(PISTOL_INDEX).damage;
@@ -408,7 +375,7 @@ namespace SyncLab.Network
 
             WaitUntil(() => NetworkService.Session.Phase == SessionPhases.PAUSED, MATCH_TIMEOUT_SECONDS);
             int secondsAtPause = me.BuffSecondsLeft;
-            WaitUntil(() => false, PAUSE_OBSERVE_SECONDS);
+            WaitSeconds(PAUSE_OBSERVE_SECONDS);
             int secondsLater = me.BuffSecondsLeft;
             report.Check(suite, "the buff timer is frozen while the match is paused",
                 NetworkService.Session.Phase == SessionPhases.PAUSED && secondsAtPause > 0 && secondsAtPause == secondsLater,
@@ -429,7 +396,7 @@ namespace SyncLab.Network
             CreateMarker(PAUSED_MARKER_SUFFIX);
             WaitUntil(() => HasMarker(JOINING_MARKER_SUFFIX), MATCH_TIMEOUT_SECONDS);
             node.Stall(STALL_MILLISECONDS);
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
 
             NetworkSession session = NetworkService.Session;
             bool hasSettled = WaitUntil(() => session.HasEnded || (session.Phase == SessionPhases.PAUSED && session.PausedForClientID == pausedClientID &&
@@ -451,7 +418,7 @@ namespace SyncLab.Network
             if (!WaitAndCheck(() => NetworkService.Session.IsPlaying, STEP_TIMEOUT_SECONDS, "the match resumed after my reconnect"))
                 return;
 
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
 
             if (!WaitAndCheck(FindModels, STEP_TIMEOUT_SECONDS, "my player, my input and the opponent came back"))
                 return;
@@ -542,10 +509,10 @@ namespace SyncLab.Network
 
         private void RunCancelConnect()
         {
-            WaitUntil(() => false, CANCEL_AFTER_SECONDS);
+            WaitSeconds(CANCEL_AFTER_SECONDS);
             bool wasConnecting = NetworkService.IsRunning && !isConnectionLost;
             NetworkService.Disconnect(DisconnectReason.Quit);
-            WaitUntil(() => false, AFTER_CANCEL_SECONDS);
+            WaitSeconds(AFTER_CANCEL_SECONDS);
             report.Check(arguments.Suite, "cancelling while connecting stays quiet", wasConnecting && !NetworkService.IsRunning && !isConnectionLost,
                 $"was connecting {wasConnecting}, running {NetworkService.IsRunning}, lost {isConnectionLost}");
         }
@@ -572,7 +539,7 @@ namespace SyncLab.Network
             if (!WaitForMatch())
                 return;
 
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
             report.Check(arguments.Suite, "the two players use different spawn points", me.SpawnIndex != opponent.SpawnIndex,
                 $"mine {me.SpawnIndex} at ({me.PositionX}, {me.PositionZ}), opponent {opponent.SpawnIndex} at ({opponent.PositionX}, {opponent.PositionZ})");
 
@@ -589,7 +556,7 @@ namespace SyncLab.Network
             }
 
             report.Check(arguments.Suite, "I know the name, role and connection of both players", completeCount == PLAYERS_PER_MATCH, description);
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
         }
 
         private void RunQuit()
@@ -597,7 +564,7 @@ namespace SyncLab.Network
             if (!WaitForMatch())
                 return;
 
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
             NetworkService.Disconnect(DisconnectReason.Quit);
         }
 
@@ -606,7 +573,7 @@ namespace SyncLab.Network
             if (!WaitForMatch())
                 return;
 
-            WaitUntil(() => false, SETTLE_SECONDS);
+            WaitSeconds(SETTLE_SECONDS);
             NetworkService.Chat.Submit(BANNED_TERM);
             WaitUntil(() => wasDisconnectedByServer || isConnectionLost, STEP_TIMEOUT_SECONDS);
             report.Check(arguments.Suite, "I am told that I was banned", wasDisconnectedByServer && serverDisconnectReason == DisconnectReason.Banned,
@@ -728,6 +695,11 @@ namespace SyncLab.Network
             bool isMet = WaitUntil(condition, timeoutSeconds);
             report.Check(arguments.Suite, checkName, isMet, $"phase {NetworkService.Session.Phase}, running {NetworkService.IsRunning}");
             return isMet;
+        }
+
+        private void WaitSeconds(float seconds)
+        {
+            WaitUntil(() => false, seconds);
         }
 
         private bool WaitUntil(Func<bool> condition, float timeoutSeconds)

@@ -35,6 +35,7 @@ namespace Shooter.View.Players
         private float pitch;
         private bool hasLook;
         private bool isCursorReleased;
+        private bool wasTyping;
 
         public bool IsCursorReleased => isCursorReleased;
 
@@ -72,19 +73,21 @@ namespace Shooter.View.Players
 
         public void Tick(float deltaTime)
         {
-            if (!PlayerRoster.TryGetLocalInput(out PlayerInputModel input))
+            if (!PlayerRoster.TryGetLocalInput(out PlayerInputModel input) ||
+                !PlayerRoster.TryGetLocalPlayer(out uint playerNetworkID, out PlayerModel player) || !player.IsInitialized)
                 return;
 
-            if (!hasLook && PlayerRoster.TryGetLocalPlayer(out uint playerNetworkID, out PlayerModel player) && player.IsInitialized)
+            if (!hasLook)
             {
                 yaw = player.Yaw;
                 pitch = player.Pitch;
                 hasLook = true;
             }
 
-            if (toggleCursorAction.WasPressedThisFrame())
+            if (toggleCursorAction.WasPressedThisFrame() && !wasTyping)
                 isCursorReleased = !isCursorReleased;
 
+            wasTyping = uiFactory.IsTyping;
             bool isMatchOver = NetworkService.Session.HasEnded || !NetworkService.IsRunning;
             bool isCursorFree = isCursorReleased || isMatchOver || uiFactory.IsTyping;
             Cursor.lockState = isCursorFree ? CursorLockMode.None : CursorLockMode.Locked;
