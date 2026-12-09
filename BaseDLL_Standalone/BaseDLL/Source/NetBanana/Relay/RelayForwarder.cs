@@ -20,14 +20,14 @@ namespace NetBanana.Relay
         private PacketSender PacketSender => ServiceProvider.Instance.GetService<PacketSender>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
 
-        private readonly List<Peer> admittedPeers;
+        private readonly List<Peer> admittedPeersBuffer;
         private bool isEnabled;
 
         public bool IsEnabled => isEnabled;
 
         public RelayForwarder()
         {
-            admittedPeers = new List<Peer>();
+            admittedPeersBuffer = new List<Peer>();
         }
 
         public void SetEnabled(bool isEnabled)
@@ -75,12 +75,12 @@ namespace NetBanana.Relay
 
         private void ForwardToAllExcept(ReplicationMessage message, int excludedClientID)
         {
-            PeerRegistry.CollectAdmitted(admittedPeers);
+            PeerRegistry.CollectAdmitted(admittedPeersBuffer);
 
-            for (int i = 0; i < admittedPeers.Count; i++)
+            for (int i = 0; i < admittedPeersBuffer.Count; i++)
             {
-                if (admittedPeers[i].ClientID != excludedClientID)
-                    PacketSender.SendReplication(admittedPeers[i], message, message.AuthorClientID);
+                if (admittedPeersBuffer[i].ClientID != excludedClientID)
+                    PacketSender.SendReplication(admittedPeersBuffer[i], message, message.AuthorClientID);
             }
         }
 

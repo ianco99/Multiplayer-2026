@@ -18,15 +18,15 @@ namespace NetBanana.Ping
         private PacketSender PacketSender => ServiceProvider.Instance.GetService<PacketSender>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
-        private readonly List<Peer> admittedPeers;
-        private readonly List<Peer> timedOutPeers;
+        private readonly List<Peer> admittedPeersBuffer;
+        private readonly List<Peer> timedOutPeersBuffer;
         private float secondsSinceLastPing;
         private bool isEnabled;
 
         public PingMonitor()
         {
-            admittedPeers = new List<Peer>();
-            timedOutPeers = new List<Peer>();
+            admittedPeersBuffer = new List<Peer>();
+            timedOutPeersBuffer = new List<Peer>();
             secondsSinceLastPing = 0f;
             isEnabled = true;
         }
@@ -42,18 +42,18 @@ namespace NetBanana.Ping
                 return;
 
             NetworkSettings settings = NetworkService.Settings;
-            PeerRegistry.CollectAdmitted(admittedPeers);
+            PeerRegistry.CollectAdmitted(admittedPeersBuffer);
             secondsSinceLastPing += deltaTime;
             bool shouldPing = secondsSinceLastPing >= settings.PingInterval;
 
             if (shouldPing)
                 secondsSinceLastPing = 0f;
 
-            timedOutPeers.Clear();
+            timedOutPeersBuffer.Clear();
 
-            for (int i = 0; i < admittedPeers.Count; i++)
+            for (int i = 0; i < admittedPeersBuffer.Count; i++)
             {
-                Peer peer = admittedPeers[i];
+                Peer peer = admittedPeersBuffer[i];
                 peer.AddPingTime(deltaTime);
 
                 if (shouldPing)
@@ -65,15 +65,15 @@ namespace NetBanana.Ping
                 float timeout = NetworkService.IsServer ? settings.ServerTimeout : settings.ClientTimeout;
 
                 if (peer.SecondsSincePing > timeout)
-                    timedOutPeers.Add(peer);
+                    timedOutPeersBuffer.Add(peer);
             }
 
-            for (int i = 0; i < timedOutPeers.Count; i++)
+            for (int i = 0; i < timedOutPeersBuffer.Count; i++)
             {
                 if (NetworkService.IsServer)
                 {
-                    EventBus.Raise<PeerTimedOutEvent>(timedOutPeers[i].ConnectionID, timedOutPeers[i].ClientID);
-                    NetworkService.OnPeerTimedOut(timedOutPeers[i]);
+                    EventBus.Raise<PeerTimedOutEvent>(timedOutPeersBuffer[i].ConnectionID, timedOutPeersBuffer[i].ClientID);
+                    NetworkService.OnPeerTimedOut(timedOutPeersBuffer[i]);
                 }
                 else
                 {

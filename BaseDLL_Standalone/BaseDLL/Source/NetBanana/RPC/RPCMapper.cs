@@ -38,8 +38,8 @@ namespace NetBanana.RPC
         private readonly Dictionary<(uint rootID, uint rpcID), uint> nextCallIDByRootAndRPC;
         private readonly Dictionary<(int authorClientID, uint rootID, uint rpcID), uint> lastSortableCallIDByKey;
         private readonly RPCInvocationAssembler assembler;
-        private readonly List<ReplicationMessage> outgoingMessages;
-        private readonly List<Peer> audience;
+        private readonly List<ReplicationMessage> outgoingMessagesBuffer;
+        private readonly List<Peer> audienceBuffer;
         private InvocationToken pendingToken;
         private bool hasPendingToken;
 
@@ -51,8 +51,8 @@ namespace NetBanana.RPC
             nextCallIDByRootAndRPC = new Dictionary<(uint rootID, uint rpcID), uint>();
             lastSortableCallIDByKey = new Dictionary<(int authorClientID, uint rootID, uint rpcID), uint>();
             assembler = new RPCInvocationAssembler();
-            outgoingMessages = new List<ReplicationMessage>();
-            audience = new List<Peer>();
+            outgoingMessagesBuffer = new List<ReplicationMessage>();
+            audienceBuffer = new List<Peer>();
 
             if (harmony == null)
                 harmony = new Harmony(HARMONY_ID);
@@ -212,29 +212,29 @@ namespace NetBanana.RPC
             DeliveryTier messageTier = tier == DeliveryTier.Critical ? DeliveryTier.Critical : (descriptor.IsImportant ? DeliveryTier.ImportantSortable : DeliveryTier.Simple);
             PacketMetadata messageMetadata = NetworkPacket.MetadataOf(messageTier, isEncrypted);
 
-            outgoingMessages.Clear();
+            outgoingMessagesBuffer.Clear();
 
             for (int i = 0; i < arguments.Length; i++)
             {
                 uint[] argumentPrefix = new uint[] { rootID, SyncPath.RPC_SEGMENT, descriptor.ID, callID, (uint)i };
-                SnapshotTaker.RootSnapshot.CollectValue(argumentPrefix, arguments[i], descriptor.ParameterTypes[i], messageMetadata, outgoingMessages);
+                SnapshotTaker.RootSnapshot.CollectValue(argumentPrefix, arguments[i], descriptor.ParameterTypes[i], messageMetadata, outgoingMessagesBuffer);
             }
 
             uint[] markerPath = new uint[] { rootID, SyncPath.RPC_SEGMENT, descriptor.ID, callID };
-            outgoingMessages.Add(new ReplicationMessage(markerPath, outgoingMessages.Count, typeof(int), messageMetadata, 0));
+            outgoingMessagesBuffer.Add(new ReplicationMessage(markerPath, outgoingMessagesBuffer.Count, typeof(int), messageMetadata, 0));
 
-            CollectCallAudience(rootID, isMirror, audience);
+            CollectCallAudience(rootID, isMirror, audienceBuffer);
             int authorClientID = NetworkAuthority.LocalClientID;
 
-            for (int i = 0; i < outgoingMessages.Count; i++)
+            for (int i = 0; i < outgoingMessagesBuffer.Count; i++)
             {
-                for (int j = 0; j < audience.Count; j++)
+                for (int j = 0; j < audienceBuffer.Count; j++)
                 {
-                    PacketSender.SendReplication(audience[j], outgoingMessages[i], authorClientID);
+                    PacketSender.SendReplication(audienceBuffer[j], outgoingMessagesBuffer[i], authorClientID);
                 }
 
                 if (isMirror)
-                    ReplayRecorder.RecordSent(outgoingMessages[i], authorClientID, NetworkService.Now);
+                    ReplayRecorder.RecordSent(outgoingMessagesBuffer[i], authorClientID, NetworkService.Now);
             }
         }
 

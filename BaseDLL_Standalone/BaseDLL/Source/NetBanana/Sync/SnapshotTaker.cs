@@ -29,8 +29,8 @@ namespace NetBanana.Sync
         private readonly Dictionary<string, uint> lastAppliedSortableIDByPath;
         private readonly RootSnapshot rootSnapshot;
         private readonly ReplicationBinder replicationBinder;
-        private readonly List<ReplicationMessage> outgoingMessages;
-        private readonly List<Peer> audience;
+        private readonly List<ReplicationMessage> outgoingMessagesBuffer;
+        private readonly List<Peer> audienceBuffer;
         private readonly List<uint> expiredRootIDs;
         private uint nextStaticRootID;
         private float secondsSinceSync;
@@ -47,8 +47,8 @@ namespace NetBanana.Sync
             lastAppliedSortableIDByPath = new Dictionary<string, uint>();
             rootSnapshot = new RootSnapshot();
             replicationBinder = new ReplicationBinder();
-            outgoingMessages = new List<ReplicationMessage>();
-            audience = new List<Peer>();
+            outgoingMessagesBuffer = new List<ReplicationMessage>();
+            audienceBuffer = new List<Peer>();
             expiredRootIDs = new List<uint>();
             nextStaticRootID = 0;
         }
@@ -142,9 +142,9 @@ namespace NetBanana.Sync
                     continue;
 
                 SyncRoot syncRoot = rootByID[rootID];
-                outgoingMessages.Clear();
-                rootSnapshot.Diff(rootID, syncRoot.instance, syncRoot.senderNode, now, NetworkService.Settings.SimpleRefreshSeconds, outgoingMessages);
-                SendMessages(rootID, syncRoot, outgoingMessages, null);
+                outgoingMessagesBuffer.Clear();
+                rootSnapshot.Diff(rootID, syncRoot.instance, syncRoot.senderNode, now, NetworkService.Settings.SimpleRefreshSeconds, outgoingMessagesBuffer);
+                SendMessages(rootID, syncRoot, outgoingMessagesBuffer, null);
             }
         }
 
@@ -156,9 +156,9 @@ namespace NetBanana.Sync
             if (syncRoot.isOwnerOnly && NetworkAuthority.OwnerOf(rootID) != target.ClientID)
                 return;
 
-            outgoingMessages.Clear();
-            rootSnapshot.CollectFullState(rootID, syncRoot.instance, outgoingMessages);
-            SendMessages(rootID, syncRoot, outgoingMessages, target);
+            outgoingMessagesBuffer.Clear();
+            rootSnapshot.CollectFullState(rootID, syncRoot.instance, outgoingMessagesBuffer);
+            SendMessages(rootID, syncRoot, outgoingMessagesBuffer, target);
         }
 
         public void PushFullStateOfAll(Peer target)
@@ -185,20 +185,20 @@ namespace NetBanana.Sync
 
         private void SendMessages(uint rootID, SyncRoot syncRoot, List<ReplicationMessage> messages, Peer onlyTarget)
         {
-            audience.Clear();
+            audienceBuffer.Clear();
 
             if (onlyTarget != null)
-                audience.Add(onlyTarget);
+                audienceBuffer.Add(onlyTarget);
             else
-                CollectAudience(rootID, syncRoot, audience);
+                CollectAudience(rootID, syncRoot, audienceBuffer);
 
             int authorClientID = NetworkAuthority.LocalClientID;
 
             for (int i = 0; i < messages.Count; i++)
             {
-                for (int j = 0; j < audience.Count; j++)
+                for (int j = 0; j < audienceBuffer.Count; j++)
                 {
-                    PacketSender.SendReplication(audience[j], messages[i], authorClientID);
+                    PacketSender.SendReplication(audienceBuffer[j], messages[i], authorClientID);
                 }
 
                 ReplayRecorder.RecordSent(messages[i], authorClientID, NetworkService.Now);
