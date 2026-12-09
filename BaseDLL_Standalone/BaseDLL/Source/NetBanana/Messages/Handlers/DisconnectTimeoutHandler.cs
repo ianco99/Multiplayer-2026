@@ -8,7 +8,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-    public sealed class DisconnectTimeoutHandler : IMessageHandler
+    internal sealed class DisconnectTimeoutHandler : IMessageHandler
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 

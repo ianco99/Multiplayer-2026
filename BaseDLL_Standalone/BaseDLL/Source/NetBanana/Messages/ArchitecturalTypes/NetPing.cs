@@ -3,7 +3,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public sealed class NetPing : NetMessage
+    internal sealed class NetPing : NetMessage
     {
         private long sentTicks;
 

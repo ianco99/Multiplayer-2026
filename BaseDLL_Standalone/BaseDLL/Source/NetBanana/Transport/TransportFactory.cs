@@ -5,7 +5,7 @@ using ianco99.ToolBox.Services;
 
 namespace NetBanana.Transport
 {
-    public sealed class TransportFactory : IService
+    internal sealed class TransportFactory : IService
     {
         public bool IsPersistance => true;
 

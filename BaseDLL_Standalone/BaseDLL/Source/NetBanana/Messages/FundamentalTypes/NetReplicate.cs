@@ -3,7 +3,7 @@ using System.IO;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    public abstract class NetReplicate : NetMessage
+    internal abstract class NetReplicate : NetMessage
     {
         private uint[] path;
 

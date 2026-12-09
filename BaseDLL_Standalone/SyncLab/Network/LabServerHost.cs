@@ -33,7 +33,7 @@ namespace SyncLab.Network
         private BanRegistry BanRegistry => ServiceProvider.Instance.GetService<BanRegistry>();
         private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
 
         private readonly SyncLabArguments arguments;
         private readonly List<LabCubeModel> cubes;

@@ -20,7 +20,7 @@ namespace NetBanana.Factory
         public bool IsPersistance => false;
 
         private SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private NetFieldsCache NetFieldsCache => ServiceProvider.Instance.GetService<NetFieldsCache>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private RPCMapper RPCMapper => ServiceProvider.Instance.GetService<RPCMapper>();
@@ -35,7 +35,7 @@ namespace NetBanana.Factory
         private NetworkRegistry registry;
         private uint nextNetworkID;
 
-        public NetworkRegistry Registry => registry;
+        internal NetworkRegistry Registry => registry;
 
         public NetworkFactory()
         {

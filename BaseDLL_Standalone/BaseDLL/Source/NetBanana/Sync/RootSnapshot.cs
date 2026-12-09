@@ -7,7 +7,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Sync
 {
-    public sealed class RootSnapshot
+    internal sealed class RootSnapshot
     {
         private const int NULL_STRING_HASH = int.MinValue + 7;
         private const uint KEY_SEGMENT = 0;

@@ -41,12 +41,12 @@ namespace NetBanana.Replay
             isRecording = false;
         }
 
-        public void RecordSent(ReplicationMessage message, int authorClientID, float now)
+        internal void RecordSent(ReplicationMessage message, int authorClientID, float now)
         {
             Record(message, authorClientID, now);
         }
 
-        public void RecordExecuted(ReplicationMessage message, float now)
+        internal void RecordExecuted(ReplicationMessage message, float now)
         {
             Record(message, message.AuthorClientID, now);
         }

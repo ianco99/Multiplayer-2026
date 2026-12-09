@@ -14,7 +14,7 @@ namespace Shooter.Architecture.Models
     public sealed class PowerUpModel
     {
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
 
         [Net(0, PacketMetadata.ImportantSortable)] private float positionX;

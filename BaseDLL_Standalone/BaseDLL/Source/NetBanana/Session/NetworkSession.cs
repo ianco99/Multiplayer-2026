@@ -10,7 +10,7 @@ namespace NetBanana.Session
 {
     public sealed class NetworkSession
     {
-        public const int NO_CLIENT = NetworkAuthority.NO_CLIENT_ID;
+        public const int NO_CLIENT = NetworkAuthorityRegistry.NO_CLIENT_ID;
 
         private SessionController SessionController => ServiceProvider.Instance.GetService<SessionController>();
 

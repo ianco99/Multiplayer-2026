@@ -23,7 +23,7 @@ namespace NetBanana.Session
         public bool IsPersistance => false;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
         private PeerRegistry PeerRegistry => ServiceProvider.Instance.GetService<PeerRegistry>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();

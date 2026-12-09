@@ -3,7 +3,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public sealed class NetHandShake : NetMessage
+    internal sealed class NetHandShake : NetMessage
     {
         public const int PROTOCOL_VERSION = 2;
 

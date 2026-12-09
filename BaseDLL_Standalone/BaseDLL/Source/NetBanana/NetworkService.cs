@@ -46,7 +46,7 @@ namespace NetBanana
         private HandshakeProtocol HandshakeProtocol => ServiceProvider.Instance.GetService<HandshakeProtocol>();
         private PingMonitor PingMonitor => ServiceProvider.Instance.GetService<PingMonitor>();
         private NetworkRandomRegistry NetworkRandomRegistry => ServiceProvider.Instance.GetService<NetworkRandomRegistry>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
         private RPCMapper RPCMapper => ServiceProvider.Instance.GetService<RPCMapper>();
@@ -74,7 +74,7 @@ namespace NetBanana
         public NetworkSettings Settings => settings;
         public NetworkSession Session => session;
         public NetworkChat Chat => chat;
-        public ITransport Transport => transport;
+        internal ITransport Transport => transport;
         public bool IsServer => isServer;
         public bool IsRunning => isRunning;
         public bool IsHandshakeCompleted => isHandshakeCompleted;
@@ -102,7 +102,7 @@ namespace NetBanana
             ServiceProvider.Instance.AddService<PacketReceiver>(new PacketReceiver());
             ServiceProvider.Instance.AddService<HandshakeProtocol>(new HandshakeProtocol());
             ServiceProvider.Instance.AddService<PingMonitor>(new PingMonitor());
-            ServiceProvider.Instance.AddService<NetworkAuthority>(new NetworkAuthority());
+            ServiceProvider.Instance.AddService<NetworkAuthorityRegistry>(new NetworkAuthorityRegistry());
             ServiceProvider.Instance.AddService<NetFieldsCache>(new NetFieldsCache());
             ServiceProvider.Instance.AddService<ReplicationInbox>(new ReplicationInbox());
             ServiceProvider.Instance.AddService<SnapshotTaker>(new SnapshotTaker());

@@ -2,7 +2,7 @@ using NetBanana.Connections;
 
 namespace NetBanana.Handshake
 {
-    public sealed class AcceptPlayersHandshakePolicy : IHandshakePolicy
+    internal sealed class AcceptPlayersHandshakePolicy : IHandshakePolicy
     {
         public HandshakeDecision Evaluate(HandshakeRequest request)
         {

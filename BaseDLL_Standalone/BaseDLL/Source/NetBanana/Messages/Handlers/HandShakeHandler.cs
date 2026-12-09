@@ -6,7 +6,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-    public sealed class HandShakeHandler : IMessageHandler
+    internal sealed class HandShakeHandler : IMessageHandler
     {
         private HandshakeProtocol HandshakeProtocol => ServiceProvider.Instance.GetService<HandshakeProtocol>();
 

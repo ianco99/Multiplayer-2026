@@ -10,7 +10,7 @@ using NetBanana.Transport;
 
 namespace NetBanana.Packets
 {
-    public sealed class PacketReceiver : IService
+    internal sealed class PacketReceiver : IService
     {
         public bool IsPersistance => false;
 

@@ -2,7 +2,7 @@ using System;
 
 namespace NetBanana.Chat
 {
-    public sealed class ChatFile
+    internal sealed class ChatFile
     {
         private const int BASE64_GROUP_CHARACTERS = 4;
         private const int BASE64_MAX_PADDING = 2;

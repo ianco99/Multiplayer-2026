@@ -2,7 +2,7 @@ using System;
 
 namespace NetBanana.Packets
 {
-    public readonly struct NetworkPacket
+    internal readonly struct NetworkPacket
     {
         public const int HEADER_SIZE = sizeof(byte) + sizeof(int) + sizeof(int) + sizeof(uint) + sizeof(int);
         public const int CHECKSUMS_SIZE = sizeof(uint) + sizeof(uint);

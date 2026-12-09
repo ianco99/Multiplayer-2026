@@ -10,12 +10,12 @@ using NetBanana.RPC;
 
 namespace NetBanana.Sync
 {
-    public sealed class SnapshotTaker : IService
+    internal sealed class SnapshotTaker : IService
     {
         public bool IsPersistance => false;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private PeerRegistry PeerRegistry => ServiceProvider.Instance.GetService<PeerRegistry>();
         private PacketSender PacketSender => ServiceProvider.Instance.GetService<PacketSender>();
         private ReplicationInbox ReplicationInbox => ServiceProvider.Instance.GetService<ReplicationInbox>();

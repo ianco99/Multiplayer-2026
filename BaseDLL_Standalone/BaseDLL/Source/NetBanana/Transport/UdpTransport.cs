@@ -8,7 +8,7 @@ using System.Threading;
 namespace NetBanana.Transport
 {
     [Transport(TransportKind.Udp)]
-    public sealed class UdpTransport : ITransport
+    internal sealed class UdpTransport : ITransport
     {
         private const int SIO_UDP_CONNRESET = -1744830452;
         private const int SERVER_CONNECTION_ID = 0;

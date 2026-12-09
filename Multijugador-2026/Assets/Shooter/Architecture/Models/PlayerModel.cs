@@ -16,7 +16,7 @@ namespace Shooter.Architecture.Models
         public const int NO_KILLER = int.MinValue;
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
 
         [Net(0, PacketMetadata.Sortable)] private float positionX;

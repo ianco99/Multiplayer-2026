@@ -20,7 +20,7 @@ namespace SyncLab.Network
         private const float AIRBORNE_HEIGHT = 1f;
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private PlayerRoster PlayerRoster => ServiceProvider.Instance.GetService<PlayerRoster>();
         private GameTables GameTables => ServiceProvider.Instance.GetService<GameTables>();
 

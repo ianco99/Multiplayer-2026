@@ -4,7 +4,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Sync
 {
-    public sealed class NetField
+    internal sealed class NetField
     {
         private readonly FieldInfo fieldInfo;
         private readonly uint id;

@@ -2,7 +2,7 @@ using NetBanana.Storage;
 
 namespace NetBanana.Chat
 {
-    public sealed class BanDatabaseStorage : IBanStorage
+    internal sealed class BanDatabaseStorage : IBanStorage
     {
         private readonly NetworkDatabase database;
 

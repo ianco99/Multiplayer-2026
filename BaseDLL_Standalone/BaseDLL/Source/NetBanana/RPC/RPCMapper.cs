@@ -14,14 +14,14 @@ using NetBanana.Sync;
 
 namespace NetBanana.RPC
 {
-    public sealed class RPCMapper : IService
+    internal sealed class RPCMapper : IService
     {
         private const string HARMONY_ID = "NetBanana.RPC";
 
         public bool IsPersistance => false;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
         private SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
         private PeerRegistry PeerRegistry => ServiceProvider.Instance.GetService<PeerRegistry>();

@@ -10,7 +10,7 @@ using Steamworks;
 namespace NetBanana.Transport
 {
     [Transport(TransportKind.Steam)]
-    public sealed class SteamTransport : ITransport
+    internal sealed class SteamTransport : ITransport
     {
         private const int SERVER_CONNECTION_ID = 0;
         private const int MAX_MESSAGES_PER_POLL = 256;

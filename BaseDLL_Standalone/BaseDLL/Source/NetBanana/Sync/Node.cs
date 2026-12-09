@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace NetBanana.Sync
 {
-    public sealed class Node
+    internal sealed class Node
     {
         private const int NO_COUNT = -1;
 

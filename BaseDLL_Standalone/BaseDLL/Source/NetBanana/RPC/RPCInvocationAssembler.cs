@@ -5,7 +5,7 @@ using NetBanana.Sync;
 
 namespace NetBanana.RPC
 {
-    public sealed class RPCInvocationAssembler
+    internal sealed class RPCInvocationAssembler
     {
         public const int ROOT_INDEX = 0;
         public const int RPC_ID_INDEX = 2;

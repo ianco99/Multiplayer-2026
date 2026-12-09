@@ -5,7 +5,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-    public sealed class DisconnectNotifyHandler : IMessageHandler
+    internal sealed class DisconnectNotifyHandler : IMessageHandler
     {
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
 

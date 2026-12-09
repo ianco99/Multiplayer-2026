@@ -2,7 +2,7 @@ using System;
 
 namespace NetBanana.Packets
 {
-    public readonly struct PacketType : IEquatable<PacketType>
+    internal readonly struct PacketType : IEquatable<PacketType>
     {
         private const int FIRST_PRIMITIVE_VALUE = 201;
         private const int LAST_PRIMITIVE_VALUE = 214;

@@ -19,7 +19,7 @@ namespace Shooter.View.Players
         private const float CAMERA_NEAR_CLIP = 0.05f;
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private PlayerRoster PlayerRoster => ServiceProvider.Instance.GetService<PlayerRoster>();
         private GameTables GameTables => ServiceProvider.Instance.GetService<GameTables>();
         private PrefabsRegistryView PrefabsRegistryView => ServiceProvider.Instance.GetService<PrefabsRegistryView>();

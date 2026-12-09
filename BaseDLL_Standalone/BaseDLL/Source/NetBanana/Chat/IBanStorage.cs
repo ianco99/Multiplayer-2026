@@ -1,6 +1,6 @@
 namespace NetBanana.Chat
 {
-    public interface IBanStorage
+    internal interface IBanStorage
     {
         bool IsBanned(string name);
         void Ban(string name, string reason);

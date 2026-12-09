@@ -4,7 +4,7 @@ using System.IO;
 
 namespace NetBanana.Chat
 {
-    public sealed class BanFileStorage : IBanStorage
+    internal sealed class BanFileStorage : IBanStorage
     {
         private const char FIELD_SEPARATOR = ';';
         private const string DATE_FORMAT = "yyyy-MM-dd HH:mm:ss";

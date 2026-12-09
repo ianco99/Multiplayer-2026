@@ -1,6 +1,6 @@
 namespace NetBanana.Transport
 {
-    public readonly struct TransportEvent
+    internal readonly struct TransportEvent
     {
         private readonly TransportEventKind kind;
         private readonly int connectionID;

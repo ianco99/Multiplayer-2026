@@ -5,7 +5,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    public sealed class PrimitiveMessageRegistry : IService
+    internal sealed class PrimitiveMessageRegistry : IService
     {
         public bool IsPersistance => true;
 

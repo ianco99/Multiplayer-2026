@@ -15,7 +15,7 @@ namespace NetBanana.Matchmaking
         public const uint FIRST_TICKET_ROOT_ID = 100000;
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
 
         [Net(0, PacketMetadata.ImportantSortable)] private int authority;
         [Net(1, PacketMetadata.ImportantSortable)] private int transport;

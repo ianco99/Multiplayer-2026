@@ -7,7 +7,7 @@ using NetBanana.Logs;
 
 namespace NetBanana.Sync
 {
-    public sealed class ReplicationBinder
+    internal sealed class ReplicationBinder
     {
         private const uint KEY_SEGMENT = 0;
         private const char KEY_SEPARATOR = '.';

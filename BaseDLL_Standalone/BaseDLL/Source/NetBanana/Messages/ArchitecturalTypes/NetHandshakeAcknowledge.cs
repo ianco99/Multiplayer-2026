@@ -3,7 +3,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public sealed class NetHandshakeAcknowledge : NetMessage
+    internal sealed class NetHandshakeAcknowledge : NetMessage
     {
         private bool isAccepted;
         private int rejectReason;

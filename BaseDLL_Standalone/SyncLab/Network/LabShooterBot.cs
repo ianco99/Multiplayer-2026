@@ -55,7 +55,7 @@ namespace SyncLab.Network
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
 
         private readonly SyncLabArguments arguments;
@@ -485,7 +485,7 @@ namespace SyncLab.Network
         private int OwnerOf(object model)
         {
             if (!NetworkFactory.TryGetNetworkID(model, out uint networkID) || !NetworkFactory.TryGetRecord(networkID, out NetworkRecord record))
-                return NetworkAuthority.NO_CLIENT_ID;
+                return NetworkAuthorityRegistry.NO_CLIENT_ID;
 
             return record.ownerClientID;
         }

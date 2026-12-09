@@ -17,7 +17,7 @@ namespace Shooter.View.Players
         private const float MAX_MOVE_MAGNITUDE = 1f;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private PlayerRoster PlayerRoster => ServiceProvider.Instance.GetService<PlayerRoster>();
         private GameTables GameTables => ServiceProvider.Instance.GetService<GameTables>();
 

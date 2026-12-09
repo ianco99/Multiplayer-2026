@@ -3,7 +3,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public sealed class NetPong : NetMessage
+    internal sealed class NetPong : NetMessage
     {
         private long echoedTicks;
 

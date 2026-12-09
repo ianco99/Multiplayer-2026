@@ -21,7 +21,7 @@ namespace NetBanana.Chat
         public bool IsPersistance => false;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private PeerRegistry PeerRegistry => ServiceProvider.Instance.GetService<PeerRegistry>();
         private BanRegistry BanRegistry => ServiceProvider.Instance.GetService<BanRegistry>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
@@ -30,7 +30,7 @@ namespace NetBanana.Chat
         private readonly Dictionary<(int senderClientID, int transferID), int> chunksLeftByUpload;
         private NetworkChat chat;
 
-        public BannedTermsFilter BannedTermsFilter => bannedTermsFilter;
+        internal BannedTermsFilter BannedTermsFilter => bannedTermsFilter;
 
         public ChatModerator()
         {

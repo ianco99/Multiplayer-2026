@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace NetBanana.Packets.Delivery
 {
-    public sealed class ReceiveWindow
+    internal sealed class ReceiveWindow
     {
         private readonly HashSet<uint> receivedAheadIDs;
         private uint nextExpectedID;

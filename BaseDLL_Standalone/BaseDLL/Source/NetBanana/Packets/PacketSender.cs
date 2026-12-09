@@ -8,7 +8,7 @@ using NetBanana.Transport;
 
 namespace NetBanana.Packets
 {
-    public sealed class PacketSender : IService
+    internal sealed class PacketSender : IService
     {
         public bool IsPersistance => false;
 
@@ -27,7 +27,7 @@ namespace NetBanana.Packets
             Send(peer, packetType, message.Metadata, authorClientID, payload);
         }
 
-        public void Send(Peer peer, PacketType packetType, PacketMetadata metadata, int authorClientID, byte[] payload)
+        private void Send(Peer peer, PacketType packetType, PacketMetadata metadata, int authorClientID, byte[] payload)
         {
             ITransport transport = NetworkService.Transport;
 

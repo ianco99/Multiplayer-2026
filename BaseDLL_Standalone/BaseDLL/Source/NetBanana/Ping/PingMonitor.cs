@@ -9,7 +9,7 @@ using NetBanana.Ping.Events;
 
 namespace NetBanana.Ping
 {
-    public sealed class PingMonitor : IService
+    internal sealed class PingMonitor : IService
     {
         public bool IsPersistance => false;
 

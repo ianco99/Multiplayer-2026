@@ -4,7 +4,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    public sealed class NetReplicateUInt : NetReplicate
+    internal sealed class NetReplicateUInt : NetReplicate
     {
         private uint value;
 

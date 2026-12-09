@@ -41,7 +41,7 @@ namespace NetBanana.Chat
             EventBus.Raise<ChatFilePublishedEvent>(senderClientID, file.SenderName, transferID, file.FileName);
         }
 
-        public bool TryGetProgress(int senderClientID, int transferID, out ChatFile file) => fileByTransfer.TryGetValue((senderClientID, transferID), out file);
+        internal bool TryGetProgress(int senderClientID, int transferID, out ChatFile file) => fileByTransfer.TryGetValue((senderClientID, transferID), out file);
 
         public bool TryGetData(int senderClientID, int transferID, out byte[] data) => dataByTransfer.TryGetValue((senderClientID, transferID), out data);
 

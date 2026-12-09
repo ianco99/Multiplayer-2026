@@ -1,6 +1,6 @@
 namespace NetBanana.Sync
 {
-    public enum NetValueKind
+    internal enum NetValueKind
     {
         Unsupported,
         Primitive,

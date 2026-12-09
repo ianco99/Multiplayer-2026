@@ -51,7 +51,7 @@ namespace SyncLab.Network
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private ReplayRecorder ReplayRecorder => ServiceProvider.Instance.GetService<ReplayRecorder>();
         private MatchmakerClient MatchmakerClient => ServiceProvider.Instance.GetService<MatchmakerClient>();

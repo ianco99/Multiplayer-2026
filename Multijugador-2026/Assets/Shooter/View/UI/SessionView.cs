@@ -23,7 +23,7 @@ namespace Shooter.View.UI
         private static readonly Color overlayColor = new Color(0f, 0f, 0f, 0.75f);
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private ClientSession ClientSession => ServiceProvider.Instance.GetService<ClientSession>();
 
         private NetworkSession session;

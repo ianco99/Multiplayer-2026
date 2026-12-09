@@ -4,7 +4,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Sync
 {
-    public sealed class ReplicationMessage
+    internal sealed class ReplicationMessage
     {
         private readonly uint[] path;
         private readonly object value;

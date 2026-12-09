@@ -14,7 +14,7 @@ namespace NetBanana.Relay
         public bool IsPersistance => false;
 
         private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
         private SnapshotTaker SnapshotTaker => ServiceProvider.Instance.GetService<SnapshotTaker>();
         private PeerRegistry PeerRegistry => ServiceProvider.Instance.GetService<PeerRegistry>();
         private PacketSender PacketSender => ServiceProvider.Instance.GetService<PacketSender>();
@@ -35,7 +35,7 @@ namespace NetBanana.Relay
             this.isEnabled = isEnabled;
         }
 
-        public bool TryForward(ReplicationMessage message)
+        internal bool TryForward(ReplicationMessage message)
         {
             if (!isEnabled || !NetworkAuthority.IsServer)
                 return false;

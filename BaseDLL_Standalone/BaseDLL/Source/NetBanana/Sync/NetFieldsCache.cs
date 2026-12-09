@@ -6,7 +6,7 @@ using ianco99.ToolBox.Services;
 
 namespace NetBanana.Sync
 {
-    public sealed class NetFieldsCache : IService
+    internal sealed class NetFieldsCache : IService
     {
         private const string CLEAR_METHOD_NAME = "Clear";
         private const string ENQUEUE_METHOD_NAME = "Enqueue";

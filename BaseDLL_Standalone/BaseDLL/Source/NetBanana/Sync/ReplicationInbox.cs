@@ -3,7 +3,7 @@ using ianco99.ToolBox.Services;
 
 namespace NetBanana.Sync
 {
-    public sealed class ReplicationInbox : IService
+    internal sealed class ReplicationInbox : IService
     {
         public bool IsPersistance => false;
 

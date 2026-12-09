@@ -9,7 +9,7 @@ using System.Threading;
 namespace NetBanana.Transport
 {
     [Transport(TransportKind.Tcp)]
-    public sealed class TcpTransport : ITransport
+    internal sealed class TcpTransport : ITransport
     {
         private const int SERVER_CONNECTION_ID = 0;
         private const int FRAME_LENGTH_SIZE = sizeof(int);

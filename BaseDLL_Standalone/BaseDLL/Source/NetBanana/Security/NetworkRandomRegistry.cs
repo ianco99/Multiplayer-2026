@@ -5,7 +5,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Security
 {
-    public sealed class NetworkRandomRegistry : IService
+    internal sealed class NetworkRandomRegistry : IService
     {
         private const int STREAM_SHIFT = 1;
         private const int PACKET_ID_SHIFT = 3;
@@ -103,6 +103,9 @@ namespace NetBanana.Security
             long directionBits = isFromServer ? 1L : 0L;
             long streamBits = (long)stream << STREAM_SHIFT;
             long packetBits = (long)packetID << PACKET_ID_SHIFT;
+            //TODO: Preguntarle a Lean 
+            //Ahora genero un IV nuevo por paquete, usando la seed y otras mascaras. Esto resuelve el problema de IV tracking
+            //frente a packet loss
             NetworkRandomNumberGenerator ivGenerator = new NetworkRandomNumberGenerator(seed ^ directionBits ^ streamBits ^ packetBits);
             return ivGenerator.GetIV();
         }

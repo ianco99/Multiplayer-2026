@@ -5,7 +5,7 @@ using NetBanana.Sync;
 
 namespace NetBanana.RPC
 {
-    public sealed class RPCDescriptor
+    internal sealed class RPCDescriptor
     {
         private readonly MethodInfo method;
         private readonly uint id;

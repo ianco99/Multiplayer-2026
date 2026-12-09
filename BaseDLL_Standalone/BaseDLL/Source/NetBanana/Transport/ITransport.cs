@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace NetBanana.Transport
 {
-    public interface ITransport
+    internal interface ITransport
     {
         TransportKind Kind { get; }
         bool RequiresIntegrityCheck { get; }

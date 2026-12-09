@@ -6,7 +6,7 @@ using NetBanana.Sync;
 
 namespace NetBanana.Factory
 {
-    public sealed class NetworkRegistry
+    internal sealed class NetworkRegistry
     {
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
 

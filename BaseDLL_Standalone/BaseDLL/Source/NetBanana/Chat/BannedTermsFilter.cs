@@ -4,7 +4,7 @@ using NetBanana.Logs;
 
 namespace NetBanana.Chat
 {
-    public sealed class BannedTermsFilter
+    internal sealed class BannedTermsFilter
     {
         private readonly List<string> bannedTerms;
 

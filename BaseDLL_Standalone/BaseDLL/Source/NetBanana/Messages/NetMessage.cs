@@ -4,7 +4,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages
 {
-    public abstract class NetMessage
+    internal abstract class NetMessage
     {
         private const int NULL_STRING_LENGTH = -1;
 

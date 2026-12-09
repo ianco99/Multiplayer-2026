@@ -3,7 +3,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-    public interface IMessageHandler
+    internal interface IMessageHandler
     {
         void Handle(Peer peer, NetworkPacket packet);
     }

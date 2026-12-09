@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace NetBanana.Packets.Delivery
 {
-    public sealed class DeliveryChannel
+    internal sealed class DeliveryChannel
     {
         private const int STREAM_COUNT = 3;
         private const float CRITICAL_RESEND_FACTOR = 0.5f;

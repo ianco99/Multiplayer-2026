@@ -1,6 +1,6 @@
 namespace NetBanana.Sync
 {
-    public static class SyncPath
+    internal static class SyncPath
     {
         public const uint COUNT_SEGMENT = uint.MaxValue;
         public const uint NULL_SEGMENT = uint.MaxValue - 1;

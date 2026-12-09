@@ -3,7 +3,7 @@ using ianco99.ToolBox.Services;
 
 namespace NetBanana.RPC
 {
-    public static class RPCHarmonyPatch
+    internal static class RPCHarmonyPatch
     {
         private static RPCMapper RPCMapper => ServiceProvider.Instance.GetService<RPCMapper>();
 

@@ -1,6 +1,6 @@
 namespace NetBanana.Packets
 {
-    public enum DeliveryStream
+    internal enum DeliveryStream
     {
         Simple = 0,
         Important = 1,

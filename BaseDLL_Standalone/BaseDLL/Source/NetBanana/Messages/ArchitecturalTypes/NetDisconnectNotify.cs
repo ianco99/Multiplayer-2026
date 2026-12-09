@@ -3,7 +3,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public sealed class NetDisconnectNotify : NetMessage
+    internal sealed class NetDisconnectNotify : NetMessage
     {
         private int reason;
         private string text;

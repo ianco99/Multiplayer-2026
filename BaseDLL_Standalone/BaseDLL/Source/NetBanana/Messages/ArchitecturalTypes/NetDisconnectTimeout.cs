@@ -3,7 +3,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public sealed class NetDisconnectTimeout : NetMessage
+    internal sealed class NetDisconnectTimeout : NetMessage
     {
         private int timedOutClientID;
 

@@ -8,7 +8,7 @@ using NetBanana.Sync;
 
 namespace NetBanana.Replay
 {
-    public sealed class ReplayPlayer : IService
+    internal sealed class ReplayPlayer : IService
     {
         private const int REPLAY_CONNECTION_ID = -1;
 

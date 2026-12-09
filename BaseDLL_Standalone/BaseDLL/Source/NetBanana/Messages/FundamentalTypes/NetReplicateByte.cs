@@ -4,7 +4,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    public sealed class NetReplicateByte : NetReplicate
+    internal sealed class NetReplicateByte : NetReplicate
     {
         private byte value;
 

@@ -1,6 +1,6 @@
 namespace NetBanana.Packets
 {
-    public enum DeliveryTier
+    internal enum DeliveryTier
     {
         Simple,
         Sortable,

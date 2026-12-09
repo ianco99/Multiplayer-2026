@@ -4,7 +4,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    public sealed class NetReplicateShort : NetReplicate
+    internal sealed class NetReplicateShort : NetReplicate
     {
         private short value;
 

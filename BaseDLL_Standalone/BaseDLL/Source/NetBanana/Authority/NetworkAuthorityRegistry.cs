@@ -4,7 +4,7 @@ using NetBanana.Connections;
 
 namespace NetBanana.Authority
 {
-    public sealed class NetworkAuthority : IService
+    public sealed class NetworkAuthorityRegistry : IService
     {
         public const int NO_CLIENT_ID = int.MinValue;
 
@@ -26,7 +26,7 @@ namespace NetBanana.Authority
         public int RestoringClientID => restoringClientID;
         public int InvokingClientID => invokingClientIDs.Count > 0 ? invokingClientIDs.Peek() : localClientID;
 
-        public NetworkAuthority()
+        public NetworkAuthorityRegistry()
         {
             ownerClientIDByRootID = new Dictionary<uint, int>();
             ownerAuthorityRootIDs = new HashSet<uint>();

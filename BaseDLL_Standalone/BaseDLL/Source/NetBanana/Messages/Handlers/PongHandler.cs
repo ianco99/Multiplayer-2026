@@ -6,7 +6,7 @@ using NetBanana.Ping;
 
 namespace NetBanana.Messages.Handlers
 {
-    public sealed class PongHandler : IMessageHandler
+    internal sealed class PongHandler : IMessageHandler
     {
         private PingMonitor PingMonitor => ServiceProvider.Instance.GetService<PingMonitor>();
 

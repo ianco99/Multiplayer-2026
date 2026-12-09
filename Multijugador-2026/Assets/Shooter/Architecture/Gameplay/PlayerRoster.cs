@@ -16,7 +16,7 @@ namespace Shooter.Architecture.Gameplay
 
         private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
         private NetworkFactory NetworkFactory => ServiceProvider.Instance.GetService<NetworkFactory>();
-        private NetworkAuthority NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthority>();
+        private NetworkAuthorityRegistry NetworkAuthority => ServiceProvider.Instance.GetService<NetworkAuthorityRegistry>();
 
         private readonly List<uint> playerNetworkIDs;
         private readonly Dictionary<int, uint> playerNetworkIDByOwner;
@@ -96,7 +96,7 @@ namespace Shooter.Architecture.Gameplay
 
         public bool TryGetOwnerOf(uint networkID, out int ownerClientID)
         {
-            ownerClientID = NetworkAuthority.NO_CLIENT_ID;
+            ownerClientID = NetworkAuthorityRegistry.NO_CLIENT_ID;
 
             if (!NetworkFactory.TryGetRecord(networkID, out NetworkRecord record))
                 return false;

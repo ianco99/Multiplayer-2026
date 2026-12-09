@@ -1,6 +1,6 @@
 namespace NetBanana.Transport
 {
-    public enum TransportEventKind
+    internal enum TransportEventKind
     {
         Connected,
         Data,

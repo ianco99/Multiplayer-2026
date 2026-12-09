@@ -9,8 +9,11 @@ namespace NetBanana.Connections
 
         private const float INITIAL_ROUND_TRIP_SECONDS = 0.1f;
 
+        //Local connection map
         private readonly int connectionID;
+        
         private readonly DeliveryChannel deliveryChannel;
+        //Shared-agreed ID
         private int clientID;
         private string name;
         private PeerRole role;
@@ -19,7 +22,7 @@ namespace NetBanana.Connections
         private float roundTripSeconds;
 
         public int ConnectionID => connectionID;
-        public DeliveryChannel DeliveryChannel => deliveryChannel;
+        internal DeliveryChannel DeliveryChannel => deliveryChannel;
         public int ClientID => clientID;
         public string Name => name;
         public PeerRole Role => role;

@@ -46,7 +46,7 @@ namespace NetBanana.Handshake
             PacketSender.SendMessage(serverPeer, handShake, PacketMetadata.Critical);
         }
 
-        public void OnClientHandshake(Peer peer, NetHandShake handShake)
+        internal void OnClientHandshake(Peer peer, NetHandShake handShake)
         {
             if (!NetworkService.IsServer || peer.IsAdmitted)
                 return;
@@ -79,7 +79,7 @@ namespace NetBanana.Handshake
             EventBus.Raise<PeerAdmittedEvent>(peer.ConnectionID, clientID, handShake.ClientName, (int)decision.Role, handShake.Purpose, handShake.MatchID);
         }
 
-        public void OnServerHandshake(Peer peer, NetHandshakeAcknowledge acknowledge)
+        internal void OnServerHandshake(Peer peer, NetHandshakeAcknowledge acknowledge)
         {
             if (NetworkService.IsServer || NetworkService.IsHandshakeCompleted)
                 return;

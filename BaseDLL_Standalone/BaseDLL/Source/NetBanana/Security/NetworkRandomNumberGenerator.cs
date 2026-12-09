@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace NetBanana.Security
 {
-    public sealed class NetworkRandomNumberGenerator : RandomNumberGenerator
+    internal sealed class NetworkRandomNumberGenerator : RandomNumberGenerator
     {
         private const long MULTIPLIER = 1103515245;
         private const long INCREMENT = 12345;

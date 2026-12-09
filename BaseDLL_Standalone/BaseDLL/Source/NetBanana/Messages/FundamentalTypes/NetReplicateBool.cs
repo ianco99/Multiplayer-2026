@@ -4,7 +4,7 @@ using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    public sealed class NetReplicateBool : NetReplicate
+    internal sealed class NetReplicateBool : NetReplicate
     {
         private bool value;
 
