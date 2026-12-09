@@ -12,13 +12,12 @@ namespace ianco99.ToolBox.Pool
         public ResettableType Get<ResettableType>(params object[] parameters) where ResettableType : IResettable 
         {
             Type ressetteableType = typeof(ResettableType);
-            if (!concurrentPool.ContainsKey(ressetteableType))
-                concurrentPool.TryAdd(ressetteableType, new ConcurrentStack<IResettable>());
+            ConcurrentStack<IResettable> stack =
+                concurrentPool.GetOrAdd(ressetteableType, _ => new ConcurrentStack<IResettable>());
 
             ResettableType value;
-            if (concurrentPool[ressetteableType].Count > 0)
+            if (stack.TryPop(out IResettable resettable))
             {
-                concurrentPool[ressetteableType].TryPop(out IResettable resettable);
                 value = (ResettableType)resettable;
             }
             else

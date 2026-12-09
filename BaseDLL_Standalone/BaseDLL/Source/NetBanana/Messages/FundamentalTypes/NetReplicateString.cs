@@ -1,56 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateString : NetReplicate
+    internal sealed class NetReplicateString : NetReplicate
     {
-        private string newValue;
-        public override PacketType GetReplicationType()
-        {
-            //useful in message handler
-            return PacketType.ReplicateString;
-        }
-        public NetReplicateString(List<int> path, string newValue) : base(path)
-        {
-            this.newValue = newValue;
-        }
+        private string value;
 
-        public NetReplicateString()
+        public override PacketType PacketType => PacketType.ReplicateString;
+        public override Type ValueType => typeof(string);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            newValue = default;
+            this.value = (string)value;
         }
 
-        public override byte[] Serialize()
+        protected override void WriteValue(BinaryWriter writer)
         {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue.Length));
-            output.AddRange(System.Text.Encoding.UTF8.GetBytes(newValue));
-            return output.ToArray();
+            WriteNullableString(writer, value);
         }
 
-        public override void LoadData(byte[] message)
+        protected override void ReadValue(BinaryReader reader)
         {
-            base.LoadData(message);
-
-            newValue = System.Text.Encoding.UTF8.GetString(message, 4 + 4 * path.Count + 4, BitConverter.ToInt32(message, 4 + 4 * path.Count));
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(string);
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (string)newValue;
+            value = ReadNullableString(reader);
         }
     }
 }

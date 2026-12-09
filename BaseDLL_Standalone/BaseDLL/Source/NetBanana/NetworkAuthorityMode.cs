@@ -1,8 +1,8 @@
-namespace NetBanana.BaseDLL
+namespace NetBanana
 {
     public enum NetworkAuthorityMode
     {
-        ClientAuthoritative,
-        ServerAuthoritative
+        ClientAuthoritative = 0,
+        ServerAuthoritative = 1,
     }
 }

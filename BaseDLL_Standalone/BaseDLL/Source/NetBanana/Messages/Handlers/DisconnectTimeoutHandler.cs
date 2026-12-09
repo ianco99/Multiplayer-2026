@@ -1,14 +1,24 @@
-using System.Net;
+using ianco99.ToolBox.Events;
+using ianco99.ToolBox.Services;
+using NetBanana.Connections;
+using NetBanana.Disconnects.Events;
 using NetBanana.Logs;
+using NetBanana.Messages.ArchitecturalTypes;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-    public class DisconnectTimeoutHandler : IMessageHandler
+    internal sealed class DisconnectTimeoutHandler : IMessageHandler
     {
-        public void Handle(IMessage message, IPEndPoint ip)
+        private EventBus EventBus => ServiceProvider.Instance.GetService<EventBus>();
+
+        private readonly NetDisconnectTimeout message = new NetDisconnectTimeout();
+
+        public void Handle(Peer peer, NetworkPacket packet)
         {
-            NetDisconnectTimeout notify = (NetDisconnectTimeout)message;
-            NetBananaConsole.Error($"Client {notify.disconnectedClientId} disconnected abruptly (ping timeout).");
+            message.LoadData(packet.Payload);
+            NetBananaConsole.Log($"Client {message.TimedOutClientID} disconnected abruptly");
+            EventBus.Raise<RemotePeerTimedOutEvent>(message.TimedOutClientID);
         }
     }
 }

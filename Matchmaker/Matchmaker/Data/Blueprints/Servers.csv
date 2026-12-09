@@ -1,0 +1,5 @@
+ID,Authority,Transport,Executable,Extra Arguments,Show Window
+AuthoritativeUdp,ServerAuthoritative,Udp,Servers/AuthoritativeServer/AuthoritativeServer.exe,-batchmode -nographics -logFile -,true
+AuthoritativeSteam,ServerAuthoritative,Steam,Servers/AuthoritativeServer/AuthoritativeServer.exe,-batchmode -nographics -logFile -,true
+RelayUdp,ClientAuthoritative,Udp,Servers/RelayServerUdp/RelayServer.Udp.exe,,true
+RelaySteam,ClientAuthoritative,Steam,Servers/RelayServerSteam/RelayServer.Steam.exe,,true

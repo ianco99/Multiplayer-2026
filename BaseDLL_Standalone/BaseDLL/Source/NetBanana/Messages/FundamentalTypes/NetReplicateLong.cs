@@ -1,55 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateLong : NetReplicate
+    internal sealed class NetReplicateLong : NetReplicate
     {
-        private long newValue;
-        public override PacketType GetReplicationType()
+        private long value;
+
+        public override PacketType PacketType => PacketType.ReplicateLong;
+        public override Type ValueType => typeof(long);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateLong;
+            this.value = (long)value;
         }
 
-        public NetReplicateLong(List<int> path, long newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateLong()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
-        }
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = BitConverter.ToInt64(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (long)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(long);
+            value = reader.ReadInt64();
         }
     }
 }

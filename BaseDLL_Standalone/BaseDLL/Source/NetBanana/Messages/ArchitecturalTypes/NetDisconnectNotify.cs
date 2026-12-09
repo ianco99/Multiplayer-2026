@@ -1,29 +1,38 @@
-﻿using NetBanana.Logs;
+using System.IO;
 using NetBanana.Packets;
-using System;
 
-namespace NetBanana.Messages
+namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public class NetDisconnectNotify : BaseMessage
+    internal sealed class NetDisconnectNotify : NetMessage
     {
-        public NetDisconnectNotify() : base(PacketType.DisconnectNotify)
-        {
+        private int reason;
+        private string text;
 
+        public override PacketType PacketType => PacketType.DisconnectNotify;
+        public int Reason => reason;
+        public string Text => text;
+
+        public NetDisconnectNotify()
+        {
+            text = string.Empty;
         }
 
-        public override void LoadData(byte[] message)
+        public NetDisconnectNotify(int reason, string text)
         {
-            
+            this.reason = reason;
+            this.text = text;
         }
 
-        public override byte[] Serialize()
+        protected override void Write(BinaryWriter writer)
         {
-            return BitConverter.GetBytes(PacketType.DisconnectNotify.Value);
+            writer.Write(reason);
+            WriteNullableString(writer, text);
         }
 
-        public override void LogData()
+        protected override void Read(BinaryReader reader)
         {
-            NetBananaConsole.Log($"Net disconnect notify");
+            reason = reader.ReadInt32();
+            text = ReadNullableString(reader);
         }
     }
 }

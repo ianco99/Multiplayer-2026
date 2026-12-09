@@ -1,0 +1,2 @@
+ID,Authority,Matchmaker Address,Matchmaker Port,Matchmaker Transport,Game Transport,Player Name
+Default,ServerAuthoritative,127.0.0.1,12345,Tcp,Udp,Player

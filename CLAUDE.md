@@ -2,69 +2,47 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## What this is
+
+The Image Campus "Final Multiplayer 2026": a two-player first-person shooter on NetBanana, Ian's networking framework. The plan, decisions and explanations live in `Docs/Final/` (`00-MasterPlan.md`, §17 has Ian's answers). Progress is logged in `PROGRESS.md`.
+
 ## Repository layout
 
-Three sibling components share one networking core. Edits to the core must be redeployed to the consumers as a binary — there is no project reference.
+| Folder | What | Build |
+|---|---|---|
+| `BaseDLL_Standalone/BaseDLL/` | netstandard2.1 library, the whole engine-free framework (`NetBanana.*`) plus the embedded ToolBox (`ianco99.ToolBox.*`) | `dotnet build -c Release` also runs `deploy-basedll.bat`, which copies `BaseDLL.dll` into `Multijugador-2026/Assets/Plugins/` |
+| `BaseDLL_Standalone/SyncLab/` | net8.0 console test lab: in-process suites and multi-process network scenarios, prints PASS/FAIL | `dotnet run -- --mode unit` |
+| `BaseDLL_Standalone/lib/Steamworks/` | official Steamworks.NET standalone build (Windows x64) | — |
+| `Matchmaker/Matchmaker/` | net8.0 matchmaker: queues by (authority, transport), launches and closes servers from `Data/Blueprints/Servers.csv` | `dotnet run -- --port 12345 --transport udp` |
+| `RelayServer/RelayServer.Core` + `.Udp` + `.Steam` | client-authority relay; one logic, two executables that only pick the transport | launched by the matchmaker with `ServerLaunchArguments` |
+| `Multijugador-2026/` | Unity 6000.3.11f1 project: `Assets/Shooter/Architecture` (engine-free), `Assets/Shooter/View`, `Assets/Shooter/Editor` | menu `Shooter/...` |
 
-- `BaseDLL_Standalone/` — netstandard2.1 class library containing the networking core (the Unity asmdef `BaseDLL.asmdef` in `Source/BaseDLL/` mirrors the same source tree). Built artifact: `bin/Release/netstandard2.1/BaseDLL.dll`.
-- `Matchmaker/Matchmaker/` — net8.0 console executable that references `BaseDLL.dll` from a local `lib/` folder and runs as the standalone matchmaking process (`Program.cs` loops `Matchmaker.Tick()` every 200ms).
-- `Multijugador-2026/` — Unity 6000.3.11f1 project. `Assets/Plugins/BaseDLL.dll` is the same binary, copied in.
-
-When `BaseDLL` source changes, the `.dll` must be rebuilt and re-copied to `Matchmaker/Matchmaker/lib/BaseDLL.dll`, `Matchmaker/Matchmaker/bin/Release/net8.0/BaseDLL.dll`, and `Multijugador-2026/Assets/Plugins/BaseDLL.dll`. The current git status frequently shows all three DLLs as modified together for this reason.
-
-A `TollBox` (sic) assembly (`ianco99.ToolBox.*` namespaces — `Services`, `Events`, `DataFlow`, `Scheduling`, `Pool`) provides the cross-cutting infrastructure used by everything: `ServiceProvider.Instance.GetService<T>()` for service location, `EventBus.Raise/Subscribe` for the pub/sub backbone, `TaskerScheduler` for delayed callbacks. `NetBanana.Logs.NetBananaConsole` is the logger.
+`Final.sln` at the root holds every .NET project. Console apps use a `ProjectReference` to BaseDLL; each executable also references `Steamworks.NET` directly because the SDK leaves a referenced project's raw DLL references out of `deps.json`.
 
 ## Build & run
 
 ```powershell
-# Build the core DLL (run from BaseDLL_Standalone/)
-dotnet build BaseDLL.sln -c Release
-
-# Build & run the matchmaker (run from Matchmaker/Matchmaker/)
-dotnet build Matchmaker.sln -c Release
-dotnet run -c Release        # or run bin\Release\net8.0\Matchmaker.exe directly
+dotnet build Final.sln                                   # everything except Unity
+dotnet build BaseDLL_Standalone/BaseDLL -c Release       # rebuild + deploy BaseDLL.dll to Unity
+cd BaseDLL_Standalone/SyncLab; dotnet run -- --mode unit # 37 in-process checks
+.\playtest.ps1 -Authority Server                         # matchmaker + two windowed clients (add -Repack after a new build)
 ```
 
-The matchmaker hard-codes `port = 12345` and spawns `Server.exe` per match (see `ServerInfo` in `Matchmaker.cs`). The Unity client connects via the UI (`NetworkScreen.cs`) — IP/port/username are entered at runtime. `NetworkStartup.cs` (in `Assets/Scripts/Gameplay/`) has an `IsServer` toggle for running the Unity project itself as a server on port 5005.
+Network scenarios (two or three processes) are listed in `PROGRESS.md` under "SyncLab results". `SyncLab --mode gameplay` runs the real `ShooterGameplay` without Unity; its suites are in `Docs/Final/Explained/13-SyncLab.md`. Use it to reproduce game-rule, reconnect and spectator bugs before changing code. The matchmaker listens over TCP by default, so pass transports explicitly in tests. Unity: run `Shooter/Set Up Everything` once (project settings, Steam plugin import, prefabs in `Assets/Resources/Prefabs`, scenes `Menu` and `Arena`), then `Shooter/Build/All Three` (authoritative server + two clients into `Multijugador-2026/Builds/`). Batch mode: `Unity.exe -batchmode -projectPath Multijugador-2026 -executeMethod Shooter.Editor.ProjectSetup.SetUpEverythingFromCommandLine`.
 
-There is no test suite — Unity Test Framework is installed as a package but no tests are checked in.
+## Framework rules that must not be broken
 
-For running multiple Unity client instances locally, the project includes ParrelSync (`Assets/Plugins/ParrelSync`); clone folders `Multijugador-2026_clone_0` and `_clone_1` are gitignored.
-
-## Packet pipeline (the central abstraction)
-
-Everything else hangs off this. The wire format is `NetworkPacket` (`packets/NetworkPacket.cs`) — a struct with `PacketType`, `[Flags] PacketMetadata`, `packetId`, `clientId`, `payload`, and two checksums computed by `ProcessChecksum`. Two checksums are verified on deserialize; failure returns `PacketType.CorruptedMessage` (silently dropped in `NetworkService.OnReceiveData`).
-
-`PacketMetadata` is a flags enum combining delivery semantics: `Simple | Sortable | Important | Critical | Acknowledge | Encrypted` (plus precomputed combinations like `ImportantSortable = 6`, `AcknowledgeCritical = 24`). The metadata flags — **not** the `PacketType` — pick the reliability handler.
-
-Inbound flow on every received packet (`NetworkService.OnReceiveData` → `PacketHandler.HandlePacket`):
-
-1. If `Encrypted` flag → `NetworkRandomRegistry.DecryptPayload` (AES, per-client key/IV registry keyed by `clientId`).
-2. Metadata flags dispatch to a `Received*PacketEvent` raised on the `EventBus`. The metadata-handler dictionary (`SimplePacketHandler`, `ImportantPacketHandler`, `CriticalPacketHandler`, etc. in `packets/Metadata/`) subscribes to those events and implements ack/retry/dedupe per reliability tier.
-3. The critical-first path (`HandleFirstPacket` — used when `clientId` is not yet in `Connections`) raises `ReceivedFirstCriticalPacketEvent`, which eventually fires `ExecuteFirstCriticalPacketEvent` and lands in `NetworkService.ExecuteFirstPacket`.
-4. After per-type `IMessageHandler.Handle` runs, `ExecuteFirstPacket` uses reflection to raise a generic `ProcessPacketEvent<TMessage>` so application code can subscribe to a specific packet type (e.g. `EventBus.Subscribe<ProcessPacketEvent<NetMatchRequest>>(...)` in `Matchmaker.cs`).
-
-To add a new packet type:
-
-1. Add the enum value in `PacketType` (`NetworkPacket.cs`).
-2. Add an `IMessage` class under `Messages/` (e.g. `NetMatchRequest.cs`) with `LoadData`/`Serialize`/`LogData`.
-3. Register the message in `PacketHandler.Init()`'s `_messageHandlers` dictionary.
-4. Add an `IMessageHandler` under `Messages/Handlers/` for server-side side effects, and register it in `NetworkService._messageHandlers`.
-5. Add a `BuildXxx` factory method on `PacketFactory` so callers don't manually construct metadata flags.
-
-## Identity & lifecycle
-
-- `NetworkService` is the singleton entry point (registered in `ServiceProvider`). `StartClient(ip, port, name)` sends a critical `MatchRequest` packet as the bootstrap. `StartServer(port)` initializes a `ServerManager` and `NetworkRandomRegistry`. The matchmaker is just `StartServer(12345)` plus a `ProcessPacketEvent<NetMatchRequest>` subscriber.
-- `Connections` is a `Dictionary<int, Client>` keyed by `clientId`. Server-side `ServerManager` assigns IDs sequentially via `_currentClientId++` during `AddClient`. Clients store `-1` as the "Server" peer in their own `Connections` table.
-- `ServerManager.Tick` enforces two timeouts per PDF spec: > 5s without ping = disconnect, > 30s without activity = AFK disconnect. `NetworkService.MAX_TIMEOUT_SECONDS = 3000` exists in parallel but the removal loop is currently inert (the call to `RemoveClient` is commented out).
-- The encryption seed (`RandSeed`) is generated server-side from `DateTime.UtcNow.Millisecond` and propagated to each client in the handshake-server packet; both sides call `NetworkRandomRegistry.SetSeed(seed, clientId, isServer)` to derive per-client AES key/IV.
+- **Never add a `PacketType`.** The only messages are the architectural ones (handshake, ping/pong, voluntary and abrupt disconnect) and the 14 primitive `Replicate*` messages. Gameplay data moves only through `[Net]` fields and `[RPC]` methods.
+- `[Net(id, flags)]` ids and `[RPC(id, target, flags)]` ids are chosen by hand, unique per type hierarchy. RPCs are `void`, live on root models, need `[MethodImpl(MethodImplOptions.NoInlining)]`, and validate on the authority using `NetworkAuthority.InvokingClientID`.
+- Roots: 0 registry, 1 session, 2 chat (static, fixed order), 1000+ spawned through `NetworkFactory`, 100000 + clientID matchmaker tickets.
+- Controllers are authority-agnostic: simulate a root only when `NetworkAuthority.IsLocalAuthority(rootID)`.
+- Per-connection state (delivery streams, keys) dies with the connection. A client changes servers by disposing its `NetworkService` and creating a new one (one per Unity scene).
 
 ## Conventions to follow
 
-- Service access: always `ServiceProvider.Instance.GetService<T>()` via a property accessor at the top of the class (matches the pattern in `NetworkService`, `Matchmaker`, `ServerManager` etc.). Don't pass services as constructor args.
-- Application code reacts to packets by subscribing to `ProcessPacketEvent<TYourMessage>` on the `EventBus`. Don't add cases to `NetworkService._messageHandlers` for gameplay — that dictionary is for core protocol handling.
-- The `NetworkPacket` struct is pooled via `ConcurrentPool` inside `PacketFactory`. Build packets via `PacketFactory.BuildXxx` / `GetCustomPacket`, never `new NetworkPacket(...)`.
-- The README's TODO list tracks active design decisions (e.g. critical packets intentionally do not delete on ack, AES IV registry is implemented, reflection-based packet dispatch is the chosen approach). Check it before "fixing" things that look unfinished.
+- Service access: `private X X => ServiceProvider.Instance.GetService<X>();` at the top of the class. Don't pass services as constructor args. `GetService` throws for a missing service; guard with `ContainsService` where services may already be cleared.
+- Application code reacts to the network through events (`NetworkObjectSpawnedEvent`, `ChatMessagePublishedEvent`, `MatchStartedEvent`...) and through synced models, never through new handlers in `NetworkService`.
+- Tunable values come from CSV tables (`BlueprintRegistry` reads every `*.csv` of a folder; the file name is the table name).
 
 ## Coding rules (strict)
 

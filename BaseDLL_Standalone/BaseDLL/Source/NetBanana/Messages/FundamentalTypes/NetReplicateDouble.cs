@@ -1,56 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateDouble : NetReplicate
+    internal sealed class NetReplicateDouble : NetReplicate
     {
-        private double newValue;
-        public override PacketType GetReplicationType()
+        private double value;
+
+        public override PacketType PacketType => PacketType.ReplicateDouble;
+        public override Type ValueType => typeof(double);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateDouble;
+            this.value = (double)value;
         }
 
-        public NetReplicateDouble(List<int> path, double newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateDouble()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
-        }
-
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = BitConverter.ToDouble(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (double)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(double);
+            value = reader.ReadDouble();
         }
     }
 }

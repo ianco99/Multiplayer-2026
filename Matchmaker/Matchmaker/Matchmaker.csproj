@@ -3,32 +3,25 @@
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Matchmaker</RootNamespace>
+    <NoWarn>CS0649</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="0Harmony">
-      <HintPath>..\..\BaseDLL_Standalone\BaseDLL\lib\0Harmony.dll</HintPath>
-    </Reference>
-    <Reference Include="BaseDLL">
-      <HintPath>lib\BaseDLL.dll</HintPath>
-    </Reference>
+    <ProjectReference Include="..\..\BaseDLL_Standalone\BaseDLL\BaseDLL.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
+    <None Include="Data\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\..\BaseDLL_Standalone\lib\Steamworks\Windows-x64\Steamworks.NET.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
 </Project>

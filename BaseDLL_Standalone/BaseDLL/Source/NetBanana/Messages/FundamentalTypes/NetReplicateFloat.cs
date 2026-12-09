@@ -1,58 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateFloat : NetReplicate
+    internal sealed class NetReplicateFloat : NetReplicate
     {
-        private float newValue;
+        private float value;
 
-        public override PacketType GetReplicationType()
+        public override PacketType PacketType => PacketType.ReplicateFloat;
+        public override Type ValueType => typeof(float);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateFloat;
+            this.value = (float)value;
         }
 
-        public NetReplicateFloat(List<int> path, float newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateFloat()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
-        }
-
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = BitConverter.ToSingle(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (float)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(float);
+            value = reader.ReadSingle();
         }
     }
 }

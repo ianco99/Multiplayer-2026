@@ -1,55 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateBool : NetReplicate
+    internal sealed class NetReplicateBool : NetReplicate
     {
-        private bool newValue;
-        public override PacketType GetReplicationType()
+        private bool value;
+
+        public override PacketType PacketType => PacketType.ReplicateBool;
+        public override Type ValueType => typeof(bool);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateBool;
+            this.value = (bool)value;
         }
 
-        public NetReplicateBool()
+        protected override void WriteValue(BinaryWriter writer)
         {
-            newValue = default;
+            writer.Write(value);
         }
 
-        public NetReplicateBool(List<int> path, bool newValue) : base(path)
+        protected override void ReadValue(BinaryReader reader)
         {
-            this.newValue = newValue;
-        }
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = BitConverter.ToBoolean(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(bool);
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (bool)newValue;
+            value = reader.ReadBoolean();
         }
     }
 }

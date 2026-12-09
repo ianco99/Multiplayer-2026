@@ -1,21 +1,37 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
     <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>NetBanana</RootNamespace>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
   </PropertyGroup>
 
   <ItemGroup>
-    <Reference Include="0Harmony">
-      <HintPath>lib\0Harmony.dll</HintPath>
-    </Reference>
-    <Reference Include="MathNet.Numerics">
-      <HintPath>lib\MathNet.Numerics.dll</HintPath>
+    <PackageReference Include="Lib.Harmony" Version="2.3.6" />
+    <PackageReference Include="LiteDB" Version="5.0.21" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SyncLab" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Steamworks.NET">
+      <HintPath>..\lib\Steamworks\Windows-x64\Steamworks.NET.dll</HintPath>
     </Reference>
   </ItemGroup>
 
-  <Target Name="DeployBaseDll" AfterTargets="Build">
-    <Exec Command="&quot;$(MSBuildProjectDirectory)\..\deploy-basedll.bat&quot; &quot;$(TargetPath)&quot;" />
+  <ItemGroup>
+    <None Include="..\lib\Steamworks\Windows-x64\steam_api64.dll" Link="steam_api64.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\lib\Steamworks\Windows-x64\steam_appid.txt" Link="steam_appid.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="DeployBaseDll" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Exec Command="&quot;$(MSBuildProjectDirectory)\..\deploy-basedll.bat&quot; &quot;$(TargetDir)&quot;" />
   </Target>
 
 </Project>

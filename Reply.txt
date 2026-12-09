@@ -1,0 +1,79 @@
+1.3
+F2: Delivery channels needs review and explanation. Use "important" keywords, rather than "reliable".
+F5: Review approach.
+F10: We would have a NetworkRegistry, right?
+F12: Review and explanation of approach.
+F13: Review and explanation of approach.
+F18: Review and explanation of approach.
+A replay system could be done by storing all messages and sending them again
+F19: Banned terms should be a file, check.
+
+1.4
+O1: What happens to the checksum?
+O3: Reconnect window + snapshot of important sync vars
+O4: No list. When joining to IP, decide if spectator.
+O5: Revise and explain
+O6: Revise and explain
+
+2.2
+10. Criticals should be saved and never deleted. Always.
+11: Important-simple only important matters.
+
+2.3 
+2. Explain to check if it's bug or feature.
+4. Not sure this one is a bug.
+5. I don't understand this one.
+
+2.4
+6. Roots should be registered in same order similarly to ECS systems in IA-P2
+8. How will this be saved? Specially circular references
+10. What's the fix?
+
+2.5
+What's the fix?
+
+2.6
+1. What's the fix?
+2. What's the fix?
+
+2.9
+ParrelSync and multiplayer center do no harm if not used for shipped release.
+
+3 
+-Push states is done via sync vars
+-Explain replication inbox & replication binder & RPCInvocationAssembler
+-Explain roots
+-Explane Game MVC
+-Explain root snapshot diff
+
+4.1
+-Could CorruptedMessage be deleted?
+-Packet structure is okay but it must have an IsEncripted byte flag at its first position.
+
+4.2
+-Explain NetFieldsCache
+-Explain NetworkAuthority table
+
+4.3
+-What is lossy transport
+-What is SyncLab
+
+4.5
+-Net Attribute could use uint id, right?
+-Circular net references should throw an error, right?
+
+4.9
+-Phases, end reasons & power ups should be modifiable by game application.
+
+5.2
+-Why is powerup a separate model?
+
+5.4
+Let's not use navmesh agents for locomotion.
+
+5.6
+-Use different scenes please
+Maps can be payload in matchmaker or something
+
+5.10
+I'd prefer this to be split between various game classes with global vars.

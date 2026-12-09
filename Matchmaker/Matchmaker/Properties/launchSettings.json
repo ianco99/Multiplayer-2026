@@ -2,10 +2,7 @@
   "profiles": {
     "Matchmaker": {
       "commandName": "Project",
-      "environmentVariables": {
-        "UNITY_SERVER_EXE": "ServerBuild\\AuthoritativeServer.exe",
-        "RELAY_SERVER_EXE": "RelayServer\\Server.exe"
-      }
+      "commandLineArgs": "--port 12345 --transport udp"
     }
   }
 }

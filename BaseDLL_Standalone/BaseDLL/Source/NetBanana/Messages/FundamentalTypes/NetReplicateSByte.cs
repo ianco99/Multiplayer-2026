@@ -1,56 +1,30 @@
-﻿using NetBanana.Packets;
-using System.Collections.Generic;
+using System;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateSByte : NetReplicate
+    internal sealed class NetReplicateSByte : NetReplicate
     {
-        private sbyte newValue;
+        private sbyte value;
 
-        public override PacketType GetReplicationType()
+        public override PacketType PacketType => PacketType.ReplicateSByte;
+        public override Type ValueType => typeof(sbyte);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            //useful in message handler
-            return PacketType.ReplicateSByte;
+            this.value = (sbyte)value;
         }
 
-        public NetReplicateSByte(List<int> path, sbyte newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateSByte()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
-        }
-
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.Add((byte)newValue);
-            return output.ToArray();
-        }
-
-        public override void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-
-            newValue = (sbyte)message[4 + 4 * path.Count];
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (sbyte)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(sbyte);
+            value = reader.ReadSByte();
         }
     }
 }

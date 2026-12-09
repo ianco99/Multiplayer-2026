@@ -1,42 +1,32 @@
-﻿using NetBanana.Logs;
+using System.IO;
 using NetBanana.Packets;
-using System;
-using System.Collections.Generic;
 
-namespace NetBanana.Messages
+namespace NetBanana.Messages.ArchitecturalTypes
 {
-    public class NetPong : BaseMessage
+    internal sealed class NetPong : NetMessage
     {
-        private long _ticks;
-        public NetPong(long ticks) : base(PacketType.Pong)
+        private long echoedTicks;
+
+        public override PacketType PacketType => PacketType.Pong;
+        public long EchoedTicks => echoedTicks;
+
+        public NetPong()
         {
-            _ticks = ticks;
-        }
-        
-        public NetPong() : base(PacketType.Pong)
-        {
-            
-        }
-        
-        public override void LoadData(byte[] message)
-        {
-            _ticks = BitConverter.ToInt64(message, 4);
         }
 
-        public override byte[] Serialize()
+        public NetPong(long echoedTicks)
         {
-            List<byte> outData = new List<byte>();
-
-            outData.AddRange(BitConverter.GetBytes(PacketType.Pong.Value));
-            
-            outData.AddRange(BitConverter.GetBytes(_ticks));
-            
-            return outData.ToArray();
+            this.echoedTicks = echoedTicks;
         }
 
-        public override void LogData()
+        protected override void Write(BinaryWriter writer)
         {
-            NetBananaConsole.Log($"NET PONG: {_ticks}");
+            writer.Write(echoedTicks);
+        }
+
+        protected override void Read(BinaryReader reader)
+        {
+            echoedTicks = reader.ReadInt64();
         }
     }
 }

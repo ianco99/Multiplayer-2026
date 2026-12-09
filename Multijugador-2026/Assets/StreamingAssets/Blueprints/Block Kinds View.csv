@@ -1,0 +1,5 @@
+ID,Color R,Color G,Color B,Is Visible,Has Collider
+Floor,0.35,0.37,0.4,true,true
+Wall,0.2,0.22,0.28,true,true
+LowCover,0.6,0.48,0.3,true,true
+TallCover,0.42,0.3,0.25,true,true

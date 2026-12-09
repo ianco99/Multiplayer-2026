@@ -1,55 +1,30 @@
-﻿using NetBanana.Packets;
 using System;
-using System.Collections.Generic;
+using System.IO;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.FundamentalTypes
 {
-    internal class NetReplicateUShort : NetReplicate
+    internal sealed class NetReplicateUShort : NetReplicate
     {
-        private ushort newValue;
+        private ushort value;
 
-        public override PacketType GetReplicationType()
+        public override PacketType PacketType => PacketType.ReplicateUShort;
+        public override Type ValueType => typeof(ushort);
+        public override object Value => value;
+
+        protected override void SetValue(object value)
         {
-            return PacketType.ReplicateUShort;
+            this.value = (ushort)value;
         }
 
-        public NetReplicateUShort(List<int> path, ushort newValue) : base(path)
+        protected override void WriteValue(BinaryWriter writer)
         {
-            this.newValue = newValue;
+            writer.Write(value);
         }
 
-        public NetReplicateUShort()
+        protected override void ReadValue(BinaryReader reader)
         {
-            newValue = default;
-        }
-
-        public override byte[] Serialize()
-        {
-            List<byte> output = new List<byte>();
-            output.AddRange(base.Serialize());
-            output.AddRange(BitConverter.GetBytes(newValue));
-            return output.ToArray();
-        }
-
-        override public void LoadData(byte[] message)
-        {
-            base.LoadData(message);
-            newValue = BitConverter.ToUInt16(message, 4 + 4 * path.Count);
-        }
-
-        public override object GetReplicateValue()
-        {
-            return newValue;
-        }
-
-        protected override void SetReplicateValue(object newValue)
-        {
-            this.newValue = (ushort)newValue;
-        }
-
-        public override object GetReplicateType()
-        {
-            return typeof(ushort);
+            value = reader.ReadUInt16();
         }
     }
 }

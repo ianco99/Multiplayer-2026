@@ -1,20 +1,14 @@
 ﻿namespace Matchmaker
 {
-    public class Program
+    internal static class Program
     {
-        static void Main()
+        private static void Main(string[] args)
         {
-            Console.WriteLine("Welcome to C# Multijugador");
+            MatchmakerArguments arguments = new MatchmakerArguments(args);
 
-            
-            Matchmaker mm = new Matchmaker();
-            bool isMatchMakerOn = true;
-
-            while (isMatchMakerOn)
+            using (MatchmakerApp matchmakerApp = new MatchmakerApp(arguments))
             {
-                Thread.Sleep(200);
-
-                mm.Tick();
+                matchmakerApp.Run();
             }
         }
     }

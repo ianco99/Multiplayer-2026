@@ -1,15 +1,20 @@
-﻿using System.Net;
 using ianco99.ToolBox.Services;
-using NetBanana.BaseDLL;
+using NetBanana.Connections;
+using NetBanana.Messages.ArchitecturalTypes;
+using NetBanana.Packets;
 
 namespace NetBanana.Messages.Handlers
 {
-    public class DisconnectNotifyHandler : IMessageHandler
+    internal sealed class DisconnectNotifyHandler : IMessageHandler
     {
-        NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>(); 
-        public void Handle(IMessage message, IPEndPoint ip)
+        private NetworkService NetworkService => ServiceProvider.Instance.GetService<NetworkService>();
+
+        private readonly NetDisconnectNotify message = new NetDisconnectNotify();
+
+        public void Handle(Peer peer, NetworkPacket packet)
         {
-            NetworkService.RemoveClient(ip, true);
+            message.LoadData(packet.Payload);
+            NetworkService.OnDisconnectNotify(peer, message.Reason, message.Text);
         }
     }
 }

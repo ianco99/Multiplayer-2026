@@ -1,0 +1,2 @@
+ID,Health,Move Speed,Jump Speed,Gravity,Eye Height,Capsule Radius,Capsule Height,Step Offset,Look Sensitivity,Max Pitch,Interpolation Speed
+Default,300,15,5,-9.81,1.6,0.5,2,0.3,0.1,85,15
