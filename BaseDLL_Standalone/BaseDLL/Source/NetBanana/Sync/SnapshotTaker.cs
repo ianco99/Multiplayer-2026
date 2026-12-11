@@ -35,8 +35,6 @@ namespace NetBanana.Sync
         private uint nextStaticRootID;
         private float secondsSinceSync;
 
-        public RootSnapshot RootSnapshot => rootSnapshot;
-        public ReplicationBinder ReplicationBinder => replicationBinder;
         public IReadOnlyList<uint> RootIDs => rootIDs;
 
         public SnapshotTaker()

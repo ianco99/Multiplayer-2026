@@ -36,10 +36,10 @@ namespace NetBanana.Packets
 
             DeliveryTier tier = NetworkPacket.ResolveTier(metadata);
             DeliveryStream stream = NetworkPacket.StreamOf(tier);
-            bool isEncrypted = (metadata & PacketMetadata.Encrypted) != 0 && payload.Length > 0 && NetworkRandomRegistry.IsConfigured(peer.ConnectionID);
+            bool isEncrypted = (metadata & PacketMetadata.Encrypted) != 0 && payload.Length > 0 && packetType.IsPrimitive && NetworkRandomRegistry.IsConfigured(peer.ConnectionID);
             uint packetID = peer.DeliveryChannel.TakeNextPacketID(stream);
             byte[] wirePayload = isEncrypted
-                ? NetworkRandomRegistry.Encrypt(peer.ConnectionID, NetworkService.IsServer, stream, packetID, payload)
+                ? NetworkRandomRegistry.Encrypt(peer.ConnectionID, packetType, stream, packetID, payload)
                 : payload;
 
             NetworkPacket packet = new NetworkPacket(isEncrypted, packetType, NetworkPacket.MetadataOf(tier, isEncrypted), packetID, authorClientID, wirePayload);

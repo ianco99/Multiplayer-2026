@@ -4,8 +4,8 @@ namespace NetBanana.Packets
 {
     internal readonly struct PacketType : IEquatable<PacketType>
     {
-        private const int FIRST_PRIMITIVE_VALUE = 201;
-        private const int LAST_PRIMITIVE_VALUE = 214;
+        public const int FIRST_PRIMITIVE_VALUE = 201;
+        public const int LAST_PRIMITIVE_VALUE = 214;
 
         public static readonly PacketType HandshakeClient = new PacketType(0);
         public static readonly PacketType HandshakeServer = new PacketType(1);

@@ -311,7 +311,7 @@ public interface ITransport
 | Important (importante) | reliable | resend every `max(2 × RTT, 100 ms)` **until acked**; unacked after `Reliable Give Up Seconds` → the connection is dead → close it (abrupt path) | ack every copy, duplicates too; execute once (window = highest contiguous id + set above) |
 | Important + Sortable | ordered | as Important | ack every copy; execute in sequence; buffer gaps; drain only the contiguous run |
 | Critical (crítico) | ordered | as Important, but sent immediately at creation (not at the push tick), first in its batch, resent every RTT | as Important + Sortable |
-| + Encrypted | same channel | AES with the per-connection key; IV derived from (key, channel, packetId) on demand; one cached `Aes` per key | decrypt with the connection key before the channel |
+| + Encrypted | same channel | AES with a key per (direction, primitive type, channel) from the connection seed; IVs taken in sequence from that cipher's generator, skipping to the packetId; one cached `Aes` per connection | skip to the packetId; keep skipped IVs on reliable channels until decrypted or passed by the window; decrypt before the channel |
 
 - **Resolution** (class notes): OR the flags from root to leaf; tier priority Critical > Important+Sortable > Important > Sortable > Simple; Encrypted kept if any node has it. The **resolved** tier goes on the wire. Add `Discardable = Simple` to the enum so the PDF word exists in code.
 - **Structural promotion:** `COUNT`, `NULL` and `DIMENSION` messages always use the ordered channel; reliable leaves whose path crosses a reference or a collection are promoted to Important+Sortable. Without this, the A3.1 case below corrupts replicas permanently.

@@ -24,7 +24,7 @@ The Image Campus "Final Multiplayer 2026": a two-player first-person shooter on 
 ```powershell
 dotnet build Final.sln                                   # everything except Unity
 dotnet build BaseDLL_Standalone/BaseDLL -c Release       # rebuild + deploy BaseDLL.dll to Unity
-cd BaseDLL_Standalone/SyncLab; dotnet run -- --mode unit # 37 in-process checks
+cd BaseDLL_Standalone/SyncLab; dotnet run -- --mode unit # 87 in-process checks
 .\playtest.ps1 -Authority Server                         # matchmaker + two windowed clients (add -Repack after a new build)
 ```
 

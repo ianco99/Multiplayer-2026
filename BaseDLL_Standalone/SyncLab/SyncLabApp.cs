@@ -57,13 +57,16 @@ namespace SyncLab
         {
             ServiceProvider.Instance.AddService<EventBus>(new EventBus());
             ServiceProvider.Instance.AddService<NetFieldsCache>(new NetFieldsCache());
+            ServiceProvider.Instance.AddService<NetMethodsCache>(new NetMethodsCache());
             ServiceProvider.Instance.AddService<PrimitiveMessageRegistry>(new PrimitiveMessageRegistry());
 
             List<ISyncLabSuite> suites = new List<ISyncLabSuite>
             {
                 new PacketFormatSuite(),
                 new DeliverySuite(arguments.Seed),
+                new EncryptionSuite(arguments.Seed),
                 new ShapesSuite(arguments.Seed),
+                new RPCSuite(),
                 new StorageSuite(),
             };
 

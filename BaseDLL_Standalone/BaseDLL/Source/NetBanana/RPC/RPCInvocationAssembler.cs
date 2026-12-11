@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using NetBanana.Logs;
 using NetBanana.Packets;
 using NetBanana.Sync;
 
@@ -11,8 +12,8 @@ namespace NetBanana.RPC
         public const int RPC_ID_INDEX = 2;
         public const int CALL_ID_INDEX = 3;
         public const int ARGUMENT_INDEX = 4;
-        public const int FIRST_ARGUMENT_SEGMENT = 5;
         public const int MARKER_PATH_LENGTH = 4;
+        public const int ARGUMENT_PATH_LENGTH = 5;
         private const int NOT_RECEIVED = -1;
 
         private readonly Dictionary<(int authorClientID, uint rootID, uint rpcID, uint callID), PendingCall> callByKey;
@@ -29,20 +30,24 @@ namespace NetBanana.RPC
             completedCall = null;
             uint[] path = message.Path;
 
-            if (path.Length < MARKER_PATH_LENGTH)
+            if (path.Length != MARKER_PATH_LENGTH && path.Length != ARGUMENT_PATH_LENGTH)
+            {
+                NetBananaConsole.Warning($"RPC message with a {path.Length}-segment path ignored; RPC arguments are single primitive messages");
                 return false;
+            }
 
             (int authorClientID, uint rootID, uint rpcID, uint callID) key = (message.AuthorClientID, path[ROOT_INDEX], path[RPC_ID_INDEX], path[CALL_ID_INDEX]);
 
             if (!callByKey.TryGetValue(key, out PendingCall call))
             {
-                bool isImportant = NetworkPacket.ResolveTier(message.Metadata) != DeliveryTier.Simple && NetworkPacket.ResolveTier(message.Metadata) != DeliveryTier.Sortable;
+                DeliveryTier tier = NetworkPacket.ResolveTier(message.Metadata);
+                bool isImportant = tier != DeliveryTier.Simple && tier != DeliveryTier.Sortable;
                 call = new PendingCall(key.authorClientID, key.rootID, key.rpcID, key.callID, now, isImportant);
                 callByKey.Add(key, call);
             }
 
             if (path.Length == MARKER_PATH_LENGTH)
-                call.SetExpectedCount((int)message.Value);
+                call.SetMarker(message);
             else
                 call.AddArgumentMessage(message);
 
@@ -86,33 +91,45 @@ namespace NetBanana.RPC
             }
         }
 
-        public object[] BuildArguments(PendingCall call, Type[] parameterTypes, ReplicationBinder replicationBinder)
+        public bool TryBuildArguments(PendingCall call, Type[] parameterTypes, out object[] arguments)
         {
-            object[] arguments = new object[parameterTypes.Length];
-            List<ReplicationMessage> messages = new List<ReplicationMessage>(call.ArgumentMessages);
-            messages.Sort(CompareApplyOrder);
+            arguments = new object[parameterTypes.Length];
 
-            for (int i = 0; i < messages.Count; i++)
+            if (call.ArgumentMessages.Count != parameterTypes.Length)
             {
-                uint argumentIndex = messages[i].Path[ARGUMENT_INDEX];
-
-                if (argumentIndex >= parameterTypes.Length)
-                    continue;
-
-                arguments[argumentIndex] = replicationBinder.ApplyToValue(arguments[argumentIndex], parameterTypes[argumentIndex],
-                    messages[i].Path, FIRST_ARGUMENT_SEGMENT, messages[i].Value);
+                NetBananaConsole.Warning($"RPC {call.RPCID} on root {call.RootID} brought {call.ArgumentMessages.Count} arguments; the method takes {parameterTypes.Length}");
+                return false;
             }
 
-            replicationBinder.ForgetPrefix($"{call.RootID}.{SyncPath.RPC_SEGMENT}.{call.RPCID}.{call.CallID}.");
-            return arguments;
+            for (int i = 0; i < call.ArgumentMessages.Count; i++)
+            {
+                ReplicationMessage message = call.ArgumentMessages[i];
+                uint argumentIndex = message.Path[ARGUMENT_INDEX];
+
+                if (argumentIndex >= parameterTypes.Length)
+                {
+                    NetBananaConsole.Warning($"RPC {call.RPCID} on root {call.RootID} has no argument {argumentIndex}");
+                    return false;
+                }
+
+                if (!IsValueOfType(message.Value, parameterTypes[argumentIndex]))
+                {
+                    NetBananaConsole.Warning($"RPC {call.RPCID} on root {call.RootID} argument {argumentIndex} is not a {parameterTypes[argumentIndex].Name}");
+                    return false;
+                }
+
+                arguments[argumentIndex] = message.Value;
+            }
+
+            return true;
         }
 
-        private static int CompareApplyOrder(ReplicationMessage first, ReplicationMessage second)
+        private static bool IsValueOfType(object value, Type parameterType)
         {
-            if (first.IsStructural != second.IsStructural)
-                return first.IsStructural ? -1 : 1;
+            if (value == null)
+                return parameterType == typeof(string);
 
-            return first.Path.Length.CompareTo(second.Path.Length);
+            return value.GetType() == parameterType;
         }
 
         public sealed class PendingCall
@@ -124,6 +141,7 @@ namespace NetBanana.RPC
             private readonly float firstReceivedTime;
             private readonly bool isImportant;
             private readonly List<ReplicationMessage> argumentMessages;
+            private ReplicationMessage markerMessage;
             private int expectedCount;
 
             public int AuthorClientID => authorClientID;
@@ -133,6 +151,7 @@ namespace NetBanana.RPC
             public float FirstReceivedTime => firstReceivedTime;
             public bool IsImportant => isImportant;
             public IReadOnlyList<ReplicationMessage> ArgumentMessages => argumentMessages;
+            public ReplicationMessage MarkerMessage => markerMessage;
             public bool IsComplete => expectedCount != NOT_RECEIVED && argumentMessages.Count >= expectedCount;
 
             public PendingCall(int authorClientID, uint rootID, uint rpcID, uint callID, float firstReceivedTime, bool isImportant)
@@ -147,13 +166,22 @@ namespace NetBanana.RPC
                 expectedCount = NOT_RECEIVED;
             }
 
-            public void SetExpectedCount(int count)
+            public void SetMarker(ReplicationMessage marker)
             {
-                expectedCount = count;
+                markerMessage = marker;
+                expectedCount = (int)marker.Value;
             }
 
             public void AddArgumentMessage(ReplicationMessage message)
             {
+                uint argumentIndex = message.Path[ARGUMENT_INDEX];
+
+                for (int i = 0; i < argumentMessages.Count; i++)
+                {
+                    if (argumentMessages[i].Path[ARGUMENT_INDEX] == argumentIndex)
+                        return;
+                }
+
                 argumentMessages.Add(message);
             }
         }
