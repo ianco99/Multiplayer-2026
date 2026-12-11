@@ -31,10 +31,8 @@ namespace NetBanana.RPC
 
         private static Harmony harmony;
 
-        private readonly Dictionary<(int authorClientID, uint rootID, uint rpcID), uint> lastSortableCallIDByKey;
-        private readonly List<(int authorClientID, uint rootID, uint rpcID)> forgottenKeysBuffer;
-        private readonly RPCInvocationAssembler assembler;
-        private readonly List<ReplicationMessage> outgoingMessagesBuffer;
+        private readonly Dictionary<(int callerClientID, uint rootID, uint rpcID), uint> lastSortableCallIDByKey;
+        private readonly List<(int callerClientID, uint rootID, uint rpcID)> forgottenKeysBuffer;
         private readonly List<Peer> audienceBuffer;
         private uint nextCallID;
         private InvocationToken pendingToken;
@@ -42,11 +40,8 @@ namespace NetBanana.RPC
 
         public RPCMapper()
         {
-            lastSortableCallIDByKey = new Dictionary<(int authorClientID, uint rootID, uint rpcID), uint>();
-            forgottenKeysBuffer = new List<(int authorClientID, uint rootID, uint rpcID)>();
-            assembler = new RPCInvocationAssembler();
-
-            outgoingMessagesBuffer = new List<ReplicationMessage>();
+            lastSortableCallIDByKey = new Dictionary<(int callerClientID, uint rootID, uint rpcID), uint>();
+            forgottenKeysBuffer = new List<(int callerClientID, uint rootID, uint rpcID)>();
             audienceBuffer = new List<Peer>();
             nextCallID = 0;
 
@@ -76,7 +71,7 @@ namespace NetBanana.RPC
                 hasPendingToken = false;
 
                 if (token.shouldMirror)
-                    SendCall(token.rootID, token.rpc, arguments, true);
+                    SendCall(token.rootID, token.rpc, arguments, RPCCallKind.Mirror);
 
                 return true;
             }
@@ -95,7 +90,7 @@ namespace NetBanana.RPC
             if (NetworkAuthority.IsLocalAuthority(rootID))
             {
                 if (rpc.Target == RPCTarget.Everyone)
-                    SendCall(rootID, rpc, arguments, true);
+                    SendCall(rootID, rpc, arguments, RPCCallKind.Mirror);
 
                 return true;
             }
@@ -103,31 +98,22 @@ namespace NetBanana.RPC
             if (localRole == PeerRole.Spectator && rpc.Method.DeclaringType != typeof(NetworkChat))
                 return false;
 
-            SendCall(rootID, rpc, arguments, false);
+            SendCall(rootID, rpc, arguments, RPCCallKind.Request);
             return false;
         }
 
-        public void OnReplicationReceived(ReplicationMessage message, float now)
+        public void OnCallReceived(RPCCall call)
         {
-            if (!assembler.TryAdd(message, now, out RPCInvocationAssembler.PendingCall call))
-                return;
-
             Dispatch(call);
-        }
-
-        public void Tick(float now)
-        {
-            assembler.Expire(now, NetworkService.Settings.SimpleRPCSeconds);
         }
 
         public void ForgetClient(int clientID)
         {
-            assembler.ForgetAuthor(clientID);
             forgottenKeysBuffer.Clear();
 
-            foreach ((int authorClientID, uint rootID, uint rpcID) key in lastSortableCallIDByKey.Keys)
+            foreach ((int callerClientID, uint rootID, uint rpcID) key in lastSortableCallIDByKey.Keys)
             {
-                if (key.authorClientID == clientID)
+                if (key.callerClientID == clientID)
                     forgottenKeysBuffer.Add(key);
             }
 
@@ -153,48 +139,34 @@ namespace NetBanana.RPC
             return false;
         }
 
-        private void SendCall(uint rootID, RPCData rpc, object[] arguments, bool isMirror)
+        private void SendCall(uint rootID, RPCData rpc, object[] arguments, RPCCallKind kind)
         {
             uint callID = nextCallID;
             nextCallID++;
 
             bool isEncrypted = (rpc.Metadata & PacketMetadata.Encrypted) != 0;
-            PacketMetadata messageMetadata = NetworkPacket.MetadataOf(rpc.Tier, isEncrypted);
+            PacketMetadata callMetadata = NetworkPacket.MetadataOf(rpc.Tier, isEncrypted);
+            RPCCall call = new RPCCall(rootID, rpc.ID, callID, NetworkAuthority.LocalClientID, kind, arguments, rpc.ParameterTypes, callMetadata);
 
-            outgoingMessagesBuffer.Clear();
+            CollectCallAudience(rootID, kind, audienceBuffer);
 
-            for (int i = 0; i < arguments.Length; i++)
+            for (int i = 0; i < audienceBuffer.Count; i++)
             {
-                uint[] argumentPath = new uint[] { rootID, SyncPath.RPC_SEGMENT, rpc.ID, callID, (uint)i };
-                outgoingMessagesBuffer.Add(new ReplicationMessage(argumentPath, arguments[i], rpc.ParameterTypes[i], messageMetadata, 0));
+                PacketSender.SendRPC(audienceBuffer[i], call);
             }
 
-            uint[] markerPath = new uint[] { rootID, SyncPath.RPC_SEGMENT, rpc.ID, callID };
-            outgoingMessagesBuffer.Add(new ReplicationMessage(markerPath, arguments.Length, typeof(int), messageMetadata, 0));
-
-            CollectCallAudience(rootID, isMirror, audienceBuffer);
-            int authorClientID = NetworkAuthority.LocalClientID;
-
-            for (int i = 0; i < outgoingMessagesBuffer.Count; i++)
-            {
-                for (int j = 0; j < audienceBuffer.Count; j++)
-                {
-                    PacketSender.SendReplication(audienceBuffer[j], outgoingMessagesBuffer[i], authorClientID);
-                }
-
-                if (isMirror)
-                    ReplayRecorder.RecordSent(outgoingMessagesBuffer[i], authorClientID, NetworkService.Now);
-            }
+            if (kind == RPCCallKind.Mirror)
+                ReplayRecorder.RecordCall(call, NetworkService.Now);
         }
 
-        private void CollectCallAudience(uint rootID, bool isMirror, List<Peer> peers)
+        private void CollectCallAudience(uint rootID, RPCCallKind kind, List<Peer> peers)
         {
             PeerRegistry.CollectAdmitted(peers);
 
             if (!NetworkAuthority.IsServer)
                 return;
 
-            if (isMirror)
+            if (kind == RPCCallKind.Mirror)
             {
                 if (SnapshotTaker.IsOwnerOnly(rootID))
                     KeepOnly(peers, NetworkAuthority.OwnerOf(rootID));
@@ -215,7 +187,7 @@ namespace NetBanana.RPC
             }
         }
 
-        private void Dispatch(RPCInvocationAssembler.PendingCall call)
+        private void Dispatch(RPCCall call)
         {
             if (!NetworkFactory.TryGetModel(call.RootID, out object instance))
             {
@@ -229,54 +201,28 @@ namespace NetBanana.RPC
                 return;
             }
 
-            int authorityClientID = NetworkAuthority.AuthorityClientOf(call.RootID);
-            bool isMirror = call.AuthorClientID == authorityClientID;
-            bool isLocalAuthority = NetworkAuthority.IsLocalAuthority(call.RootID);
-            bool shouldMirror;
-
-            if (NetworkAuthority.LocalRole == PeerRole.ReplayViewer)
-            {
-                if (!isMirror)
-                    return;
-
-                shouldMirror = false;
-            }
-            else if (isMirror && !isLocalAuthority)
-            {
-                shouldMirror = false;
-            }
-            else if (!isMirror && isLocalAuthority)
-            {
-                if (IsSpectator(call.AuthorClientID) && rpc.Method.DeclaringType != typeof(NetworkChat))
-                {
-                    NetBananaConsole.Warning($"Spectator {call.AuthorClientID} cannot call {rpc.Method.Name}");
-                    return;
-                }
-
-                shouldMirror = rpc.Target == RPCTarget.Everyone;
-            }
-            else
-            {
-                NetBananaConsole.Warning($"RPC {rpc.Method.Name} from client {call.AuthorClientID} dropped: authority is {authorityClientID}");
+            if (!CanRun(call, rpc, out bool shouldMirror))
                 return;
-            }
 
             if (rpc.Tier == DeliveryTier.Sortable && !IsNewestSortableCall(call))
                 return;
 
-            if (!assembler.TryBuildArguments(call, rpc.ParameterTypes, out object[] arguments))
+            if (!call.HasArgumentsOf(rpc.ParameterTypes))
+            {
+                NetBananaConsole.Warning($"RPC {rpc.Method.Name} on root {call.RootID} from client {call.CallerClientID} brought arguments that do not match its parameters");
                 return;
+            }
 
-            if (isMirror)
-                RecordExecutedCall(call);
+            if (call.Kind == RPCCallKind.Mirror)
+                ReplayRecorder.RecordCall(call, NetworkService.Now);
 
             pendingToken = new InvocationToken(instance, rpc.Method, call.RootID, rpc, shouldMirror);
             hasPendingToken = true;
-            NetworkAuthority.PushInvokingClient(call.AuthorClientID);
+            NetworkAuthority.PushInvokingClient(call.CallerClientID);
 
             try
             {
-                rpc.Method.Invoke(instance, arguments);
+                rpc.Method.Invoke(instance, call.Arguments);
             }
             finally
             {
@@ -285,19 +231,43 @@ namespace NetBanana.RPC
             }
         }
 
-        private void RecordExecutedCall(RPCInvocationAssembler.PendingCall call)
+        private bool CanRun(RPCCall call, RPCData rpc, out bool shouldMirror)
         {
-            for (int i = 0; i < call.ArgumentMessages.Count; i++)
+            shouldMirror = false;
+            int authorityClientID = NetworkAuthority.AuthorityClientOf(call.RootID);
+            bool isLocalAuthority = NetworkAuthority.IsLocalAuthority(call.RootID);
+
+            if (call.Kind == RPCCallKind.Mirror)
             {
-                ReplayRecorder.RecordExecuted(call.ArgumentMessages[i], NetworkService.Now);
+                if (call.CallerClientID == authorityClientID && !isLocalAuthority)
+                    return true;
+
+                NetBananaConsole.Warning($"Mirror of {rpc.Method.Name} from client {call.CallerClientID} dropped: authority is {authorityClientID}");
+                return false;
             }
 
-            ReplayRecorder.RecordExecuted(call.MarkerMessage, NetworkService.Now);
+            if (NetworkAuthority.LocalRole == PeerRole.ReplayViewer)
+                return false;
+
+            if (!isLocalAuthority)
+            {
+                NetBananaConsole.Warning($"Request {rpc.Method.Name} from client {call.CallerClientID} dropped: authority is {authorityClientID}");
+                return false;
+            }
+
+            if (IsSpectator(call.CallerClientID) && rpc.Method.DeclaringType != typeof(NetworkChat))
+            {
+                NetBananaConsole.Warning($"Spectator {call.CallerClientID} cannot call {rpc.Method.Name}");
+                return false;
+            }
+
+            shouldMirror = rpc.Target == RPCTarget.Everyone;
+            return true;
         }
 
-        private bool IsNewestSortableCall(RPCInvocationAssembler.PendingCall call)
+        private bool IsNewestSortableCall(RPCCall call)
         {
-            (int authorClientID, uint rootID, uint rpcID) key = (call.AuthorClientID, call.RootID, call.RPCID);
+            (int callerClientID, uint rootID, uint rpcID) key = (call.CallerClientID, call.RootID, call.RPCID);
 
             if (lastSortableCallIDByKey.TryGetValue(key, out uint lastCallID) && call.CallID <= lastCallID)
                 return false;

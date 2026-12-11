@@ -24,7 +24,7 @@ The Image Campus "Final Multiplayer 2026": a two-player first-person shooter on 
 ```powershell
 dotnet build Final.sln                                   # everything except Unity
 dotnet build BaseDLL_Standalone/BaseDLL -c Release       # rebuild + deploy BaseDLL.dll to Unity
-cd BaseDLL_Standalone/SyncLab; dotnet run -- --mode unit # 87 in-process checks
+cd BaseDLL_Standalone/SyncLab; dotnet run -- --mode unit # 96 in-process checks
 .\playtest.ps1 -Authority Server                         # matchmaker + two windowed clients (add -Repack after a new build)
 ```
 
@@ -32,7 +32,7 @@ Network scenarios (two or three processes) are listed in `PROGRESS.md` under "Sy
 
 ## Framework rules that must not be broken
 
-- **Never add a `PacketType`.** The only messages are the architectural ones (handshake, ping/pong, voluntary and abrupt disconnect) and the 14 primitive `Replicate*` messages. Gameplay data moves only through `[Net]` fields and `[RPC]` methods.
+- **Never add a `PacketType`.** The only messages are the architectural ones (handshake, ping/pong, voluntary and abrupt disconnect, `RPC`) and the 14 primitive `Replicate*` messages. Gameplay data moves only through `[Net]` fields and `[RPC]` methods; each `[RPC]` call is one `RPC` message (path `[rootID, rpcID]`, call id, caller, request/mirror, type-tagged arguments).
 - `[Net(id, flags)]` ids and `[RPC(id, target, flags)]` ids are chosen by hand, unique per type hierarchy. RPCs are `void`, live on root models, need `[MethodImpl(MethodImplOptions.NoInlining)]`, and validate on the authority using `NetworkAuthority.InvokingClientID`.
 - Roots: 0 registry, 1 session, 2 chat (static, fixed order), 1000+ spawned through `NetworkFactory`, 100000 + clientID matchmaker tickets.
 - Controllers are authority-agnostic: simulate a root only when `NetworkAuthority.IsLocalAuthority(rootID)`.

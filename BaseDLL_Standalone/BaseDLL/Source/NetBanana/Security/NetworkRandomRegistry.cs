@@ -13,12 +13,21 @@ namespace NetBanana.Security
         public bool IsPersistance => false;
 
         private readonly Dictionary<int, ConnectionCipher> cipherByConnectionID;
+        private readonly List<int> encryptablePacketTypeValues;
         private readonly RandomNumberGenerator seedGenerator;
 
         public NetworkRandomRegistry()
         {
             cipherByConnectionID = new Dictionary<int, ConnectionCipher>();
+            encryptablePacketTypeValues = new List<int>();
             seedGenerator = RandomNumberGenerator.Create();
+
+            for (int packetTypeValue = PacketType.FIRST_PRIMITIVE_VALUE; packetTypeValue <= PacketType.LAST_PRIMITIVE_VALUE; packetTypeValue++)
+            {
+                encryptablePacketTypeValues.Add(packetTypeValue);
+            }
+
+            encryptablePacketTypeValues.Add(PacketType.RPC.Value);
         }
 
         public long CreateConnectionSeed()
@@ -103,9 +112,9 @@ namespace NetBanana.Security
             if (!cipherByConnectionID.TryGetValue(connectionID, out ConnectionCipher connectionCipher))
                 return;
 
-            for (int packetTypeValue = PacketType.FIRST_PRIMITIVE_VALUE; packetTypeValue <= PacketType.LAST_PRIMITIVE_VALUE; packetTypeValue++)
+            for (int i = 0; i < encryptablePacketTypeValues.Count; i++)
             {
-                connectionCipher.receivingCipherByTypeAndStream[(packetTypeValue, stream)].ForgetIVsBefore(firstMissingPacketID);
+                connectionCipher.receivingCipherByTypeAndStream[(encryptablePacketTypeValues[i], stream)].ForgetIVsBefore(firstMissingPacketID);
             }
         }
 
@@ -148,14 +157,14 @@ namespace NetBanana.Security
             Dictionary<(int packetTypeValue, DeliveryStream stream), PacketTypeCipher> cipherByTypeAndStream = new Dictionary<(int packetTypeValue, DeliveryStream stream), PacketTypeCipher>();
             byte[] ivSeedBuffer = new byte[SEED_BYTES];
 
-            for (int packetTypeValue = PacketType.FIRST_PRIMITIVE_VALUE; packetTypeValue <= PacketType.LAST_PRIMITIVE_VALUE; packetTypeValue++)
+            for (int i = 0; i < encryptablePacketTypeValues.Count; i++)
             {
                 for (int streamValue = 0; streamValue < STREAM_COUNT; streamValue++)
                 {
                     DeliveryStream stream = (DeliveryStream)streamValue;
                     byte[] key = connectionGenerator.GetKey();
                     long ivSeed = connectionGenerator.GetLong(ivSeedBuffer);
-                    cipherByTypeAndStream.Add((packetTypeValue, stream), new PacketTypeCipher(key, ivSeed, stream != DeliveryStream.Simple));
+                    cipherByTypeAndStream.Add((encryptablePacketTypeValues[i], stream), new PacketTypeCipher(key, ivSeed, stream != DeliveryStream.Simple));
                 }
             }
 

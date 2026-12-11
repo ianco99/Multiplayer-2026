@@ -4,8 +4,10 @@ using System.IO;
 using ianco99.ToolBox.Services;
 using NetBanana.Logs;
 using NetBanana.Matchmaking;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
+using NetBanana.RPC;
 using NetBanana.Storage;
 using NetBanana.Sync;
 
@@ -49,6 +51,14 @@ namespace NetBanana.Replay
         internal void RecordExecuted(ReplicationMessage message, float now)
         {
             Record(message, message.AuthorClientID, now);
+        }
+
+        internal void RecordCall(RPCCall call, float now)
+        {
+            if (!isRecording)
+                return;
+
+            records.Add(new ReplayRecord(now - startTime, call.CallerClientID, PacketType.RPC.Value, new NetRPC(call).Serialize()));
         }
 
         public ReplayFile CreateFile(int authority, int transport, string playerNames, string mapID)

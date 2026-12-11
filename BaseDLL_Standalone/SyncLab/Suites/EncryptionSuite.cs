@@ -21,7 +21,7 @@ namespace SyncLab.Suites
         private const float MAX_SIMULATED_SECONDS = 600f;
         private const int MESSAGES_PER_STEP = 20;
 
-        private static readonly PacketType[] ROTATED_PACKET_TYPES = { PacketType.ReplicateInt, PacketType.ReplicateFloat, PacketType.ReplicateString };
+        private static readonly PacketType[] ROTATED_PACKET_TYPES = { PacketType.ReplicateInt, PacketType.ReplicateFloat, PacketType.ReplicateString, PacketType.RPC };
 
         private readonly int seed;
 

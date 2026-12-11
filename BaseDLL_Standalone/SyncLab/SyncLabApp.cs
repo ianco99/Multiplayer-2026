@@ -59,6 +59,7 @@ namespace SyncLab
             ServiceProvider.Instance.AddService<NetFieldsCache>(new NetFieldsCache());
             ServiceProvider.Instance.AddService<NetMethodsCache>(new NetMethodsCache());
             ServiceProvider.Instance.AddService<PrimitiveMessageRegistry>(new PrimitiveMessageRegistry());
+            ServiceProvider.Instance.AddService<ReplicationInbox>(new ReplicationInbox());
 
             List<ISyncLabSuite> suites = new List<ISyncLabSuite>
             {

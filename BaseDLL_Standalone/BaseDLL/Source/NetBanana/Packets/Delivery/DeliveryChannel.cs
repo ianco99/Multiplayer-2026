@@ -108,7 +108,7 @@ namespace NetBanana.Packets.Delivery
 
             if (stream == DeliveryStream.Simple)
             {
-                if (tier == DeliveryTier.Sortable && !packet.PacketType.IsPrimitive && !IsNewestSortable(packet))
+                if (tier == DeliveryTier.Sortable && !packet.PacketType.IsSyncMessage && !IsNewestSortable(packet))
                     return false;
 
                 readyToExecute.Add(packet);

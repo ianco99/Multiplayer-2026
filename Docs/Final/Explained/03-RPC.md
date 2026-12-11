@@ -1,6 +1,6 @@
-# RPCs with Harmony and primitive messages only
+# RPCs with Harmony and one RPC message per call
 
-Files: `NetBanana/RPC/` — `RPCMapper`, `RPCHarmonyPatch`, `RPCInvocationAssembler`, `RPCData`; `NetBanana/Sync/` — `RPCAttribute`, `RPCTarget`, `NetMethodsCache`.
+Files: `NetBanana/RPC/` — `RPCMapper`, `RPCHarmonyPatch`, `RPCCall`, `RPCCallKind`, `RPCData`; `NetBanana/Messages/` — `ArchitecturalTypes/NetRPC`, `Handlers/RPCHandler`; `NetBanana/Sync/` — `RPCAttribute`, `RPCTarget`, `NetMethodsCache`.
 
 ## Declaring
 
@@ -11,7 +11,7 @@ public void ReceiveDamage(int amount, int attackerClientID)
 ```
 
 - Only `void` instance methods of the root class (or its base classes).
-- Parameters must be one of the 14 fundamental types: `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `bool`, `char`, `string`. No enums, structs, classes or collections: pass ids and numbers. No `ref`/`out`/`in`, no generics.
+- Parameters must be one of the 14 fundamental types: `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `float`, `double`, `decimal`, `bool`, `char`, `string`. No enums, structs, classes or collections: pass ids and numbers. No `ref`/`out`/`in`, no generics, at most 32 parameters.
 - `NoInlining` is required and checked: an inlined call never reaches the patched method.
 - The flags choose how the call travels: `Simple` (discardable), `Sortable`, `Important`, `ImportantSortable`, `Critical`, plus `Encrypted`. With no flags the RPC is `ImportantSortable`.
 
@@ -40,31 +40,41 @@ When a received call is executed, `RPCMapper` arms a one-shot **invocation token
 
 During execution `NetworkAuthority.InvokingClientID` is the author of the call, so bodies can check identity (`ReceiveDamage` requires `attackerClientID == InvokingClientID` for remote callers).
 
-## On the wire (no RPC message type)
+## On the wire: the `RPC` message
 
-Each argument `i` is one primitive message, and a final int message (the invoke marker) carries how many arguments the call has:
+An RPC is an architectural message (`PacketType.RPC = 60`, approved by the teacher). Each call is **one** packet; its tier and `Encrypted` flag are the RPC's flags, and the header `clientID` is the caller.
 
 ```
-argument i: [rootID, RPC, rpcID, callID, i]   = the argument's value
-marker:     [rootID, RPC, rpcID, callID]      = argument count
+int   pathLength = 2
+uint  rootID            path[0]  (root first, then the member, like a field path)
+uint  rpcID             path[1]
+uint  callID            one counter per sender
+int   callerClientID    must equal the header clientID
+byte  kind              0 Request (to the authority), 1 Mirror (from the authority)
+int   argumentCount     at most 32
+per argument:
+  byte  tag             the primitive type of the argument (201–214)
+  value                 the same bytes that type's Replicate* message writes
 ```
 
-Every message of the call carries exactly the RPC's flags:
+`NetRPC` writes and reads this layout; the values go through `PrimitiveMessageRegistry`, so the 14 types have a single encoder for fields and for RPCs. Because every argument carries its type, the relay and the replay re-send a call without knowing the method.
 
 | Flags | How the call behaves |
 |---|---|
-| `Simple` | may be lost; all-or-nothing, an incomplete call expires after `Simple RPC Seconds` |
-| `Sortable` | may be lost; a call older than the last one executed for the same (author, root, RPC) is dropped |
+| `Simple` | may be lost; one packet, so a call arrives whole or not at all |
+| `Sortable` | may be lost; a call older than the last one executed for the same (caller, root, RPC) is dropped |
 | `Important` | resent until acknowledged; calls may run in a different order than they were sent |
 | `ImportantSortable` | resent until acknowledged; calls run in send order |
 | `Critical` | like `ImportantSortable`, sent immediately and kept |
-| `Encrypted` | combines with any of the above |
+| `Encrypted` | combines with any of the above; `RPC` has its own keys and IV sequences |
 
-`callID` comes from one counter per sender. `RPCInvocationAssembler` groups the messages by (author, root, rpc, call) in any arrival order (the marker may arrive first), ignores a repeated argument, and once the marker's count is reached builds the argument array directly from the values, checking each one against the parameter's type.
+`RPCHandler` loads the message, drops it if it is malformed or if its caller is not the packet's client (a server has already replaced the header id with the connection's real client), and puts an `RPCCall` in the `ReplicationInbox`. Field writes and calls share that queue, so they run in the order they were delivered.
 
 ## Receive checks
 
-- An `Authority` call reaching a peer that is not the authority is dropped and logged.
-- An `Everyone` mirror whose author is not the authority is dropped.
+- A `Request` reaching a peer that is not the root's authority is dropped and logged.
+- A `Mirror` whose caller is not the root's authority, or that reaches the authority itself, is dropped.
+- The arguments must match the method's parameter types exactly (`RPCCall.HasArgumentsOf`).
 - Spectators may only call chat RPCs.
-- Replay viewers run only mirrors, never recorded requests (otherwise a chat line or damage would happen twice). The recorder stores the argument messages and the marker exactly as they arrived.
+- Replay viewers run only mirrors, never recorded requests (otherwise a chat line or damage would happen twice). The recorder stores each executed or sent mirror as its `RPC` message.
+- The relay forwards a request to the root's owner and a mirror from the owner to everyone else, without running either.

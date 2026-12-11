@@ -5,6 +5,7 @@ using NetBanana.Connections;
 using NetBanana.Logs;
 using NetBanana.Packets;
 using NetBanana.Replay;
+using NetBanana.RPC;
 using NetBanana.Sync;
 
 namespace NetBanana.Relay
@@ -63,13 +64,48 @@ namespace NetBanana.Relay
                 return true;
             }
 
-            if (message.IsRPC || NetworkAuthority.RestoringClientID == ownerClientID)
+            if (NetworkAuthority.RestoringClientID == ownerClientID)
             {
                 ForwardToClient(message, ownerClientID);
                 return true;
             }
 
             NetBananaConsole.Warning($"Relay dropped a write to root {rootID} from client {authorClientID}, owner is {ownerClientID}");
+            return true;
+        }
+
+        internal bool TryForward(RPCCall call)
+        {
+            if (!isEnabled || !NetworkAuthority.IsServer)
+                return false;
+
+            uint rootID = call.RootID;
+
+            if (NetworkAuthority.AuthorityClientOf(rootID) == Peer.SERVER_CLIENT_ID)
+                return false;
+
+            if (!NetworkAuthority.IsKnownRoot(rootID))
+            {
+                NetBananaConsole.Warning($"Relay dropped RPC {call.RPCID} for unknown root {rootID}");
+                return true;
+            }
+
+            int ownerClientID = NetworkAuthority.OwnerOf(rootID);
+
+            if (call.Kind == RPCCallKind.Mirror && call.CallerClientID == ownerClientID)
+            {
+                ForwardToAllExcept(call, ownerClientID);
+                ReplayRecorder.RecordCall(call, NetworkService.Now);
+                return true;
+            }
+
+            if (call.Kind == RPCCallKind.Request)
+            {
+                ForwardToClient(call, ownerClientID);
+                return true;
+            }
+
+            NetBananaConsole.Warning($"Relay dropped a mirror of RPC {call.RPCID} on root {rootID} from client {call.CallerClientID}, owner is {ownerClientID}");
             return true;
         }
 
@@ -88,6 +124,23 @@ namespace NetBanana.Relay
         {
             if (PeerRegistry.TryGetByClient(clientID, out Peer peer))
                 PacketSender.SendReplication(peer, message, message.AuthorClientID);
+        }
+
+        private void ForwardToAllExcept(RPCCall call, int excludedClientID)
+        {
+            PeerRegistry.CollectAdmitted(admittedPeersBuffer);
+
+            for (int i = 0; i < admittedPeersBuffer.Count; i++)
+            {
+                if (admittedPeersBuffer[i].ClientID != excludedClientID)
+                    PacketSender.SendRPC(admittedPeersBuffer[i], call);
+            }
+        }
+
+        private void ForwardToClient(RPCCall call, int clientID)
+        {
+            if (PeerRegistry.TryGetByClient(clientID, out Peer peer))
+                PacketSender.SendRPC(peer, call);
         }
     }
 }

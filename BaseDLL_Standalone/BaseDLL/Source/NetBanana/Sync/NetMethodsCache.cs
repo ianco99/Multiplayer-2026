@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using ianco99.ToolBox.Services;
+using NetBanana.Messages.ArchitecturalTypes;
 using NetBanana.Messages.FundamentalTypes;
 using NetBanana.Packets;
 using NetBanana.RPC;
@@ -109,6 +110,9 @@ namespace NetBanana.Sync
                 throw new RPCMethodInlinableException($"{methodName} needs [MethodImpl(MethodImplOptions.NoInlining)] so Harmony can patch every call");
 
             ParameterInfo[] parameters = method.GetParameters();
+
+            if (parameters.Length > NetRPC.MAX_ARGUMENT_COUNT)
+                throw new UnsupportedRPCSignatureException($"{methodName} takes {parameters.Length} parameters; an RPC takes at most {NetRPC.MAX_ARGUMENT_COUNT}");
 
             for (int i = 0; i < parameters.Length; i++)
             {

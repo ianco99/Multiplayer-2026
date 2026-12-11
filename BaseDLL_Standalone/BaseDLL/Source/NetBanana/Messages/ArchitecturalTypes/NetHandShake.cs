@@ -5,7 +5,7 @@ namespace NetBanana.Messages.ArchitecturalTypes
 {
     internal sealed class NetHandShake : NetMessage
     {
-        public const int PROTOCOL_VERSION = 3;
+        public const int PROTOCOL_VERSION = 4;
 
         private string clientName;
         private int authority;

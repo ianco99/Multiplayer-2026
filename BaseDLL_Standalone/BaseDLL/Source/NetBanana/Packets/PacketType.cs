@@ -13,6 +13,7 @@ namespace NetBanana.Packets
         public static readonly PacketType Pong = new PacketType(41);
         public static readonly PacketType DisconnectNotify = new PacketType(50);
         public static readonly PacketType DisconnectTimeout = new PacketType(51);
+        public static readonly PacketType RPC = new PacketType(60);
 
         public static readonly PacketType ReplicateSByte = new PacketType(201);
         public static readonly PacketType ReplicateByte = new PacketType(202);
@@ -32,6 +33,7 @@ namespace NetBanana.Packets
         private readonly int value;
         public int Value => value;
         public bool IsPrimitive => value >= FIRST_PRIMITIVE_VALUE && value <= LAST_PRIMITIVE_VALUE;
+        public bool IsSyncMessage => IsPrimitive || value == RPC.value;
 
         public PacketType(int value)
         {

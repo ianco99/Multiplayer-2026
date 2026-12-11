@@ -37,6 +37,7 @@ namespace NetBanana.Packets
                 { PacketType.Pong.Value, new PongHandler() },
                 { PacketType.DisconnectNotify.Value, new DisconnectNotifyHandler() },
                 { PacketType.DisconnectTimeout.Value, new DisconnectTimeoutHandler() },
+                { PacketType.RPC.Value, new RPCHandler() },
             };
         }
 

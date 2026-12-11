@@ -214,7 +214,6 @@ namespace NetBanana
 
             SnapshotTaker.Pull(now);
             NetworkFactory.Reconcile();
-            RPCMapper.Tick(now);
         }
 
         public void PushNetwork(float deltaTime)
