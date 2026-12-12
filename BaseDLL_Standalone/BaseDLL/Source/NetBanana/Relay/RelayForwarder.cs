@@ -38,21 +38,11 @@ namespace NetBanana.Relay
 
         internal bool TryForward(ReplicationMessage message)
         {
-            if (!isEnabled || !NetworkAuthority.IsServer)
-                return false;
-
             uint rootID = message.RootID;
 
-            if (NetworkAuthority.AuthorityClientOf(rootID) == Peer.SERVER_CLIENT_ID)
+            if (!TryGetRelayedOwner(rootID, out int ownerClientID))
                 return false;
 
-            if (!NetworkAuthority.IsKnownRoot(rootID))
-            {
-                NetBananaConsole.Warning($"Relay dropped a message for unknown root {rootID}");
-                return true;
-            }
-
-            int ownerClientID = NetworkAuthority.OwnerOf(rootID);
             int authorClientID = message.AuthorClientID;
             bool isFromOwner = authorClientID == ownerClientID;
 
@@ -76,21 +66,10 @@ namespace NetBanana.Relay
 
         internal bool TryForward(RPCCall call)
         {
-            if (!isEnabled || !NetworkAuthority.IsServer)
-                return false;
-
             uint rootID = call.RootID;
 
-            if (NetworkAuthority.AuthorityClientOf(rootID) == Peer.SERVER_CLIENT_ID)
+            if (!TryGetRelayedOwner(rootID, out int ownerClientID))
                 return false;
-
-            if (!NetworkAuthority.IsKnownRoot(rootID))
-            {
-                NetBananaConsole.Warning($"Relay dropped RPC {call.RPCID} for unknown root {rootID}");
-                return true;
-            }
-
-            int ownerClientID = NetworkAuthority.OwnerOf(rootID);
 
             if (call.Kind == RPCCallKind.Mirror && call.CallerClientID == ownerClientID)
             {
@@ -107,6 +86,17 @@ namespace NetBanana.Relay
 
             NetBananaConsole.Warning($"Relay dropped a mirror of RPC {call.RPCID} on root {rootID} from client {call.CallerClientID}, owner is {ownerClientID}");
             return true;
+        }
+
+        private bool TryGetRelayedOwner(uint rootID, out int ownerClientID)
+        {
+            ownerClientID = Peer.SERVER_CLIENT_ID;
+
+            if (!isEnabled || !NetworkAuthority.IsServer)
+                return false;
+
+            ownerClientID = NetworkAuthority.AuthorityClientOf(rootID);
+            return ownerClientID != Peer.SERVER_CLIENT_ID;
         }
 
         private void ForwardToAllExcept(ReplicationMessage message, int excludedClientID)

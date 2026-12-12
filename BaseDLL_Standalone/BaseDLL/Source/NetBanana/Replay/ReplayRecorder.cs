@@ -74,9 +74,9 @@ namespace NetBanana.Replay
             replayFile.Write(replayPath);
             NetBananaConsole.Log($"Replay saved: {replayPath} ({replayFile.Records.Count} messages)");
 
-            if (arguments.HasDatabase && ServiceProvider.Instance.ContainsService<NetworkDatabase>())
+            if (arguments.HasDatabase && ServiceProvider.Instance.ContainsService<NetSystemDatabase>())
             {
-                int replayID = ServiceProvider.Instance.GetService<NetworkDatabase>().SaveReplay(replayFile);
+                int replayID = ServiceProvider.Instance.GetService<NetSystemDatabase>().SaveReplay(replayFile);
                 NetBananaConsole.Log($"Replay stored in the database as {replayID}");
             }
 
